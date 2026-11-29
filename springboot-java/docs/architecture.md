@@ -13,7 +13,7 @@ Java/Spring Boot 구현은 회원 서비스와 상품·주문 서비스로 나�
 
 ## Gradle 모듈
 
-아래 경로는 `java-springboot/` 기준이다. 각 서비스 루트에 `settings.gradle.kts`와 `build.gradle.kts`를 둔다.
+아래 경로는 `springboot-java/` 기준이다. 각 서비스 루트에 `settings.gradle.kts`와 `build.gradle.kts`를 둔다.
 
 ```text
 services/

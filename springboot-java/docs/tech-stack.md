@@ -1,4 +1,4 @@
-# java-springboot 기술 스택과 구현 기준
+# springboot-java 기술 스택과 구현 기준
 
 공통 [도메인 요구사항](../../docs/domain.md)을 Java/Spring Boot로 구현할 때 적용하는 기준이다.
 
