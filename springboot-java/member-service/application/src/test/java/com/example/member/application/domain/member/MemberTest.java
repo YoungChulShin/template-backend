@@ -18,12 +18,12 @@ class MemberTest {
         var phoneNumber = new PhoneNumber("010-1234-5678");
         var registeredAt = Instant.parse("2026-11-29T09:00:00Z");
 
-        var member = new Member("김민수", phoneNumber, Gender.MALE, registeredAt);
+        var member = Member.register("김민수", phoneNumber, Gender.MALE, registeredAt);
 
-        assertThat(member.name()).isEqualTo("김민수");
-        assertThat(member.phoneNumber()).isEqualTo(phoneNumber);
-        assertThat(member.gender()).isEqualTo(Gender.MALE);
-        assertThat(member.registeredAt()).isEqualTo(registeredAt);
+        assertThat(member.getName()).isEqualTo("김민수");
+        assertThat(member.getPhoneNumber()).isEqualTo(phoneNumber);
+        assertThat(member.getGender()).isEqualTo(Gender.MALE);
+        assertThat(member.getRegisteredAt()).isEqualTo(registeredAt);
     }
 
     @ParameterizedTest
@@ -35,7 +35,7 @@ class MemberTest {
         var registeredAt = Instant.parse("2026-11-29T09:00:00Z");
 
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> new Member(name, phoneNumber, Gender.MALE, registeredAt))
+                .isThrownBy(() -> Member.register(name, phoneNumber, Gender.MALE, registeredAt))
                 .withMessage("회원 이름은 필수입니다.");
     }
 
@@ -45,7 +45,7 @@ class MemberTest {
         var registeredAt = Instant.parse("2026-11-29T09:00:00Z");
 
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> new Member("김민수", null, Gender.MALE, registeredAt))
+                .isThrownBy(() -> Member.register("김민수", null, Gender.MALE, registeredAt))
                 .withMessage("휴대폰 번호는 필수입니다.");
     }
 
@@ -56,7 +56,7 @@ class MemberTest {
         var registeredAt = Instant.parse("2026-11-29T09:00:00Z");
 
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> new Member("김민수", phoneNumber, null, registeredAt))
+                .isThrownBy(() -> Member.register("김민수", phoneNumber, null, registeredAt))
                 .withMessage("성별은 필수입니다.");
     }
 
@@ -66,7 +66,7 @@ class MemberTest {
         var phoneNumber = new PhoneNumber("01012345678");
 
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> new Member("김민수", phoneNumber, Gender.FEMALE, null))
+                .isThrownBy(() -> Member.register("김민수", phoneNumber, Gender.FEMALE, null))
                 .withMessage("가입일시는 필수입니다.");
     }
 }

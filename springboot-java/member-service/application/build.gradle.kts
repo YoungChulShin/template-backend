@@ -7,8 +7,13 @@ repositories {
 }
 
 dependencies {
-    implementation(platform("org.springframework.boot:spring-boot-dependencies:4.2.0"))
+    val springBootBom = platform("org.springframework.boot:spring-boot-dependencies:4.2.0")
+    implementation(springBootBom)
     implementation("org.springframework:spring-core")
+
+    compileOnly("org.projectlombok:lombok")
+    annotationProcessor(springBootBom)
+    annotationProcessor("org.projectlombok:lombok")
 
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")

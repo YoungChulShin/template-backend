@@ -1,13 +1,29 @@
 package com.example.member.application.domain.member;
 
 import java.time.Instant;
+import lombok.Getter;
 import org.springframework.util.Assert;
 
-public record Member(String name, PhoneNumber phoneNumber, Gender gender, Instant registeredAt) {
-    public Member {
+@Getter
+public final class Member {
+    private final String name;
+    private final PhoneNumber phoneNumber;
+    private final Gender gender;
+    private final Instant registeredAt;
+
+    private Member(String name, PhoneNumber phoneNumber, Gender gender, Instant registeredAt) {
         Assert.hasText(name, "회원 이름은 필수입니다.");
         Assert.notNull(phoneNumber, "휴대폰 번호는 필수입니다.");
         Assert.notNull(gender, "성별은 필수입니다.");
         Assert.notNull(registeredAt, "가입일시는 필수입니다.");
+
+        this.name = name;
+        this.phoneNumber = phoneNumber;
+        this.gender = gender;
+        this.registeredAt = registeredAt;
+    }
+
+    public static Member register(String name, PhoneNumber phoneNumber, Gender gender, Instant registeredAt) {
+        return new Member(name, phoneNumber, gender, registeredAt);
     }
 }
