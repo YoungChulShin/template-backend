@@ -9,5 +9,5 @@ Claude Code와 Codex의 `Stop` 훅은 응답을 마치기 전에 `springboot-jav
 저장소 루트에서 같은 검사를 직접 실행할 수 있다.
 
 ```sh
-java springboot-java/scripts/CheckTestDisplayNames.java springboot-java
+java springboot-java/scripts/CheckJavaConventions.java springboot-java
 ```
