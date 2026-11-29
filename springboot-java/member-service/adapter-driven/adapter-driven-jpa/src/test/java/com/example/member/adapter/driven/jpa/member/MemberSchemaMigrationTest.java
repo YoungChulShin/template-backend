@@ -3,6 +3,7 @@ package com.example.member.adapter.driven.jpa.member;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import com.example.member.testsupport.MySqlContainerTest;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.ArrayList;
@@ -10,16 +11,9 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
-@Testcontainers
 @DisplayName("회원 테이블 마이그레이션")
-class MemberSchemaMigrationTest {
-    @Container
-    static final MySQLContainer mysql = new MySQLContainer("mysql:8.4");
-
+class MemberSchemaMigrationTest extends MySqlContainerTest {
     @BeforeAll
     static void migrate() {
         Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword())
