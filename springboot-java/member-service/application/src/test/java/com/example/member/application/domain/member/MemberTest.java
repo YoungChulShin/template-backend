@@ -1,10 +1,14 @@
 package com.example.member.application.domain.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("회원")
 class MemberTest {
@@ -20,5 +24,18 @@ class MemberTest {
         assertThat(member.phoneNumber()).isEqualTo(phoneNumber);
         assertThat(member.gender()).isEqualTo(Gender.MALE);
         assertThat(member.registeredAt()).isEqualTo(registeredAt);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
+    @DisplayName("이름이 없거나 공백뿐이면 회원을 생성할 수 없다")
+    void rejectsBlankName(String name) {
+        var phoneNumber = new PhoneNumber("01012345678");
+        var registeredAt = Instant.parse("2026-11-29T09:00:00Z");
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> new Member(name, phoneNumber, Gender.MALE, registeredAt))
+                .withMessage("회원 이름은 필수입니다.");
     }
 }
