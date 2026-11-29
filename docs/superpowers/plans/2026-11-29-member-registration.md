@@ -35,7 +35,7 @@
 - 서비스 루트는 `springboot-java/member-service/`다. 아래 파일과 명령은 이 경로 기준이다.
 - 기본 패키지는 `com.example.member`로 정한다. Java 파일은 해당 모듈의 표준 Gradle 소스 트리 아래 패키지 경로에 둔다.
 - 필수 입력은 이름, 휴대폰 번호, 성별이다. 번호는 하이픈 제거 후 ASCII 숫자만 허용한다. 성별은 정확히 `MALE`, `FEMALE` 중 하나여야 한다.
-- 외부 API는 `POST /members` 하나다. 성공 시 201과 ID, 입력 오류는 400, 휴대폰 번호 중복은 409다.
+- 외부 API는 `POST /api/v1/members` 하나다. 성공 시 201과 ID, 입력 오류는 400, 휴대폰 번호 중복은 409다.
 
 ## Review Focus
 
@@ -71,7 +71,7 @@
 
 ### 작업 3. 외부 가입 API
 
-**파일** — Web API 모듈의 `adapter.driving.web.api.external.member`에 MemberRegistrationController, RegisterMemberRequest, RegisterMemberResponse, MemberRegistrationExceptionHandler를 둔다. WebApiConfiguration을 자동 구성 imports에 등록한다. 서비스 루트의 `docs/openapi.yaml`에 API 계약을 작성한다.
+**파일** — Web API 모듈의 `adapter.driving.web.api.member`에 MemberRegistrationController와 MemberRegistrationExceptionHandler를 둔다. 하위 `dto` 패키지에 RegisterMemberRequest와 RegisterMemberResponse를 둔다. WebApiConfiguration을 자동 구성 imports에 등록한다. 서비스 루트의 `docs/openapi.yaml`에 API 계약을 작성한다.
 
 **인터페이스** — 컨트롤러는 JSON 요청을 작업 1의 명령으로 변환한다. RegisterMemberResponse는 가입 결과인 Member에서 공개할 필드를 선택한다. 현재 성공 응답은 `{"id": 1}` 형식이다. 오류 응답에는 기계 판독용 code를 제공한다.
 

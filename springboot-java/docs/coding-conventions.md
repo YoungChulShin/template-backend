@@ -4,6 +4,14 @@
 
 하나의 처리 단계에 속하는 문장은 붙여 쓰고, 다음 단계로 넘어갈 때 빈 줄 하나를 둔다. 예를 들어 회원을 생성하는 코드와 생성한 회원을 저장하는 코드 사이에 빈 줄을 둔다.
 
+## 생성자 주입
+
+생성자가 의존성을 필드에 할당하는 역할만 할 때는 필드를 `private final`로 선언하고 Lombok의 `@RequiredArgsConstructor`를 사용한다.
+
+## HTTP 요청 검증
+
+요청 DTO의 필수 값과 입력 형식은 Jakarta Bean Validation 제약으로 표현한다. 컨트롤러는 요청 본문에 `@Valid`를 적용해 유효한 요청을 가입 명령 등의 유스케이스 입력으로 변환한다.
+
 ## 필수 인자의 null 검사
 
 생성자와 메서드에서 필수 인자의 `null`을 검사하고 `IllegalArgumentException`을 던질 때는 Spring Core의 `org.springframework.util.Assert.notNull`을 사용한다. 메시지에는 어떤 값이 필요한지 명시한다.

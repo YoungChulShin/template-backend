@@ -8,8 +8,14 @@ repositories {
 
 dependencies {
     implementation(project(":application"))
-    implementation(platform("org.springframework.boot:spring-boot-dependencies:4.2.0"))
+    val springBootBom = platform("org.springframework.boot:spring-boot-dependencies:4.2.0")
+    implementation(springBootBom)
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-starter-validation")
+
+    compileOnly("org.projectlombok:lombok")
+    annotationProcessor(springBootBom)
+    annotationProcessor("org.projectlombok:lombok")
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
