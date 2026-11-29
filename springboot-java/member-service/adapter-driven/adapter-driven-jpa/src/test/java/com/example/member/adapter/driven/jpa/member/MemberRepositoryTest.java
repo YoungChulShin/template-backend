@@ -1,8 +1,12 @@
 package com.example.member.adapter.driven.jpa.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import com.example.member.application.domain.member.DuplicatePhoneNumberException;
+import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.MemberFixture;
+import com.example.member.application.domain.member.RegisterMemberCommand;
 import com.example.member.application.port.driven.member.MemberRepository;
 import com.example.member.testsupport.MySqlContainerTest;
 import java.time.Instant;
@@ -11,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,5 +49,31 @@ class MemberRepositoryTest extends MySqlContainerTest {
         var reloaded = jpaRepository.findById(saved.getId()).orElseThrow().toDomain();
 
         assertThat(reloaded).usingRecursiveComparison().isEqualTo(saved);
+    }
+
+    @Test
+    @DisplayName("저장한 번호가 조회되고 같은 번호를 직접 저장해도 중복 가입 예외가 발생한다")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void detectsRegisteredPhoneNumber() {
+        var member = MemberFixture.createMember(Instant.parse("2026-11-29T09:00:00Z"));
+        assertThat(repository.existsByPhoneNumber(member.getPhoneNumber())).isFalse();
+
+        repository.save(member);
+
+        assertThat(repository.existsByPhoneNumber(member.getPhoneNumber())).isTrue();
+        assertThatExceptionOfType(DuplicatePhoneNumberException.class)
+                .isThrownBy(() -> repository.save(member));
+    }
+
+    @Test
+    @DisplayName("휴대폰 번호 외의 저장 오류는 중복 가입 예외로 변환하지 않는다")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void propagatesOtherIntegrityErrors() {
+        var fixture = MemberFixture.createRegisterMemberCommand();
+        var command = new RegisterMemberCommand("가".repeat(256), fixture.phoneNumber(), fixture.gender());
+        var member = Member.register(command, Instant.parse("2026-11-29T09:00:00Z"));
+
+        assertThatExceptionOfType(DataIntegrityViolationException.class)
+                .isThrownBy(() -> repository.save(member));
     }
 }
