@@ -27,6 +27,18 @@ class MemberTest {
     }
 
     @ParameterizedTest
+    @ValueSource(longs = {0L, -1L})
+    @DisplayName("회원 ID가 0 이하이면 저장된 회원을 생성할 수 없다")
+    void rejectsNonPositiveId(long id) {
+        var command = MemberFixture.createRegisterMemberCommand();
+        var registeredAt = Instant.parse("2026-11-29T09:00:00Z");
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Member.of(id, command.name(), command.phoneNumber(), command.gender(), registeredAt))
+                .withMessage("회원 ID는 0보다 커야 합니다.");
+    }
+
+    @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = "   ")
     @DisplayName("이름이 없거나 공백뿐이면 회원을 생성할 수 없다")
