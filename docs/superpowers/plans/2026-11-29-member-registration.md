@@ -10,7 +10,7 @@
 | 2 | application 모듈과 Java 25 설정 | `:application:build` 성공 |
 | 3 | 휴대폰 번호 값 객체 | 두 표기법의 정규화와 잘못된 입력 테스트 |
 | 4 | 회원 모델과 가입 입력 규칙 | 이름·성별·가입일시 단위 테스트 |
-| 5 | 가입 포트와 서비스 | 테스트용 저장소로 저장 요청과 반환 ID 확인 |
+| 5 | 가입 포트와 서비스 | 테스트용 저장소로 저장 요청과 반환된 회원 확인 |
 | 6 | MySQL 테이블과 마이그레이션을 위한 JPA 모듈 | 실제 MySQL에서 필수 컬럼과 유일 제약 확인 |
 | 7 | JPA 저장 어댑터 | 저장한 회원의 ID와 DB 행 대조 |
 | 8 | 중복 번호 오류 변환 | 해당 번호 유일 제약의 충돌만 중복으로 처리하는지 확인 |
@@ -49,11 +49,11 @@
 
 ### 작업 1. 가입 유스케이스와 서비스 빌드
 
-**파일** — 루트의 `settings.gradle.kts`, `build.gradle.kts`, Gradle Wrapper와 네 모듈의 `build.gradle.kts`. 모듈 경로는 `application`, `bootstrap/bootstrap-api`, `adapter-driving/adapter-driving-web-api`, `adapter-driven/adapter-driven-jpa`다. application의 `application.domain.member`에 Member, Gender, PhoneNumber를 두고, `application.port.driving.member`에 MemberRegistrar, RegisterMemberCommand, `application.port.driven.member`에 MemberRepository와 DuplicatePhoneNumberException, `application.service.member`에 RegisterMemberService를 둔다.
+**파일** — 루트의 `settings.gradle.kts`, `build.gradle.kts`, Gradle Wrapper와 네 모듈의 `build.gradle.kts`. 모듈 경로는 `application`, `bootstrap/bootstrap-api`, `adapter-driving/adapter-driving-web-api`, `adapter-driven/adapter-driven-jpa`다. application의 `application.domain.member`에 Member, Gender, PhoneNumber를 두고, `application.port.driving.member`에 MemberRegister, RegisterMemberCommand, `application.port.driven.member`에 MemberRepository와 DuplicatePhoneNumberException, `application.service.member`에 RegisterMemberService를 둔다.
 
-**인터페이스** — `MemberRegistrar.register(RegisterMemberCommand command) → long`, `MemberRepository.save(Member member) → long`. 가입 명령은 name, phoneNumber, gender를 받아 서비스가 새 회원을 생성한다. 저장 어댑터가 발급한 ID를 반환한다.
+**인터페이스** — `MemberRegister.register(RegisterMemberCommand command) → Member`, `MemberRepository.save(Member member) → Member`. 가입 명령은 name, phoneNumber, gender를 받아 서비스가 새 회원을 생성한다. 저장 포트는 DB가 발급한 ID가 담긴 회원을 반환하고, 가입 서비스는 그 회원을 호출자에게 반환한다.
 
-- [ ] Java 25 도구 체인과 독립 Wrapper를 구성하고 application에 단위 테스트를 추가한다. `PhoneNumberTest`에서 두 표기법의 정규값이 같고 하이픈만 있는 값과 전각 숫자가 거부되는지 검증한다. `RegisterMemberServiceTest`에서 빈 이름 거부, 저장 포트에 전달된 가입일시와 반환 ID를 검증한다.
+- [ ] Java 25 도구 체인과 독립 Wrapper를 구성하고 application에 단위 테스트를 추가한다. `PhoneNumberTest`에서 두 표기법의 정규값이 같고 하이픈만 있는 값과 전각 숫자가 거부되는지 검증한다. `RegisterMemberServiceTest`에서 빈 이름 거부, 저장 포트에 전달된 가입일시와 저장 포트가 반환한 회원이 가입 결과로 전달되는지 검증한다.
 - [ ] `./gradlew :application:test`를 실행해 미구현으로 실패하는 것을 확인한다.
 - [ ] 도메인 값 검증에는 Spring Core 유틸리티를 사용할 수 있다. 서비스가 트랜잭션을 열고 저장 포트를 호출한다.
 - [ ] 동일 명령이 성공하는지 확인한다.
@@ -73,7 +73,7 @@
 
 **파일** — Web API 모듈의 `adapter.driving.web.api.external.member`에 MemberRegistrationController, RegisterMemberRequest, RegisterMemberResponse, MemberRegistrationExceptionHandler를 둔다. WebApiConfiguration을 자동 구성 imports에 등록한다. 서비스 루트의 `docs/openapi.yaml`에 API 계약을 작성한다.
 
-**인터페이스** — JSON 요청을 작업 1의 명령으로 변환하고 응답은 `{"id": 1}` 형식이다. 오류 응답에는 기계 판독용 code를 제공한다.
+**인터페이스** — 컨트롤러는 JSON 요청을 작업 1의 명령으로 변환한다. RegisterMemberResponse는 가입 결과인 Member에서 공개할 필드를 선택한다. 현재 성공 응답은 `{"id": 1}` 형식이다. 오류 응답에는 기계 판독용 code를 제공한다.
 
 - [ ] `MemberRegistrationControllerTest`로 201과 ID, 누락·null·빈 입력, 잘못된 성별 문자열과 숫자 입력의 400, 중복 예외의 409를 검증한다. 숫자 입력이 enum 순번으로 변환되는 경우도 거부한다.
 - [ ] `./gradlew :adapter-driving:adapter-driving-web-api:test`로 실패를 확인한다.

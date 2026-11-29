@@ -14,10 +14,10 @@
 |---|---|
 | bootstrap/bootstrap-api | 실행점과 환경 설정. application에 컴파일 의존하고 두 어댑터를 런타임에 조립한다. |
 | adapter-driving/adapter-driving-web-api | 외부 HTTP 요청을 가입 명령으로 변환하고 결과와 오류를 응답한다. |
-| application | 진입 포트 MemberRegistrar, 가입 유스케이스, 회원 도메인, 저장 포트 MemberRepository를 소유한다. 가입 유스케이스가 트랜잭션 경계를 정한다. |
+| application | 진입 포트 MemberRegister, 가입 유스케이스, 회원 도메인, 저장 포트 MemberRepository를 소유한다. 가입 유스케이스가 트랜잭션 경계를 정한다. |
 | adapter-driven/adapter-driven-jpa | 도메인과 JPA 엔티티를 변환하고 회원 서비스 전용 MySQL 스키마에 저장한다. 회원 테이블과 휴대폰 번호 유일 제약을 버전 관리하는 마이그레이션으로 생성한다. |
 
-DB에는 ID, 이름, 휴대폰 번호, 성별, 가입일시를 저장한다. 성별 컬럼은 필수이며 `MALE`과 `FEMALE`만 허용한다. 휴대폰 번호 유일 제약을 동시성 보장의 기준으로 삼는다. 해당 제약의 충돌만 중복 가입 오류로 변환한다. 응답은 가입 트랜잭션이 커밋된 뒤 반환한다.
+DB에는 ID, 이름, 휴대폰 번호, 성별, 가입일시를 저장한다. 성별 컬럼은 필수이며 `MALE`과 `FEMALE`만 허용한다. 휴대폰 번호 유일 제약을 동시성 보장의 기준으로 삼는다. 해당 제약의 충돌만 중복 가입 오류로 변환한다. 가입 포트는 저장된 회원(Member)을 반환한다. 컨트롤러는 가입 트랜잭션이 커밋된 뒤 해당 회원을 RegisterMemberResponse로 변환해 응답한다. HTTP 응답에 포함할 필드는 이 응답 모델이 정한다.
 
 ## 제안하는 API 계약
 

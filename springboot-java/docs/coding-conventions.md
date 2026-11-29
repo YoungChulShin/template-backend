@@ -12,6 +12,10 @@ Assert.notNull(value, "휴대폰 번호는 필수입니다.");
 
 예외 메시지와 애플리케이션 로그 메시지는 한글로 작성한다.
 
+## 포트 문서화
+
+진입 포트와 외부 연동 포트의 인터페이스 선언에는 역할을 한글로 간결하게 설명하는 Javadoc을 작성한다. 예를 들어 `MemberRegister`에는 `/** 회원 등록 */`을 붙인다.
+
 ## enum 문서화
 
 운영 코드(`src/main/java/`)의 각 enum 상수에는 값의 의미를 설명하는 Javadoc을 작성한다. 중첩 enum에도 적용한다. Claude Code와 Codex의 `Stop` 훅에서 누락을 검사한다.

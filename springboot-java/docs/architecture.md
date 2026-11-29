@@ -52,7 +52,7 @@ springboot-java/
 │   └── order/                 PlaceOrderService, CancelOrderService
 └── port/
     ├── driving/
-    │   ├── product/           ProductRegistrar
+    │   ├── product/           ProductRegister
     │   └── order/             OrderPlacer, PlaceOrderCommand, PlaceOrderResult
     └── driven/
         ├── product/           ProductRepository
@@ -65,7 +65,7 @@ springboot-java/
 
 ## 포트 네이밍
 
-진입 포트와 외부 연동 포트의 인터페이스 이름은 역할을 나타내는 명사형으로 짓는다. 메서드 이름은 수행하는 동작을 나타내는 동사로 짓고, 유스케이스에는 용어사전의 도메인 동사를 사용한다. 예를 들어 주문하기는 `OrderPlacer.place(command)`, 상품 등록은 `ProductRegistrar.register(command)`로 표현한다. 주문 저장과 조회는 `OrderRepository.save(order)`, `OrderRepository.findById(id)`로 표현한다.
+등록 유스케이스의 진입 포트는 대상 이름에 `Register`를 붙여 `MemberRegister`, `ProductRegister`처럼 짓는다. 그 밖의 포트는 역할을 나타내는 명사형으로 짓는다. 메서드 이름은 수행하는 동작을 나타내는 동사로 짓고, 유스케이스에는 용어사전의 도메인 동사를 사용한다. 예를 들어 주문하기는 `OrderPlacer.place(command)`, 상품 등록은 `ProductRegister.register(command)`로 표현한다. 주문 저장과 조회는 `OrderRepository.save(order)`, `OrderRepository.findById(id)`로 표현한다.
 
 ## 주문과 재고의 트랜잭션 경계
 
