@@ -5,5 +5,11 @@
 생성자와 메서드에서 필수 인자의 `null`을 검사하고 `IllegalArgumentException`을 던질 때는 Spring Core의 `org.springframework.util.Assert.notNull`을 사용한다. 메시지에는 어떤 값이 필요한지 명시한다.
 
 ```java
-Assert.notNull(value, "Phone number is required");
+Assert.notNull(value, "휴대폰 번호는 필수입니다.");
 ```
+
+## 오류 및 로그 메시지
+
+예외 메시지와 애플리케이션 로그 메시지는 한글로 작성한다.
+
+테스트 코드를 작성할 때는 [테스트 작성 규칙](testing-conventions.md)을 함께 따른다.
