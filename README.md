@@ -31,6 +31,7 @@
 공통 도메인 요구사항을 충족하는 상용 수준의 백엔드 서버를 구현한다. 구현 폴더를 복사하면 독립 프로젝트로 빌드하고 실행할 수 있다.
 
 Java/Spring Boot 코드를 구현하거나 변경할 때는 [아키텍처](springboot-java/docs/architecture.md)를 참고해 서비스 경계, 모듈 의존성, 트랜잭션 범위를 따른다.
+Java 코드 작성 시에는 [코딩 규칙](springboot-java/docs/coding-conventions.md)을 따른다.
 
 ## 문서
 
