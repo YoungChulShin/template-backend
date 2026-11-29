@@ -1,5 +1,6 @@
 plugins {
     java
+    `java-test-fixtures`
 }
 
 repositories {
@@ -20,7 +21,7 @@ dependencies {
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.assertj:assertj-core")
-    testImplementation("org.instancio:instancio-core:6.1.0")
+    testFixturesImplementation("org.instancio:instancio-core:6.1.0")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

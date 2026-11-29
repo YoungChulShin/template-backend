@@ -2,7 +2,6 @@ package com.example.member.application.port.driving.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.MemberFixture;
 import com.example.member.application.port.driven.member.FakeMemberRepository;
 import com.example.member.application.service.member.MemberRegisterService;
@@ -20,7 +19,7 @@ class MemberRegisterTest {
         var now = Instant.parse("2026-11-29T09:00:00Z");
         var clock = Clock.fixed(now, ZoneOffset.UTC);
         var command = MemberFixture.createRegisterMemberCommand();
-        var savedMember = Member.register(command, now);
+        var savedMember = MemberFixture.createMember(command, now);
         var repository = new FakeMemberRepository(savedMember);
         MemberRegister memberRegister = new MemberRegisterService(repository, clock);
 
