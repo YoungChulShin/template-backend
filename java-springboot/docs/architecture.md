@@ -52,16 +52,20 @@ services/
 │   └── order/                 PlaceOrderService, CancelOrderService
 └── port/
     ├── driving/
-    │   ├── product/           ForRegisteringProduct
-    │   └── order/             ForPlacingOrder, PlaceOrderCommand, PlaceOrderResult
+    │   ├── product/           ProductRegistrar
+    │   └── order/             OrderPlacer, PlaceOrderCommand, PlaceOrderResult
     └── driven/
-        ├── product/           ForPersistingProducts
-        ├── order/             ForPersistingOrders
-        ├── member/            ForFindingOrderMember
-        └── notification/      ForSendingOrderNotifications
+        ├── product/           ProductRepository
+        ├── order/             OrderRepository
+        ├── member/            OrderMemberFinder
+        └── notification/      OrderNotificationSender
 ```
 
 회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.driving.member`, `port.driven.member`를 둔다. 각 어댑터의 코드는 해당 서비스의 `adapter.driving` 또는 `adapter.driven` 아래에 둔다. HTTP DTO와 JPA 엔티티는 해당 어댑터가 소유한다. ArchUnit으로 도메인·포트의 프레임워크 독립성과 의존성 방향을 검증한다.
+
+## 포트 네이밍
+
+진입 포트와 외부 연동 포트의 인터페이스 이름은 역할을 나타내는 명사형으로 짓는다. 메서드 이름은 수행하는 동작을 나타내는 동사로 짓고, 유스케이스에는 용어사전의 도메인 동사를 사용한다. 예를 들어 주문하기는 `OrderPlacer.place(command)`, 상품 등록은 `ProductRegistrar.register(command)`로 표현한다. 주문 저장과 조회는 `OrderRepository.save(order)`, `OrderRepository.findById(id)`로 표현한다.
 
 ## 주문과 재고의 트랜잭션 경계
 
