@@ -1,6 +1,6 @@
 package com.example.member.application.domain.member;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
@@ -16,9 +16,9 @@ class MemberTest {
 
         var member = new Member("김민수", phoneNumber, Gender.MALE, registeredAt);
 
-        assertEquals("김민수", member.name());
-        assertEquals(phoneNumber, member.phoneNumber());
-        assertEquals(Gender.MALE, member.gender());
-        assertEquals(registeredAt, member.registeredAt());
+        assertThat(member.name()).isEqualTo("김민수");
+        assertThat(member.phoneNumber()).isEqualTo(phoneNumber);
+        assertThat(member.gender()).isEqualTo(Gender.MALE);
+        assertThat(member.registeredAt()).isEqualTo(registeredAt);
     }
 }

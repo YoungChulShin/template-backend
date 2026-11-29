@@ -1,7 +1,7 @@
 package com.example.member.application.domain.member;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,8 +16,8 @@ class PhoneNumberTest {
     void comparesNumbersUsingTheirNormalizedDigits() {
         var formatted = new PhoneNumber("010-1234-5678");
 
-        assertEquals("01012345678", formatted.value());
-        assertEquals(new PhoneNumber("01012345678"), formatted);
+        assertThat(formatted.value()).isEqualTo("01012345678");
+        assertThat(formatted).isEqualTo(new PhoneNumber("01012345678"));
     }
 
     @ParameterizedTest
@@ -25,6 +25,6 @@ class PhoneNumberTest {
     @NullAndEmptySource
     @ValueSource(strings = {"---", " ", "010 1234", "010A1234", "０１０"})
     void rejectsInputThatDoesNotNormalizeToAsciiDigits(String input) {
-        assertThrows(IllegalArgumentException.class, () -> new PhoneNumber(input));
+        assertThatIllegalArgumentException().isThrownBy(() -> new PhoneNumber(input));
     }
 }

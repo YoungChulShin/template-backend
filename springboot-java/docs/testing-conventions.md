@@ -1,5 +1,9 @@
 # Java/Spring Boot 테스트 작성 규칙
 
+## 테스트 검증
+
+JUnit 테스트의 검증문에는 AssertJ를 사용한다. 값은 `assertThat(실제값).isEqualTo(기댓값)`으로 비교하고, 예외는 `assertThatIllegalArgumentException().isThrownBy(...)`처럼 기대하는 예외 타입을 명시한다.
+
 ## 테스트 이름
 
 JUnit 테스트 메서드에는 검증하는 동작을 설명하는 `@DisplayName`을 작성한다. 매개변수화 테스트에도 같은 규칙을 적용한다.
