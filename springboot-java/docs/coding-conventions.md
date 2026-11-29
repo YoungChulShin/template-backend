@@ -20,6 +20,10 @@ Assert.notNull(value, "휴대폰 번호는 필수입니다.");
 
 진입 포트와 외부 연동 포트의 인터페이스 선언에는 역할을 한글로 간결하게 설명하는 Javadoc을 작성한다. 예를 들어 `MemberRegister`에는 `/** 회원 등록 */`을 붙인다.
 
+## 도메인 객체 생성
+
+신규 가입처럼 업무 의미가 있는 생성은 `Member.register(command, registeredAt)`처럼 도메인 동사를 사용한다. 생성자는 닫고 읽기 접근자는 Lombok `@Getter`로 제공한다. 저장된 값으로 회원을 구성할 때는 `Member.of(...)`를 사용하고, 이 경로에서 DB가 발급한 식별자가 양수인지 검증한다.
+
 ## enum 문서화
 
 운영 코드(`src/main/java/`)의 각 enum 상수에는 값의 의미를 설명하는 Javadoc을 작성한다. 중첩 enum에도 적용한다. Claude Code와 Codex의 `Stop` 훅에서 누락을 검사한다.

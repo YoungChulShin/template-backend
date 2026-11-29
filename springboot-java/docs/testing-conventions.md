@@ -8,9 +8,21 @@ JUnit 테스트의 검증문에는 AssertJ를 사용한다. 값은 `assertThat(�
 
 반복되는 정상 입력은 도메인별 테스트 픽스처에서 Instancio로 생성한다. 잘못된 입력이나 고정된 시각처럼 결과를 결정하는 값은 테스트에 명시한다.
 
+테스트에 필요한 객체를 바로 만드는 팩터리를 사용한다. 예를 들어 저장소 테스트에서는 `MemberFixture.createMember(registeredAt)`로 회원을 준비한다. 가입 요청과 같은 값으로 회원을 만들어야 하면 `createMember(command, registeredAt)`에 기존 명령을 전달한다.
+
+여러 Gradle 모듈에서 사용하는 픽스처는 소유 모듈의 `src/testFixtures/java`에 두고, 사용하는 모듈에서 `testImplementation(testFixtures(project(":application")))`처럼 테스트 의존성으로 연결한다.
+
 ## 포트 테스트
 
 유스케이스 테스트는 진입 포트의 패키지에 두고 포트 이름을 따라 명명한다. 예를 들어 `MemberRegisterTest`는 `MemberRegister.register(...)`를 호출해 가입 계약을 검증한다.
+
+저장 요청 기록과 반환값 지정 등 테스트용 저장소의 동작이 필요하면 `FakeMemberRepository`처럼 별도의 테스트 클래스로 분리한다.
+
+## JPA 저장소 테스트
+
+- 영속성 어댑터는 `@DataJpaTest`로 검증한다. MySQL 컨테이너의 이미지와 데이터소스 연결 설정은 `MySqlContainerTest` 같은 테스트 상위 클래스에서 관리한다.
+- 저장 포트와 재조회에 사용할 JPA 리포지토리는 테스트 클래스의 `@Autowired` 필드로 주입한다. 저장은 포트로 호출하고, 발급된 ID를 사용해 JPA 리포지토리로 다시 읽어 저장 결과를 검증한다. 패키지 전용 JPA 타입을 사용하는 테스트는 어댑터 패키지에 둔다.
+- 커밋된 행을 확인하는 테스트에서는 테스트 트랜잭션을 해제해 재조회가 별도 트랜잭션에서 실행되도록 한다. 테이블 제약 자체를 확인하는 마이그레이션 테스트에서는 SQL을 직접 사용한다.
 
 ## 테스트 이름
 

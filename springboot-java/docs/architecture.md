@@ -48,7 +48,7 @@ springboot-java/
 │   ├── product/               Product, SaleStatus
 │   └── order/                 Order, OrderItem, OrderStatus
 ├── service/
-│   ├── product/               RegisterProductService
+│   ├── product/               ProductRegisterService
 │   └── order/                 PlaceOrderService, CancelOrderService
 └── port/
     ├── driving/
@@ -66,6 +66,10 @@ springboot-java/
 ## 포트 네이밍
 
 등록 유스케이스의 진입 포트는 대상 이름에 `Register`를 붙여 `MemberRegister`, `ProductRegister`처럼 짓는다. 그 밖의 포트는 역할을 나타내는 명사형으로 짓는다. 메서드 이름은 수행하는 동작을 나타내는 동사로 짓고, 유스케이스에는 용어사전의 도메인 동사를 사용한다. 예를 들어 주문하기는 `OrderPlacer.place(command)`, 상품 등록은 `ProductRegister.register(command)`로 표현한다. 주문 저장과 조회는 `OrderRepository.save(order)`, `OrderRepository.findById(id)`로 표현한다.
+
+등록 포트 구현체는 `MemberRegisterService`처럼 포트 이름에 `Service`를 붙인다. 가입 명령은 `RegisterMemberCommand`로 명명한다. Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 변환한다. 서비스와 도메인이 같은 명령을 사용하면 명령을 도메인 패키지에 두고 그대로 전달한다.
+
+등록 포트는 저장된 도메인 객체를 반환한다. HTTP 응답에 공개할 필드는 컨트롤러의 응답 모델에서 선택한다.
 
 ## 주문과 재고의 트랜잭션 경계
 
