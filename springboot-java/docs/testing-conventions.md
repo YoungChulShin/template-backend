@@ -4,6 +4,14 @@
 
 JUnit 테스트의 검증문에는 AssertJ를 사용한다. 값은 `assertThat(실제값).isEqualTo(기댓값)`으로 비교하고, 예외는 `assertThatIllegalArgumentException().isThrownBy(...)`처럼 기대하는 예외 타입을 명시한다.
 
+## 테스트 픽스처 사용
+
+반복되는 정상 입력은 도메인별 테스트 픽스처에서 Instancio로 생성한다. 잘못된 입력이나 고정된 시각처럼 결과를 결정하는 값은 테스트에 명시한다.
+
+## 포트 테스트
+
+유스케이스 테스트는 진입 포트의 패키지에 두고 포트 이름을 따라 명명한다. 예를 들어 `MemberRegisterTest`는 `MemberRegister.register(...)`를 호출해 가입 계약을 검증한다.
+
 ## 테스트 이름
 
 JUnit 테스트 메서드에는 검증하는 동작을 설명하는 `@DisplayName`을 작성한다. 매개변수화 테스트에도 같은 규칙을 적용한다.

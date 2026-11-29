@@ -15,16 +15,14 @@ class MemberTest {
     @Test
     @DisplayName("가입한 회원은 이름, 휴대폰 번호, 성별과 가입일시를 보관한다")
     void createsMemberWithRegistrationDetails() {
-        var phoneNumber = new PhoneNumber("010-1234-5678");
+        var command = MemberFixture.createRegisterMemberCommand();
         var registeredAt = Instant.parse("2026-11-29T09:00:00Z");
-
-        var command = new RegisterMemberCommand("김민수", phoneNumber, Gender.MALE);
 
         var member = Member.register(command, registeredAt);
 
-        assertThat(member.getName()).isEqualTo("김민수");
-        assertThat(member.getPhoneNumber()).isEqualTo(phoneNumber);
-        assertThat(member.getGender()).isEqualTo(Gender.MALE);
+        assertThat(member.getName()).isEqualTo(command.name());
+        assertThat(member.getPhoneNumber()).isEqualTo(command.phoneNumber());
+        assertThat(member.getGender()).isEqualTo(command.gender());
         assertThat(member.getRegisteredAt()).isEqualTo(registeredAt);
     }
 
@@ -71,9 +69,7 @@ class MemberTest {
     @Test
     @DisplayName("가입일시가 없으면 회원을 생성할 수 없다")
     void rejectsMissingRegistrationTime() {
-        var phoneNumber = new PhoneNumber("01012345678");
-
-        var command = new RegisterMemberCommand("김민수", phoneNumber, Gender.FEMALE);
+        var command = MemberFixture.createRegisterMemberCommand();
 
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> Member.register(command, null))
