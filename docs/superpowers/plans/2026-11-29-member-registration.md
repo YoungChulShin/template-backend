@@ -49,11 +49,11 @@
 
 ### 작업 1. 가입 유스케이스와 서비스 빌드
 
-**파일** — 루트의 `settings.gradle.kts`, `build.gradle.kts`, Gradle Wrapper와 네 모듈의 `build.gradle.kts`. 모듈 경로는 `application`, `bootstrap/bootstrap-api`, `adapter-driving/adapter-driving-web-api`, `adapter-driven/adapter-driven-jpa`다. application의 `application.domain.member`에 Member, Gender, PhoneNumber를 두고, `application.port.driving.member`에 MemberRegister, RegisterMemberCommand, `application.port.driven.member`에 MemberRepository와 DuplicatePhoneNumberException, `application.service.member`에 RegisterMemberService를 둔다.
+**파일** — 루트의 `settings.gradle.kts`, `build.gradle.kts`, Gradle Wrapper와 네 모듈의 `build.gradle.kts`. 모듈 경로는 `application`, `bootstrap/bootstrap-api`, `adapter-driving/adapter-driving-web-api`, `adapter-driven/adapter-driven-jpa`다. application의 `application.domain.member`에 Member, Gender, PhoneNumber, RegisterMemberCommand를 두고, `application.port.driving.member`에 MemberRegister, `application.port.driven.member`에 MemberRepository와 DuplicatePhoneNumberException, `application.service.member`에 MemberRegisterService를 둔다.
 
-**인터페이스** — `MemberRegister.register(RegisterMemberCommand command) → Member`, `MemberRepository.save(Member member) → Member`. 가입 명령은 name, phoneNumber, gender를 받아 서비스가 새 회원을 생성한다. 저장 포트는 DB가 발급한 ID가 담긴 회원을 반환하고, 가입 서비스는 그 회원을 호출자에게 반환한다.
+**인터페이스** — `MemberRegister.register(RegisterMemberCommand command) → Member`, `MemberRepository.save(Member member) → Member`. 가입 명령은 `String name`, `PhoneNumber phoneNumber`, `Gender gender`를 담는다. Web API 어댑터가 요청의 휴대폰 번호 문자열을 `PhoneNumber`로 변환해 명령을 만들고, 서비스는 같은 명령을 `Member.register(command, clock.instant())`에 전달한다. 저장 포트는 DB가 발급한 ID가 담긴 회원을 반환하고, 가입 서비스는 그 회원을 호출자에게 반환한다.
 
-- [ ] Java 25 도구 체인과 독립 Wrapper를 구성하고 application에 단위 테스트를 추가한다. `PhoneNumberTest`에서 두 표기법의 정규값이 같고 하이픈만 있는 값과 전각 숫자가 거부되는지 검증한다. `RegisterMemberServiceTest`에서 빈 이름 거부, 저장 포트에 전달된 가입일시와 저장 포트가 반환한 회원이 가입 결과로 전달되는지 검증한다.
+- [ ] Java 25 도구 체인과 독립 Wrapper를 구성하고 application에 단위 테스트를 추가한다. `PhoneNumberTest`에서 두 표기법의 정규값이 같고 하이픈만 있는 값과 전각 숫자가 거부되는지 검증한다. `MemberRegisterServiceTest`에서 빈 이름 거부, 저장 포트에 전달된 가입일시와 저장 포트가 반환한 회원이 가입 결과로 전달되는지 검증한다.
 - [ ] `./gradlew :application:test`를 실행해 미구현으로 실패하는 것을 확인한다.
 - [ ] 도메인 값 검증에는 Spring Core 유틸리티를 사용할 수 있다. 서비스가 트랜잭션을 열고 저장 포트를 호출한다.
 - [ ] 동일 명령이 성공하는지 확인한다.

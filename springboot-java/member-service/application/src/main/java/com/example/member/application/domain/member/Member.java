@@ -23,7 +23,9 @@ public final class Member {
         this.registeredAt = registeredAt;
     }
 
-    public static Member register(String name, PhoneNumber phoneNumber, Gender gender, Instant registeredAt) {
-        return new Member(name, phoneNumber, gender, registeredAt);
+    public static Member register(RegisterMemberCommand command, Instant registeredAt) {
+        Assert.notNull(command, "회원 등록 명령은 필수입니다.");
+
+        return new Member(command.name(), command.phoneNumber(), command.gender(), registeredAt);
     }
 }

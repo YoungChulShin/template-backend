@@ -1,5 +1,9 @@
 # Java/Spring Boot 코딩 규칙
 
+## 빈 줄
+
+하나의 처리 단계에 속하는 문장은 붙여 쓰고, 다음 단계로 넘어갈 때 빈 줄 하나를 둔다. 예를 들어 회원을 생성하는 코드와 생성한 회원을 저장하는 코드 사이에 빈 줄을 둔다.
+
 ## 필수 인자의 null 검사
 
 생성자와 메서드에서 필수 인자의 `null`을 검사하고 `IllegalArgumentException`을 던질 때는 Spring Core의 `org.springframework.util.Assert.notNull`을 사용한다. 메시지에는 어떤 값이 필요한지 명시한다.
