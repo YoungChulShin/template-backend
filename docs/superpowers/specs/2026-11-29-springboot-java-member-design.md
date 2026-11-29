@@ -8,12 +8,12 @@
 
 ## 구조와 처리 흐름
 
-[아키텍처](../../../springboot-java/docs/architecture.md)와 [기술 스택](../../../springboot-java/docs/tech-stack.md)에 따라 `springboot-java/services/member-service/`를 Java 25와 Spring Boot 4.2.0 기반의 독립 Gradle 프로젝트로 구성하고 가상 스레드를 사용한다.
+[아키텍처](../../../springboot-java/docs/architecture.md)와 [기술 스택](../../../springboot-java/docs/tech-stack.md)에 따라 `springboot-java/member-service/`를 Java 25와 Spring Boot 4.2.0 기반의 독립 Gradle 프로젝트로 구성하고 가상 스레드를 사용한다.
 
 | 모듈 | 가입 요청에서 맡는 역할 |
 |---|---|
 | bootstrap/bootstrap-api | 실행점과 환경 설정. application에 컴파일 의존하고 두 어댑터를 런타임에 조립한다. |
-| adapter-driving/adapter-driving-web | 외부 HTTP 요청을 가입 명령으로 변환하고 결과와 오류를 응답한다. |
+| adapter-driving/adapter-driving-web-api | 외부 HTTP 요청을 가입 명령으로 변환하고 결과와 오류를 응답한다. |
 | application | 진입 포트 MemberRegistrar, 가입 유스케이스, 순수 Java 회원 도메인, 저장 포트 MemberRepository를 소유한다. 가입 유스케이스가 트랜잭션 경계를 정한다. |
 | adapter-driven/adapter-driven-jpa | 도메인과 JPA 엔티티를 변환하고 회원 서비스 전용 MySQL 스키마에 저장한다. 회원 테이블과 휴대폰 번호 유일 제약을 버전 관리하는 마이그레이션으로 생성한다. |
 

@@ -16,16 +16,16 @@ Java/Spring Boot 구현은 회원 서비스와 상품·주문 서비스로 나�
 아래 경로는 `springboot-java/` 기준이다. 각 서비스 루트에 `settings.gradle.kts`와 `build.gradle.kts`를 둔다.
 
 ```text
-services/
+springboot-java/
 ├── member-service/
 │   ├── bootstrap/bootstrap-api/
 │   ├── application/
-│   ├── adapter-driving/adapter-driving-web/
+│   ├── adapter-driving/adapter-driving-web-api/
 │   └── adapter-driven/adapter-driven-jpa/
 └── commerce-service/
     ├── bootstrap/bootstrap-api/
     ├── application/
-    ├── adapter-driving/adapter-driving-web/
+    ├── adapter-driving/adapter-driving-web-api/
     └── adapter-driven/
         ├── adapter-driven-jpa/
         ├── adapter-driven-redis/                # 상품 조회 캐시
@@ -34,7 +34,7 @@ services/
 ```
 
 - `application`은 도메인 모델, 유스케이스 구현, 포트 인터페이스를 소유한다. 도메인과 포트는 순수 Java로 작성하고, 서비스에서 트랜잭션 경계를 선언한다.
-- `adapter-driving-web`은 HTTP 입력을 유스케이스의 입력 모델로 변환하고 진입 포트를 호출한다. 회원 서비스에서는 외부 API와 내부 조회 API를 `web.external`, `web.internal` 패키지로 구분한다.
+- `adapter-driving-web-api`은 HTTP 입력을 유스케이스의 입력 모델로 변환하고 진입 포트를 호출한다. 회원 서비스에서는 외부 API와 내부 조회 API를 `adapter.driving.web.api.external`, `adapter.driving.web.api.internal` 패키지로 구분한다.
 - `adapter-driven-*`은 외부 연동 포트를 구현한다. JPA 어댑터는 도메인 모델과 영속성 엔티티 사이의 변환을 맡는다. 어댑터는 `application`에 의존하며, 어댑터 간 직접 참조는 금지한다.
 - `bootstrap-api`는 실행점이다. `application`은 컴파일 의존성으로, 선택한 어댑터는 `runtimeOnly`로 포함한다. 실행점에서 애플리케이션 서비스의 빈 등록 범위를 명시하고, 각 어댑터는 Spring Boot 자동 구성으로 자신의 빈을 등록한다. JPA 엔티티와 리포지토리의 스캔 범위는 JPA 어댑터가 지정한다.
 
