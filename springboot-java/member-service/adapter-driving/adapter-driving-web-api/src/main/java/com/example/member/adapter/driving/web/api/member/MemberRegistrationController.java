@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-class MemberRegistrationController {
+public class MemberRegistrationController {
     private final MemberRegister memberRegister;
 
     @PostMapping("/api/v1/members")
