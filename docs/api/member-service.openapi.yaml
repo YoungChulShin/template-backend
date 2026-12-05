@@ -1,0 +1,108 @@
+openapi: 3.1.0
+info:
+  title: 회원 서비스 API
+  version: 1.0.0
+paths:
+  /api/v1/members:
+    post:
+      summary: 회원 가입
+      operationId: registerMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterMemberRequest'
+            example:
+              name: 김회원
+              phoneNumber: '010-1234-5678'
+              gender: FEMALE
+      responses:
+        '201':
+          description: 회원 가입 성공
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterMemberResponse'
+              example:
+                id: 42
+        '400':
+          description: 필수 값이 누락되었거나 값의 형식 또는 JSON 본문이 잘못됨
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ProblemDetail'
+                  - properties:
+                      status:
+                        const: 400
+                      code:
+                        const: INVALID_REQUEST
+              example:
+                status: 400
+                code: INVALID_REQUEST
+                detail: 요청 내용을 확인해 주세요.
+        '409':
+          description: 하이픈을 제거한 휴대폰 번호가 이미 가입되어 있음
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ProblemDetail'
+                  - properties:
+                      status:
+                        const: 409
+                      code:
+                        const: DUPLICATE_PHONE_NUMBER
+              example:
+                status: 409
+                code: DUPLICATE_PHONE_NUMBER
+                detail: 이미 가입된 휴대폰 번호입니다.
+components:
+  schemas:
+    RegisterMemberRequest:
+      type: object
+      required: [name, phoneNumber, gender]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: 비어 있거나 공백으로만 이루어진 이름은 허용하지 않는다.
+        phoneNumber:
+          type: string
+          description: >-
+            ASCII 숫자와 하이픈으로 이루어지며 숫자가 하나 이상 필요하다.
+            하이픈을 제거한 번호로 중복을 판단하므로 `010-1234-5678`과 `01012345678`은 같은 번호다.
+          pattern: '^-*[0-9][0-9-]*(?![\s\S])'
+        gender:
+          type: string
+          enum: [MALE, FEMALE]
+    RegisterMemberResponse:
+      type: object
+      required: [id]
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 생성된 회원 ID
+    ProblemDetail:
+      type: object
+      required: [status, code, detail]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+          description: 사용자에게 표시할 오류 메시지
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          description: 클라이언트가 오류를 구분할 때 사용하는 코드

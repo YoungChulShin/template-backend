@@ -26,6 +26,12 @@
 - 관리자 권한 구분
 - 로그인과 인증
 
+## HTTP API 명세 관리
+
+HTTP API를 추가하거나 외부에 공개되는 계약을 변경할 때는 구현과 같은 변경에 `docs/api/`의 서비스별 OpenAPI 명세를 함께 갱신한다. 경로와 HTTP 메서드, 요청 필드와 검증 조건, 응답 상태와 본문, 오류 코드와 예시를 실제 동작에 맞춘다.
+
+같은 서비스의 OpenAPI 명세는 모든 언어와 프레임워크에서 공유한다. 회원 서비스의 API를 추가하거나 변경할 때는 [`docs/api/member-service.openapi.yaml`](docs/api/member-service.openapi.yaml)을 갱신한다.
+
 ## Java/Spring Boot 구현
 
 공통 도메인 요구사항을 충족하는 상용 수준의 백엔드 서버를 구현한다. 구현 폴더를 복사하면 독립 프로젝트로 빌드하고 실행할 수 있다.
@@ -37,4 +43,5 @@ Java 코드 작성 시에는 [코딩 규칙](springboot-java/docs/coding-convent
 
 - [도메인 정의](docs/domain.md): 도메인별 정의·속성·동작, 유스케이스
 - [용어사전](docs/glossary.md)
+- [회원 서비스 OpenAPI 명세](docs/api/member-service.openapi.yaml) — 모든 구현에서 공유하는 회원 가입 HTTP 계약
 - [Java/Spring Boot 기술 스택](springboot-java/docs/tech-stack.md)
