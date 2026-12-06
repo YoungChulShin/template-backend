@@ -1,5 +1,10 @@
 ## 변경 이력
 
+### v0.1.0 (2026-12-06)
+
+- 상품 정보 수정 API `PATCH /api/v1/products/{productId}`를 추가했다. 이름과 가격을 함께 입력하며, 성공하면 `200`과 수정된 정보를 반환한다.
+- 잘못된 요청은 `400 INVALID_REQUEST`, 존재하지 않는 상품은 `404 PRODUCT_NOT_FOUND`로 응답한다.
+
 ### v0.0.0 (2026-12-06)
 
 - 상품 등록 API `POST /api/v1/products`를 추가했다.
