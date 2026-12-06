@@ -6,17 +6,25 @@ import com.example.member.application.domain.member.RegisterMemberCommand;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import org.hibernate.validator.constraints.CodePointLength;
 
 public record RegisterMemberRequest(
-        @NotBlank(message = "회원 이름은 필수입니다.") @Schema(description = "비어 있거나 공백으로만 이루어진 이름은 허용하지 않는다.", example = "김회원")
+        @NotBlank(message = "회원 이름은 필수입니다.")
+        @CodePointLength(max = RegisterMemberRequest.MAX_LENGTH, message = "회원 이름은 255자 이하여야 합니다.")
+        @Schema(
+                description = "비어 있거나 공백으로만 이루어진 이름은 허용하지 않는다.",
+                example = "김회원",
+                maxLength = RegisterMemberRequest.MAX_LENGTH)
         String name,
 
         @NotBlank(message = "휴대폰 번호는 필수입니다.")
-        @Pattern(regexp = "-*[0-9][0-9-]*", message = "휴대폰 번호는 하이픈을 제외하고 숫자로 입력해야 합니다.")
+        @Pattern(
+                regexp = RegisterMemberRequest.PHONE_NUMBER_PATTERN,
+                message = "휴대폰 번호는 하이픈을 제외하고 숫자 1~255자리로 입력해야 합니다.")
         @Schema(
-                description = "숫자가 하나 이상 필요하며, 하이픈을 제거한 번호로 중복을 판단한다.",
+                description = "하이픈을 제외한 숫자는 1~255자리다. 하이픈을 제거한 번호로 중복을 판단한다.",
                 example = "010-1234-5678",
-                pattern = "^-*[0-9][0-9-]*(?![\\s\\S])")
+                pattern = RegisterMemberRequest.PHONE_NUMBER_PATTERN)
         String phoneNumber,
 
         @NotBlank(message = "성별은 필수입니다.")
@@ -25,6 +33,9 @@ public record RegisterMemberRequest(
                 allowableValues = {"MALE", "FEMALE"},
                 example = "FEMALE")
         String gender) {
+    private static final int MAX_LENGTH = 255;
+    private static final String PHONE_NUMBER_PATTERN = "^-*(?:[0-9]-*){1," + MAX_LENGTH + "}(?![\\s\\S])";
+
     public RegisterMemberCommand toCommand() {
         return new RegisterMemberCommand(name, new PhoneNumber(phoneNumber), Gender.valueOf(gender));
     }

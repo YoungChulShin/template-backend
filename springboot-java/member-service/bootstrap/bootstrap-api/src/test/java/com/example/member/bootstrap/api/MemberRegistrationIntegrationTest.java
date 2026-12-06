@@ -9,6 +9,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -40,6 +42,50 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
                 .single();
 
         assertThat(stored).isEqualTo(new StoredMember("김회원", "01012345678", "FEMALE"));
+    }
+
+    @Test
+    @DisplayName("성별이 null인 가입 요청은 400과 입력 오류 코드를 반환하고 회원을 저장하지 않는다")
+    void rejectsInvalidRequestWithoutSavingMember() {
+        var memberCountBefore = countMembers();
+
+        var response = postRegistration("""
+                {"name":"김회원","phoneNumber":"010-1357-2468","gender":null}
+                """);
+
+        assertInvalidRequest(response);
+        assertThat(countMembers()).isEqualTo(memberCountBefore);
+    }
+
+    @ParameterizedTest(name = "{0} 길이 초과")
+    @ValueSource(strings = {"name", "phoneNumber"})
+    @DisplayName("이름 또는 정규화한 전화번호가 최대 길이를 넘으면 400을 반환하고 회원을 저장하지 않는다")
+    void rejectsOverlongRegistrationInput(String field) {
+        var memberCountBefore = countMembers();
+        var name = field.equals("name") ? "가".repeat(256) : "김회원";
+        var phoneNumber = field.equals("phoneNumber") ? "1-".repeat(255) + "1" : "010-1357-8642";
+
+        assertInvalidRequest(register(name, phoneNumber));
+        assertThat(countMembers()).isEqualTo(memberCountBefore);
+    }
+
+    @Test
+    @DisplayName("이름과 정규화한 전화번호가 최대 길이이면 201을 반환하고 회원을 저장한다")
+    void registersMemberWithMaximumLengthInput() {
+        var name = "😀".repeat(255);
+        var phoneNumber = "2".repeat(255);
+
+        var result = register(name, "2-".repeat(254) + "2").returnResult(RegistrationResponse.class);
+        assertThat(RestTestClientResponse.from(result)).hasStatus(HttpStatus.CREATED);
+
+        var response = result.getResponseBody();
+        assertThat(response).isNotNull();
+        var stored = jdbc.sql("SELECT name, phone_number, gender FROM members WHERE id = :id")
+                .param("id", response.id())
+                .query(StoredMember.class)
+                .single();
+
+        assertThat(stored).isEqualTo(new StoredMember(name, phoneNumber, "FEMALE"));
     }
 
     @Test
@@ -82,6 +128,15 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
         assertOneMemberWithPhoneNumber("01024681357");
     }
 
+    private void assertInvalidRequest(RestTestClient.ResponseSpec result) {
+        assertThat(RestTestClientResponse.from(result))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("INVALID_REQUEST");
+    }
+
     private void assertDuplicatePhoneNumber(RestTestClientResponse response) {
         assertThat(response)
                 .hasStatus(HttpStatus.CONFLICT)
@@ -100,13 +155,25 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
         assertThat(count).isEqualTo(1L);
     }
 
+    private long countMembers() {
+        return jdbc.sql("SELECT COUNT(*) FROM members").query(Long.class).single();
+    }
+
     private RestTestClient.ResponseSpec register(String phoneNumber) {
+        return register("김회원", phoneNumber);
+    }
+
+    private RestTestClient.ResponseSpec register(String name, String phoneNumber) {
+        return postRegistration("""
+                {"name":"%s","phoneNumber":"%s","gender":"FEMALE"}
+                """.formatted(name, phoneNumber));
+    }
+
+    private RestTestClient.ResponseSpec postRegistration(String requestBody) {
         return client.post()
                 .uri("/api/v1/members")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body("""
-                        {"name":"김회원","phoneNumber":"%s","gender":"FEMALE"}
-                        """.formatted(phoneNumber))
+                .body(requestBody)
                 .exchange();
     }
 

@@ -31,5 +31,15 @@ class ApiDocumentationIntegrationTest extends HttpIntegrationTest {
         document.hasPath(operation + ".responses['400'].content['application/problem+json'].schema");
         document.hasPath(operation + ".responses['409'].content['application/problem+json'].schema");
         document.hasPath("$.components.schemas.ApiProblemDetail.properties.code");
+        var requestProperties = "$.components.schemas.RegisterMemberRequest.properties";
+        document.extractingPath(requestProperties + ".name.maxLength").isEqualTo(255);
+        document.extractingPath(requestProperties + ".phoneNumber.pattern")
+                .asString()
+                .matches(pattern -> java.util.regex.Pattern.compile(pattern)
+                        .matcher("2-".repeat(254) + "2")
+                        .matches())
+                .matches(pattern -> !java.util.regex.Pattern.compile(pattern)
+                        .matcher("2-".repeat(255) + "2")
+                        .matches());
     }
 }

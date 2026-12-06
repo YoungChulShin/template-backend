@@ -37,7 +37,7 @@ public class MemberRegistrationController {
                             schema = @Schema(implementation = RegisterMemberResponse.class)))
     @ApiResponse(
             responseCode = "400",
-            description = "필수 값이 누락되었거나 요청 형식이 잘못됨",
+            description = "필수 값 누락, 입력 형식 오류 또는 최대 길이 초과",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
