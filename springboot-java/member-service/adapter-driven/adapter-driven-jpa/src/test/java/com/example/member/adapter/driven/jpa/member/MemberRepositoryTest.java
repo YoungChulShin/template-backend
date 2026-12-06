@@ -61,8 +61,7 @@ class MemberRepositoryTest extends MySqlContainerTest {
         repository.save(member);
 
         assertThat(repository.existsByPhoneNumber(member.getPhoneNumber())).isTrue();
-        assertThatExceptionOfType(DuplicatePhoneNumberException.class)
-                .isThrownBy(() -> repository.save(member));
+        assertThatExceptionOfType(DuplicatePhoneNumberException.class).isThrownBy(() -> repository.save(member));
     }
 
     @Test
@@ -73,7 +72,6 @@ class MemberRepositoryTest extends MySqlContainerTest {
         var command = new RegisterMemberCommand("가".repeat(256), fixture.phoneNumber(), fixture.gender());
         var member = Member.register(command, Instant.parse("2026-11-29T09:00:00Z"));
 
-        assertThatExceptionOfType(DataIntegrityViolationException.class)
-                .isThrownBy(() -> repository.save(member));
+        assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> repository.save(member));
     }
 }

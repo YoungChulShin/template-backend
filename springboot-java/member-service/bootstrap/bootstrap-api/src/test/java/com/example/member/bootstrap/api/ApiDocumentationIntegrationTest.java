@@ -13,10 +13,12 @@ class ApiDocumentationIntegrationTest extends HttpIntegrationTest {
     @Test
     @DisplayName("Swagger UI가 Spring 코드에서 생성된 회원 가입 API 명세를 사용한다")
     void servesSwaggerUiWithGeneratedContract() {
-        var ui = RestTestClientResponse.from(client.get().uri("/swagger-ui/index.html").exchange());
+        var ui = RestTestClientResponse.from(
+                client.get().uri("/swagger-ui/index.html").exchange());
         assertThat(ui).hasStatusOk().hasContentTypeCompatibleWith(MediaType.TEXT_HTML);
 
-        var config = RestTestClientResponse.from(client.get().uri("/v3/api-docs/swagger-config").exchange());
+        var config = RestTestClientResponse.from(
+                client.get().uri("/v3/api-docs/swagger-config").exchange());
         assertThat(config).hasStatusOk().bodyJson().extractingPath("$.url").isEqualTo("/v3/api-docs");
 
         var spec = RestTestClientResponse.from(client.get().uri("/v3/api-docs").exchange());

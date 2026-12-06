@@ -28,19 +28,31 @@ public class MemberRegistrationController {
     @PostMapping("/api/v1/members")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "회원 가입", operationId = "registerMember")
-    @ApiResponse(responseCode = "201", description = "회원 가입 성공", content = @Content(
-            mediaType = MediaType.APPLICATION_JSON_VALUE,
-            schema = @Schema(implementation = RegisterMemberResponse.class)))
-    @ApiResponse(responseCode = "400", description = "필수 값이 누락되었거나 요청 형식이 잘못됨", content = @Content(
-            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-            schema = @Schema(implementation = ApiProblemDetail.class),
-            examples = @ExampleObject(value = """
+    @ApiResponse(
+            responseCode = "201",
+            description = "회원 가입 성공",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = RegisterMemberResponse.class)))
+    @ApiResponse(
+            responseCode = "400",
+            description = "필수 값이 누락되었거나 요청 형식이 잘못됨",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
                     {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
                     """)))
-    @ApiResponse(responseCode = "409", description = "하이픈을 제거한 휴대폰 번호가 이미 가입되어 있음", content = @Content(
-            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-            schema = @Schema(implementation = ApiProblemDetail.class),
-            examples = @ExampleObject(value = """
+    @ApiResponse(
+            responseCode = "409",
+            description = "하이픈을 제거한 휴대폰 번호가 이미 가입되어 있음",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
                     {"status":409,"code":"DUPLICATE_PHONE_NUMBER","detail":"이미 가입된 휴대폰 번호입니다."}
                     """)))
     RegisterMemberResponse register(@Valid @RequestBody RegisterMemberRequest request) {

@@ -39,11 +39,12 @@ class MemberJpaEntity {
         name = member.getName();
         phoneNumber = member.getPhoneNumber().value();
         gender = member.getGender().name();
-        registeredAt = LocalDateTime.ofInstant(member.getRegisteredAt(), ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
+        registeredAt = LocalDateTime.ofInstant(member.getRegisteredAt(), ZoneOffset.UTC)
+                .truncatedTo(ChronoUnit.MICROS);
     }
 
     Member toDomain() {
-        return Member.of(id, name, new PhoneNumber(phoneNumber), Gender.valueOf(gender),
-                registeredAt.toInstant(ZoneOffset.UTC));
+        return Member.of(
+                id, name, new PhoneNumber(phoneNumber), Gender.valueOf(gender), registeredAt.toInstant(ZoneOffset.UTC));
     }
 }

@@ -1,5 +1,11 @@
 # Java/Spring Boot 코딩 규칙
 
+## Java 포맷 검사
+
+회원 서비스의 Java 소스, 테스트, 테스트 픽스처에 Spotless와 Palantir Java Format을 적용한다. `member-service` 디렉터리에서 `./gradlew spotlessApply`로 자동 정리하고 `./gradlew spotlessCheck`로 검사할 수 있다. Gradle `check`와 `build`에도 포맷 검사가 포함된다.
+
+커밋 전에 검사하려면 저장소를 클론한 뒤 루트에서 `git config --local core.hooksPath .githooks`를 한 번 실행한다. Git `pre-commit` 훅은 회원 서비스의 Java 파일이나 Gradle·JDK 설정이 스테이징됐을 때 커밋에 포함될 파일을 검사한다. 포맷 위반이 있으면 `spotlessApply`로 정리한 뒤 수정한 파일을 다시 스테이징한다.
+
 ## 빈 줄
 
 하나의 처리 단계에 속하는 문장은 붙여 쓰고, 다음 단계로 넘어갈 때 빈 줄 하나를 둔다. 예를 들어 회원을 생성하는 코드와 생성한 회원을 저장하는 코드 사이에 빈 줄을 둔다.

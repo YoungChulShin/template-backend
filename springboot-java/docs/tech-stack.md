@@ -6,6 +6,7 @@
 |---|---|
 | 언어·런타임 | Java 25, 가상 스레드 사용 |
 | 프레임워크 | Spring Boot 4.2.0 |
+| Java 포맷 검사 | Spotless, Palantir Java Format |
 | 데이터 저장·접근 | MySQL, Spring Data JPA |
 | 캐시 | Redis |
 | 아키텍처 | 마이크로서비스 아키텍처(MSA) |

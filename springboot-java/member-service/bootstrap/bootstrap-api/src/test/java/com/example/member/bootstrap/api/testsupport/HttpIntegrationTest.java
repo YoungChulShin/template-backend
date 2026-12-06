@@ -36,6 +36,8 @@ public abstract class HttpIntegrationTest {
 
     @BeforeEach
     void setUpClient() {
-        client = RestTestClient.bindToServer().baseUrl("http://127.0.0.1:" + port).build();
+        client = RestTestClient.bindToServer()
+                .baseUrl("http://127.0.0.1:" + port)
+                .build();
     }
 }

@@ -22,7 +22,8 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
     void registersMember() {
         var result = register("010-1234-5678").returnResult(RegistrationResponse.class);
 
-        assertThat(RestTestClientResponse.from(result)).hasStatus(HttpStatus.CREATED)
+        assertThat(RestTestClientResponse.from(result))
+                .hasStatus(HttpStatus.CREATED)
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
 
         var response = result.getResponseBody();
@@ -44,9 +45,12 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
         assertThat(firstResponse).hasStatus(HttpStatus.CREATED);
 
         var duplicateResponse = RestTestClientResponse.from(register("01098765432"));
-        assertThat(duplicateResponse).hasStatus(HttpStatus.CONFLICT)
+        assertThat(duplicateResponse)
+                .hasStatus(HttpStatus.CONFLICT)
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
-                .bodyJson().extractingPath("$.code").isEqualTo("DUPLICATE_PHONE_NUMBER");
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("DUPLICATE_PHONE_NUMBER");
 
         var count = jdbc.sql("SELECT COUNT(*) FROM members WHERE phone_number = :phoneNumber")
                 .param("phoneNumber", "01098765432")
@@ -57,7 +61,8 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
     }
 
     private RestTestClient.ResponseSpec register(String phoneNumber) {
-        return client.post().uri("/api/v1/members")
+        return client.post()
+                .uri("/api/v1/members")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
                         {"name":"김회원","phoneNumber":"%s","gender":"FEMALE"}

@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -29,41 +29,47 @@ class MemberRegistrationControllerTest {
     @Test
     @DisplayName("유효한 가입 요청에 201과 발급된 회원 ID를 반환한다")
     void returnsCreatedMemberId() {
-        var response = MockMvcTester.from(context).post().uri("/api/v1/members")
+        var response = MockMvcTester.from(context)
+                .post()
+                .uri("/api/v1/members")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name":"김회원","phoneNumber":"010-1234-5678","gender":"FEMALE"}
                         """)
                 .exchange();
 
-        assertThat(response).hasStatus(HttpStatus.CREATED)
-                .bodyJson().isStrictlyEqualTo("""
+        assertThat(response).hasStatus(HttpStatus.CREATED).bodyJson().isStrictlyEqualTo("""
                         {"id":42}
                         """);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "{",
-            "{\"phoneNumber\":\"01012345678\",\"gender\":\"MALE\"}",
-            "{\"name\":\"  \",\"phoneNumber\":\"01012345678\",\"gender\":\"MALE\"}",
-            "{\"name\":\"김회원\",\"gender\":\"FEMALE\"}",
-            "{\"name\":\"김회원\",\"phoneNumber\":\"---\",\"gender\":\"FEMALE\"}",
-            "{\"name\":\"김회원\",\"phoneNumber\":\"０１０\",\"gender\":\"FEMALE\"}",
-            "{\"name\":\"김회원\",\"phoneNumber\":\"01012345678\"}",
-            "{\"name\":\"김회원\",\"phoneNumber\":\"01012345678\",\"gender\":\"male\"}",
-            "{\"name\":\"김회원\",\"phoneNumber\":\"01012345678\",\"gender\":0}"
-    })
+    @ValueSource(
+            strings = {
+                "{",
+                "{\"phoneNumber\":\"01012345678\",\"gender\":\"MALE\"}",
+                "{\"name\":\"  \",\"phoneNumber\":\"01012345678\",\"gender\":\"MALE\"}",
+                "{\"name\":\"김회원\",\"gender\":\"FEMALE\"}",
+                "{\"name\":\"김회원\",\"phoneNumber\":\"---\",\"gender\":\"FEMALE\"}",
+                "{\"name\":\"김회원\",\"phoneNumber\":\"０１０\",\"gender\":\"FEMALE\"}",
+                "{\"name\":\"김회원\",\"phoneNumber\":\"01012345678\"}",
+                "{\"name\":\"김회원\",\"phoneNumber\":\"01012345678\",\"gender\":\"male\"}",
+                "{\"name\":\"김회원\",\"phoneNumber\":\"01012345678\",\"gender\":0}"
+            })
     @DisplayName("가입 필수 값이 없거나 형식이 잘못되면 400과 INVALID_REQUEST 오류 코드를 반환한다")
     void rejectsInvalidRequest(String json) {
-        var response = MockMvcTester.from(context).post().uri("/api/v1/members")
+        var response = MockMvcTester.from(context)
+                .post()
+                .uri("/api/v1/members")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json)
                 .exchange();
 
-        assertThat(response).hasStatus(HttpStatus.BAD_REQUEST)
+        assertThat(response)
+                .hasStatus(HttpStatus.BAD_REQUEST)
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
-                .bodyJson().isLenientlyEqualTo("""
+                .bodyJson()
+                .isLenientlyEqualTo("""
                         {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
                         """);
     }

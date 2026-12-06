@@ -16,8 +16,10 @@ import org.junit.jupiter.api.Test;
 class MemberSchemaMigrationTest extends MySqlContainerTest {
     @BeforeAll
     static void migrate() {
-        Flyway.configure().dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword())
-                .load().migrate();
+        Flyway.configure()
+                .dataSource(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword())
+                .load()
+                .migrate();
     }
 
     @Test
@@ -26,10 +28,12 @@ class MemberSchemaMigrationTest extends MySqlContainerTest {
         var insert = "INSERT INTO members (name, phone_number, gender, registered_at) "
                 + "VALUES ('김민수', '01012345678', 'MALE', UTC_TIMESTAMP(6))";
 
-        try (var connection = DriverManager.getConnection(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword());
+        try (var connection =
+                        DriverManager.getConnection(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword());
                 var statement = connection.createStatement()) {
             assertThat(statement.executeUpdate(insert)).isOne();
-            assertThatExceptionOfType(SQLException.class).isThrownBy(() -> statement.executeUpdate(insert))
+            assertThatExceptionOfType(SQLException.class)
+                    .isThrownBy(() -> statement.executeUpdate(insert))
                     .withMessageContaining("uk_members_phone_number");
         }
     }
@@ -43,7 +47,8 @@ class MemberSchemaMigrationTest extends MySqlContainerTest {
                 ORDER BY ordinal_position
                 """;
 
-        try (var connection = DriverManager.getConnection(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword());
+        try (var connection =
+                        DriverManager.getConnection(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword());
                 var statement = connection.createStatement();
                 var result = statement.executeQuery(query)) {
             var columns = new ArrayList<String>();

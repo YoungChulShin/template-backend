@@ -13,9 +13,10 @@ import org.springframework.core.io.Resource;
 class OpenApiConfiguration {
     @Bean
     OpenAPI memberOpenApi(@Value("classpath:api-docs/CHANGELOG.md") Resource changelog) throws IOException {
-        return new OpenAPI().info(new Info()
-                .title("회원 서비스 API")
-                .version("1.0.0")
-                .description(changelog.getContentAsString(StandardCharsets.UTF_8)));
+        return new OpenAPI()
+                .info(new Info()
+                        .title("회원 서비스 API")
+                        .version("1.0.0")
+                        .description(changelog.getContentAsString(StandardCharsets.UTF_8)));
     }
 }
