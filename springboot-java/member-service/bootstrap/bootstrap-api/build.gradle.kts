@@ -16,6 +16,7 @@ dependencies {
     runtimeOnly(project(":adapter-driving:adapter-driving-web-api"))
     runtimeOnly(project(":adapter-driven:adapter-driven-jpa"))
 
+    testImplementation("com.tngtech.archunit:archunit:1.5.1")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework:spring-jdbc")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")

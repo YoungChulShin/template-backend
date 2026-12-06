@@ -61,7 +61,14 @@ springboot-java/
         └── notification/      OrderNotificationSender
 ```
 
-회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.driving.member`, `port.driven.member`를 둔다. 각 어댑터의 코드는 해당 서비스의 `adapter.driving` 또는 `adapter.driven` 아래에 둔다. HTTP DTO와 JPA 엔티티는 해당 어댑터가 소유한다. ArchUnit으로 도메인·포트의 웹·영속성 기술 의존과 계층 간 의존성 방향을 검증한다.
+회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.driving.member`, `port.driven.member`를 둔다. 각 어댑터는 `adapter.driving.web`, `adapter.driven.jpa`처럼 방향과 기술로 패키지를 구분한다. HTTP DTO와 JPA 엔티티는 해당 어댑터가 소유한다.
+
+ArchUnit으로 다음 의존성 경계를 검증한다.
+
+- 도메인은 도메인 자체에 의존한다. 포트는 도메인과 포트에 의존할 수 있다. 두 계층에서 Java 표준 라이브러리, Lombok, Spring Core의 `org.springframework.util`을 공통 도구로 허용한다.
+- 애플리케이션은 어댑터와 실행점에 의존하지 않는다.
+- 어댑터는 애플리케이션 서비스 구현체, 실행점, 다른 어댑터를 직접 참조하지 않는다.
+- 진입 어댑터는 외부 연동 포트를 직접 참조하지 않는다. 예를 들어 회원 가입 컨트롤러는 `MemberRegister`를 호출하고, 저장 포트인 `MemberRepository`는 유스케이스에서 호출한다.
 
 업무 규칙 위반을 나타내는 예외는 해당 도메인 패키지에 둔다. 예를 들어 회원 등록 서비스는 이미 가입된 휴대폰 번호를 발견하면 `domain.member.DuplicatePhoneNumberException`을 던진다. JPA 어댑터도 휴대폰 번호 유일 제약 위반을 같은 예외로 변환한다.
 
