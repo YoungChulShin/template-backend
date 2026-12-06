@@ -7,14 +7,13 @@ import org.springframework.util.Assert;
 @Getter
 public final class Product {
     private final Long id;
-    private final String name;
-    private final Money price;
+    private String name;
+    private Money price;
     private final int stockQuantity;
     private final SaleStatus saleStatus;
 
     private Product(Long id, String name, Money price, int stockQuantity, SaleStatus saleStatus) {
-        Assert.hasText(name, "상품 이름은 필수입니다.");
-        Assert.notNull(price, "상품 가격은 필수입니다.");
+        validateInfo(name, price);
         Assert.isTrue(stockQuantity >= 0, "상품 재고 수량은 0 이상이어야 합니다.");
         Assert.notNull(saleStatus, "상품 판매 상태는 필수입니다.");
 
@@ -35,5 +34,18 @@ public final class Product {
         Assert.isTrue(id > 0, "상품 ID는 0보다 커야 합니다.");
 
         return new Product(id, name, price, stockQuantity, saleStatus);
+    }
+
+    public void updateInfo(UpdateProductCommand command) {
+        Assert.notNull(command, "상품 수정 명령은 필수입니다.");
+        validateInfo(command.name(), command.price());
+
+        this.name = command.name();
+        this.price = command.price();
+    }
+
+    private static void validateInfo(String name, Money price) {
+        Assert.hasText(name, "상품 이름은 필수입니다.");
+        Assert.notNull(price, "상품 가격은 필수입니다.");
     }
 }
