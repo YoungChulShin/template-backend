@@ -14,6 +14,18 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("상품")
 class ProductTest {
+    @Test
+    @DisplayName("상품의 판매를 중지한 뒤 재개하면 판매 중으로 돌아간다")
+    void stopsAndResumesSale() {
+        var product = Product.register(new RegisterProductCommand("텀블러", Money.of(BigDecimal.TEN), 5));
+
+        product.stopSale();
+        assertThat(product.getSaleStatus()).isEqualTo(SaleStatus.STOPPED);
+
+        product.resumeSale();
+        assertThat(product.getSaleStatus()).isEqualTo(SaleStatus.ON_SALE);
+    }
+
     @ParameterizedTest
     @CsvSource({"12500.50, 20", "0, 0"})
     @DisplayName("등록한 상품은 이름, 가격, 재고를 보관하고 판매 중으로 시작한다")

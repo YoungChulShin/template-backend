@@ -9,4 +9,8 @@ public interface ProductManager {
     Product register(RegisterProductCommand command);
 
     Product updateInfo(long productId, UpdateProductCommand command);
+
+    void stopSale(long productId);
+
+    void resumeSale(long productId);
 }

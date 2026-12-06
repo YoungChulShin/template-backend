@@ -1,5 +1,10 @@
 ## 변경 이력
 
+### v0.2.0 (2026-12-07)
+
+- 상품 판매 중지 API `POST /api/v1/products/{productId}/stop-sale`와 재개 API `POST /api/v1/products/{productId}/resume-sale`를 추가했다.
+- 성공하면 `204`를 반환한다. 같은 동작을 반복해도 판매 상태는 유지된다.
+
 ### v0.1.0 (2026-12-06)
 
 - 상품 정보 수정 API `PATCH /api/v1/products/{productId}`를 추가했다. 이름과 가격을 함께 입력하며, 성공하면 `200`과 수정된 정보를 반환한다.

@@ -26,9 +26,31 @@ public class ProductManagerService implements ProductManager {
     @Override
     @Transactional
     public Product updateInfo(long productId, UpdateProductCommand command) {
-        var product = productRepository.findByIdForUpdate(productId).orElseThrow(ProductNotFoundException::new);
+        var product = findForUpdate(productId);
         product.updateInfo(command);
 
         return productRepository.save(product);
+    }
+
+    @Override
+    @Transactional
+    public void stopSale(long productId) {
+        var product = findForUpdate(productId);
+        product.stopSale();
+
+        productRepository.save(product);
+    }
+
+    @Override
+    @Transactional
+    public void resumeSale(long productId) {
+        var product = findForUpdate(productId);
+        product.resumeSale();
+
+        productRepository.save(product);
+    }
+
+    private Product findForUpdate(long productId) {
+        return productRepository.findByIdForUpdate(productId).orElseThrow(ProductNotFoundException::new);
     }
 }

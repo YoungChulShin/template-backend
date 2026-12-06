@@ -10,7 +10,7 @@ public final class Product {
     private String name;
     private Money price;
     private final int stockQuantity;
-    private final SaleStatus saleStatus;
+    private SaleStatus saleStatus;
 
     private Product(Long id, String name, Money price, int stockQuantity, SaleStatus saleStatus) {
         validateInfo(name, price);
@@ -42,6 +42,14 @@ public final class Product {
 
         this.name = command.name();
         this.price = command.price();
+    }
+
+    public void stopSale() {
+        this.saleStatus = SaleStatus.STOPPED;
+    }
+
+    public void resumeSale() {
+        this.saleStatus = SaleStatus.ON_SALE;
     }
 
     private static void validateInfo(String name, Money price) {

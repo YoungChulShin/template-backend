@@ -98,4 +98,68 @@ public class ProductController {
 
         return UpdateProductResponse.from(product);
     }
+
+    @PostMapping("/{productId}/stop-sale")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "상품 판매 중지", operationId = "stopProductSale")
+    @ApiResponse(responseCode = "204", description = "상품 판매 중지 성공")
+    @ApiResponse(
+            responseCode = "400",
+            description = "상품 ID가 유효하지 않음",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                    {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
+                    """)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "해당 ID의 상품이 없음",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                    {"status":404,"code":"PRODUCT_NOT_FOUND","detail":"상품을 찾을 수 없습니다."}
+                    """)))
+    void stopSale(
+            @Parameter(description = "상품 ID", example = "42")
+                    @Min(value = 1, message = "상품 ID는 1 이상이어야 합니다.")
+                    @PathVariable("productId")
+                    long productId) {
+        productManager.stopSale(productId);
+    }
+
+    @PostMapping("/{productId}/resume-sale")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "상품 판매 재개", operationId = "resumeProductSale")
+    @ApiResponse(responseCode = "204", description = "상품 판매 재개 성공")
+    @ApiResponse(
+            responseCode = "400",
+            description = "상품 ID가 유효하지 않음",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                    {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
+                    """)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "해당 ID의 상품이 없음",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                    {"status":404,"code":"PRODUCT_NOT_FOUND","detail":"상품을 찾을 수 없습니다."}
+                    """)))
+    void resumeSale(
+            @Parameter(description = "상품 ID", example = "42")
+                    @Min(value = 1, message = "상품 ID는 1 이상이어야 합니다.")
+                    @PathVariable("productId")
+                    long productId) {
+        productManager.resumeSale(productId);
+    }
 }
