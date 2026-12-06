@@ -42,9 +42,12 @@ springboot-java/
 
 각 서비스에는 `application` 모듈을 하나 둔다. 그 안에서는 계층을 먼저 나누고, 각 계층 안에서 도메인별로 구분한다. 다음은 상품·주문 서비스의 대표 패키지와 클래스다.
 
+한 서비스의 여러 도메인에서 공유하는 모델은 `application.domain.shared`에 둔다. 상품·주문 서비스의 금액 타입 `Money`가 여기에 해당한다.
+
 ```text
 {base}.commerce.application
 ├── domain/
+│   ├── shared/                Money
 │   ├── product/               Product, SaleStatus
 │   └── order/                 Order, OrderItem, OrderStatus
 ├── service/
