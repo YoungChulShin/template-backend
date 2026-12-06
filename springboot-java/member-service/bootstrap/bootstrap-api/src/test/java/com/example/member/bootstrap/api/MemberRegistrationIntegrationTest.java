@@ -3,6 +3,10 @@ package com.example.member.bootstrap.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.member.bootstrap.api.testsupport.HttpIntegrationTest;
+import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,16 +48,52 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
         var firstResponse = RestTestClientResponse.from(register("010-9876-5432"));
         assertThat(firstResponse).hasStatus(HttpStatus.CREATED);
 
-        var duplicateResponse = RestTestClientResponse.from(register("01098765432"));
-        assertThat(duplicateResponse)
+        assertDuplicatePhoneNumber(RestTestClientResponse.from(register("01098765432")));
+        assertOneMemberWithPhoneNumber("01098765432");
+    }
+
+    @Test
+    @DisplayName("하이픈 표기만 다른 번호로 동시에 가입하면 한 요청만 성공하고 회원 한 명만 저장한다")
+    void registersOnlyOneMemberWhenRequestsUseTheSamePhoneNumberConcurrently() throws Exception {
+        var start = new CyclicBarrier(2);
+
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var hyphenatedRequest = executor.submit(() -> {
+                start.await(10, TimeUnit.SECONDS);
+                return register("010-2468-1357").returnResult(String.class);
+            });
+            var plainRequest = executor.submit(() -> {
+                start.await(10, TimeUnit.SECONDS);
+                return register("01024681357").returnResult(String.class);
+            });
+
+            var responses =
+                    List.of(hyphenatedRequest.get(10, TimeUnit.SECONDS), plainRequest.get(10, TimeUnit.SECONDS));
+
+            assertThat(responses)
+                    .extracting(response -> response.getStatus().value())
+                    .containsExactlyInAnyOrder(201, 409);
+            assertThat(responses)
+                    .filteredOn(response -> response.getStatus().value() == 409)
+                    .singleElement()
+                    .satisfies(response -> assertDuplicatePhoneNumber(RestTestClientResponse.from(response)));
+        }
+
+        assertOneMemberWithPhoneNumber("01024681357");
+    }
+
+    private void assertDuplicatePhoneNumber(RestTestClientResponse response) {
+        assertThat(response)
                 .hasStatus(HttpStatus.CONFLICT)
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
                 .bodyJson()
                 .extractingPath("$.code")
                 .isEqualTo("DUPLICATE_PHONE_NUMBER");
+    }
 
+    private void assertOneMemberWithPhoneNumber(String phoneNumber) {
         var count = jdbc.sql("SELECT COUNT(*) FROM members WHERE phone_number = :phoneNumber")
-                .param("phoneNumber", "01098765432")
+                .param("phoneNumber", phoneNumber)
                 .query(Long.class)
                 .single();
 
