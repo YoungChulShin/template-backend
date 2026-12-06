@@ -4,6 +4,8 @@ import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.PhoneNumber;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 public final class FakeMemberRepository implements MemberRepository {
     private final Member saveResult;
@@ -11,6 +13,12 @@ public final class FakeMemberRepository implements MemberRepository {
 
     public FakeMemberRepository(Member saveResult) {
         this.saveResult = saveResult;
+    }
+
+    @Override
+    public Optional<Member> findById(long id) {
+        return Optional.ofNullable(saveResult)
+                .filter(member -> !saveRequests.isEmpty() && Objects.equals(member.getId(), id));
     }
 
     @Override
