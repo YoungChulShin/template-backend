@@ -1,6 +1,6 @@
 # 상품·주문 서비스
 
-이 디렉터리에서 Java 25를 설정하고 서비스를 빌드한다.
+이 디렉터리에서 Java 25를 설정하고 서비스를 빌드한다. SDKMAN!, Docker와 Docker Compose가 필요하다. 빌드의 MySQL 테스트는 Testcontainers로 실행한다.
 
 ```sh
 sdk env install
@@ -8,10 +8,22 @@ sdk env
 ./gradlew clean build
 ```
 
-내장 HTTP 서버를 실행한다. 아래 명령은 `18082` 포트를 사용한다.
+로컬 MySQL과 HTTP 서버를 실행한다. 아래 명령은 기본 MySQL 포트 `13307`과 HTTP 포트 `18082`를 사용한다.
 
 ```sh
+docker compose up --wait mysql
+export SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:${COMMERCE_MYSQL_PORT:-13307}/commerce"
+export SPRING_DATASOURCE_USERNAME=commerce
+export SPRING_DATASOURCE_PASSWORD=commerce-local
 java -jar bootstrap/bootstrap-api/build/libs/bootstrap-api.jar --server.port=18082
 ```
 
-로그에 `Started CommerceApplication`이 출력되면 기동이 완료된 것이다.
+서버가 시작되면 상품을 등록할 수 있다. 성공 응답은 `201`과 상품 ID를 반환한다.
+
+```sh
+curl -i http://127.0.0.1:18082/api/v1/products \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"텀블러","price":12500.50,"stockQuantity":20}'
+```
+
+Swagger UI는 `http://127.0.0.1:18082/swagger-ui.html`에서 확인한다. 종료할 때는 서버를 중지한 뒤 `docker compose down`을 실행한다.
