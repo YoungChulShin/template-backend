@@ -3,6 +3,7 @@ package com.example.member.bootstrap.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.member.bootstrap.api.testsupport.HttpIntegrationTest;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
@@ -24,7 +25,7 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
     private JdbcClient jdbc;
 
     @Test
-    @DisplayName("회원 가입은 201과 ID를 반환하고 정규화된 번호를 MySQL에 저장한다")
+    @DisplayName("회원 가입 후 발급된 ID로 조회하면 정규화된 번호와 가입 정보를 반환한다")
     void registersMember() {
         var result = register("010-1234-5678").returnResult(RegistrationResponse.class);
 
@@ -36,12 +37,7 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
         assertThat(response).isNotNull();
         assertThat(response.id()).isPositive();
 
-        var stored = jdbc.sql("SELECT name, phone_number, gender FROM members WHERE id = :id")
-                .param("id", response.id())
-                .query(StoredMember.class)
-                .single();
-
-        assertThat(stored).isEqualTo(new StoredMember("김회원", "01012345678", "FEMALE"));
+        assertMemberDetails(response.id(), "김회원", "01012345678");
     }
 
     @Test
@@ -70,7 +66,7 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
     }
 
     @Test
-    @DisplayName("이름과 정규화한 전화번호가 최대 길이이면 201을 반환하고 회원을 저장한다")
+    @DisplayName("최대 길이의 이름과 정규화된 번호로 가입한 뒤 같은 정보가 조회된다")
     void registersMemberWithMaximumLengthInput() {
         var name = "😀".repeat(255);
         var phoneNumber = "2".repeat(255);
@@ -80,12 +76,30 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
 
         var response = result.getResponseBody();
         assertThat(response).isNotNull();
-        var stored = jdbc.sql("SELECT name, phone_number, gender FROM members WHERE id = :id")
-                .param("id", response.id())
-                .query(StoredMember.class)
-                .single();
+        assertMemberDetails(response.id(), name, phoneNumber);
+    }
 
-        assertThat(stored).isEqualTo(new StoredMember(name, phoneNumber, "FEMALE"));
+    @Test
+    @DisplayName("등록되지 않은 회원을 조회하면 404와 회원 없음 오류 코드를 반환한다")
+    void rejectsMissingMember() {
+        var response =
+                client.get().uri("/api/v1/members/{memberId}", Long.MAX_VALUE).exchange();
+
+        assertThat(RestTestClientResponse.from(response))
+                .hasStatus(HttpStatus.NOT_FOUND)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo("MEMBER_NOT_FOUND");
+    }
+
+    @ParameterizedTest(name = "잘못된 회원 ID {0}")
+    @ValueSource(strings = {"0", "-1", "abc"})
+    @DisplayName("회원 ID가 양의 정수가 아니면 400과 입력 오류 코드를 반환한다")
+    void rejectsInvalidMemberId(String memberId) {
+        var response = client.get().uri("/api/v1/members/{memberId}", memberId).exchange();
+
+        assertInvalidRequest(response);
     }
 
     @Test
@@ -126,6 +140,24 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
         }
 
         assertOneMemberWithPhoneNumber("01024681357");
+    }
+
+    private void assertMemberDetails(long memberId, String name, String phoneNumber) {
+        var result = client.get()
+                .uri("/api/v1/members/{memberId}", memberId)
+                .exchange()
+                .returnResult(MemberDetailsResponse.class);
+
+        assertThat(RestTestClientResponse.from(result))
+                .hasStatusOk()
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+        var member = result.getResponseBody();
+        assertThat(member).isNotNull();
+        assertThat(member.id()).isEqualTo(memberId);
+        assertThat(member.name()).isEqualTo(name);
+        assertThat(member.phoneNumber()).isEqualTo(phoneNumber);
+        assertThat(member.gender()).isEqualTo("FEMALE");
+        assertThat(member.registeredAt()).isNotNull();
     }
 
     private void assertInvalidRequest(RestTestClient.ResponseSpec result) {
@@ -179,5 +211,6 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
 
     private record RegistrationResponse(long id) {}
 
-    private record StoredMember(String name, String phoneNumber, String gender) {}
+    private record MemberDetailsResponse(
+            long id, String name, String phoneNumber, String gender, Instant registeredAt) {}
 }

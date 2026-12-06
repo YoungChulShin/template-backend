@@ -14,6 +14,10 @@
 
 생성자가 의존성을 필드에 할당하는 역할만 할 때는 필드를 `private final`로 선언하고 Lombok의 `@RequiredArgsConstructor`를 사용한다.
 
+## HTTP 컨트롤러
+
+같은 리소스의 관련 엔드포인트는 한 컨트롤러에 둔다. 공통 경로는 클래스의 `@RequestMapping`에 선언하고, 메서드에서 HTTP 메서드와 하위 경로를 지정한다. 예를 들어 `MemberController`는 `/api/v1/members` 아래에서 가입과 조회를 각각의 진입 포트에 위임한다.
+
 ## HTTP 요청 검증
 
 요청 DTO의 필수 값과 입력 형식은 Jakarta Bean Validation 제약으로 표현한다. 컨트롤러는 요청 본문에 `@Valid`를 적용해 유효한 요청을 가입 명령 등의 유스케이스 입력으로 변환한다.

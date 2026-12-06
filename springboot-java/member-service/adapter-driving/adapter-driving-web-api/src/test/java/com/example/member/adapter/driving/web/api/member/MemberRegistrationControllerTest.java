@@ -2,7 +2,9 @@ package com.example.member.adapter.driving.web.api.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.member.adapter.driving.web.api.error.ApiExceptionHandler;
 import com.example.member.application.domain.member.Member;
+import com.example.member.application.port.driving.member.MemberFinder;
 import com.example.member.application.port.driving.member.MemberRegister;
 import java.time.Instant;
 import org.junit.jupiter.api.DisplayName;
@@ -10,9 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.junit.jupiter.web.SpringJUnitWebConfig;
@@ -76,11 +78,18 @@ class MemberRegistrationControllerTest {
 
     @Configuration
     @EnableWebMvc
-    @EnableAutoConfiguration
+    @Import({MemberController.class, ApiExceptionHandler.class})
     static class WebConfig {
         @Bean
         MemberRegister memberRegister() {
             return command -> Member.of(42L, command.name(), command.phoneNumber(), command.gender(), Instant.EPOCH);
+        }
+
+        @Bean
+        MemberFinder memberFinder() {
+            return memberId -> {
+                throw new AssertionError("회원 가입 테스트에서 회원 조회 포트를 호출했습니다.");
+            };
         }
     }
 }
