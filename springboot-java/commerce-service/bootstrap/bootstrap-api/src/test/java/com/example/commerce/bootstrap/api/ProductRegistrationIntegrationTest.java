@@ -3,7 +3,7 @@ package com.example.commerce.bootstrap.api;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import com.example.commerce.bootstrap.api.testsupport.HttpIntegrationTest;
+import com.example.commerce.bootstrap.api.testsupport.ProductHttpIntegrationTest;
 import java.math.BigDecimal;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.assertj.RestTestClientResponse;
 
 @DisplayName("상품 등록 HTTP 통합 테스트")
-class ProductRegistrationIntegrationTest extends HttpIntegrationTest {
+class ProductRegistrationIntegrationTest extends ProductHttpIntegrationTest {
     @Autowired
     private JdbcClient jdbc;
 
@@ -39,10 +39,7 @@ class ProductRegistrationIntegrationTest extends HttpIntegrationTest {
         assertThat(response).isNotNull();
         assertThat(response.id()).isPositive();
 
-        var stored = jdbc.sql("SELECT name, price, stock_quantity, sale_status FROM products WHERE id = :id")
-                .param("id", response.id())
-                .query(StoredProduct.class)
-                .single();
+        var stored = readProduct(response.id());
 
         assertThat(stored.name()).isEqualTo("텀블러");
         assertThat(stored.price()).isEqualByComparingTo(new BigDecimal(price));
@@ -123,6 +120,4 @@ class ProductRegistrationIntegrationTest extends HttpIntegrationTest {
     }
 
     private record RegistrationResponse(long id) {}
-
-    private record StoredProduct(String name, BigDecimal price, int stockQuantity, String saleStatus) {}
 }

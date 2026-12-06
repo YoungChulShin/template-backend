@@ -1,10 +1,12 @@
 package com.example.commerce.adapter.driving.web.api.product;
 
 import com.example.commerce.adapter.driving.web.api.error.ApiProblemDetail;
+import com.example.commerce.adapter.driving.web.api.product.dto.ProductResponse;
 import com.example.commerce.adapter.driving.web.api.product.dto.RegisterProductRequest;
 import com.example.commerce.adapter.driving.web.api.product.dto.RegisterProductResponse;
 import com.example.commerce.adapter.driving.web.api.product.dto.UpdateProductRequest;
 import com.example.commerce.adapter.driving.web.api.product.dto.UpdateProductResponse;
+import com.example.commerce.application.port.driving.product.ProductFinder;
 import com.example.commerce.application.port.driving.product.ProductManager;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -18,6 +20,7 @@ import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,6 +35,44 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "상품")
 public class ProductController {
     private final ProductManager productManager;
+    private final ProductFinder productFinder;
+
+    @GetMapping("/{productId}")
+    @Operation(summary = "상품 상세 조회", operationId = "findProduct")
+    @ApiResponse(
+            responseCode = "200",
+            description = "상품 조회 성공",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ProductResponse.class)))
+    @ApiResponse(
+            responseCode = "400",
+            description = "상품 ID가 유효하지 않음",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                    {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
+                    """)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "해당 ID의 상품이 없음",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                    {"status":404,"code":"PRODUCT_NOT_FOUND","detail":"상품을 찾을 수 없습니다."}
+                    """)))
+    ProductResponse find(
+            @Parameter(description = "상품 ID", example = "42")
+                    @Min(value = 1, message = "상품 ID는 1 이상이어야 합니다.")
+                    @PathVariable("productId")
+                    long productId) {
+        return ProductResponse.from(productFinder.find(productId));
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

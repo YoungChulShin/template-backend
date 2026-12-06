@@ -2,24 +2,19 @@ package com.example.commerce.bootstrap.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.commerce.bootstrap.api.testsupport.HttpIntegrationTest;
+import com.example.commerce.bootstrap.api.testsupport.ProductHttpIntegrationTest;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.assertj.RestTestClientResponse;
 
 @DisplayName("상품 정보 수정 HTTP 통합 테스트")
-class ProductUpdateIntegrationTest extends HttpIntegrationTest {
-    @Autowired
-    private JdbcClient jdbc;
-
+class ProductUpdateIntegrationTest extends ProductHttpIntegrationTest {
     @Test
     @DisplayName("상품 이름과 가격을 수정하면 200과 수정된 정보를 반환한다")
     void updatesProductInfo() {
@@ -38,8 +33,11 @@ class ProductUpdateIntegrationTest extends HttpIntegrationTest {
         assertThat(body.name()).isEqualTo("보온 텀블러");
         assertThat(body.price()).isEqualByComparingTo("11000.50");
 
-        assertThat(readProduct(productId))
-                .isEqualTo(new StoredProduct("보온 텀블러", new BigDecimal("11000.50"), 20, "ON_SALE"));
+        var product = readProduct(productId);
+        assertThat(product.name()).isEqualTo("보온 텀블러");
+        assertThat(product.price()).isEqualByComparingTo("11000.50");
+        assertThat(product.stockQuantity()).isEqualTo(20);
+        assertThat(product.saleStatus()).isEqualTo("ON_SALE");
     }
 
     @Test
@@ -84,22 +82,6 @@ class ProductUpdateIntegrationTest extends HttpIntegrationTest {
         document.hasPath(operation + ".responses['404'].content['application/problem+json'].schema");
     }
 
-    private long registerProduct() {
-        var result = client.post()
-                .uri("/api/v1/products")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body("""
-                        {"name":"텀블러","price":12500.50,"stockQuantity":20}
-                        """)
-                .exchange()
-                .returnResult(RegistrationResponse.class);
-
-        assertThat(RestTestClientResponse.from(result)).hasStatus(HttpStatus.CREATED);
-        var body = result.getResponseBody();
-        assertThat(body).isNotNull();
-        return body.id();
-    }
-
     private RestTestClient.ResponseSpec update(Object productId, String requestBody) {
         return client.patch()
                 .uri("/api/v1/products/{productId}", productId)
@@ -117,16 +99,5 @@ class ProductUpdateIntegrationTest extends HttpIntegrationTest {
                 .isEqualTo(code);
     }
 
-    private StoredProduct readProduct(long id) {
-        return jdbc.sql("SELECT name, price, stock_quantity, sale_status FROM products WHERE id = :id")
-                .param("id", id)
-                .query(StoredProduct.class)
-                .single();
-    }
-
-    private record RegistrationResponse(long id) {}
-
     private record UpdateResponse(long id, String name, BigDecimal price) {}
-
-    private record StoredProduct(String name, BigDecimal price, int stockQuantity, String saleStatus) {}
 }

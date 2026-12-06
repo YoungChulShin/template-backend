@@ -1,5 +1,9 @@
 ## 변경 이력
 
+### v0.3.0 (2026-12-07)
+
+- 상품 상세 조회 API `GET /api/v1/products/{productId}`를 추가했다. 상품 ID, 이름, 가격, 재고, 판매 상태를 반환한다.
+
 ### v0.2.0 (2026-12-07)
 
 - 상품 판매 중지 API `POST /api/v1/products/{productId}/stop-sale`와 재개 API `POST /api/v1/products/{productId}/resume-sale`를 추가했다.

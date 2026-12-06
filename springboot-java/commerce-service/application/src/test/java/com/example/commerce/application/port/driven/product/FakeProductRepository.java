@@ -16,8 +16,13 @@ public final class FakeProductRepository implements ProductRepository {
     }
 
     @Override
-    public Optional<Product> findByIdForUpdate(long id) {
+    public Optional<Product> findById(long id) {
         return Optional.ofNullable(savedProduct).filter(product -> Objects.equals(product.getId(), id));
+    }
+
+    @Override
+    public Optional<Product> findByIdForUpdate(long id) {
+        return findById(id);
     }
 
     @Override

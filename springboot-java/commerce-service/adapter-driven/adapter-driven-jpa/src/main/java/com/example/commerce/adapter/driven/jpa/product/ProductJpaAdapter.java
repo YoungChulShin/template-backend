@@ -12,6 +12,11 @@ class ProductJpaAdapter implements ProductRepository {
     }
 
     @Override
+    public Optional<Product> findById(long id) {
+        return repository.findById(id).map(ProductJpaEntity::toDomain);
+    }
+
+    @Override
     public Optional<Product> findByIdForUpdate(long id) {
         return repository.findForUpdateById(id).map(ProductJpaEntity::toDomain);
     }
