@@ -12,21 +12,28 @@ public final class Product {
     private final int stockQuantity;
     private final SaleStatus saleStatus;
 
-    private Product(RegisterProductCommand command) {
-        Assert.hasText(command.name(), "상품 이름은 필수입니다.");
-        Assert.notNull(command.price(), "상품 가격은 필수입니다.");
-        Assert.isTrue(command.stockQuantity() >= 0, "상품 재고 수량은 0 이상이어야 합니다.");
+    private Product(Long id, String name, Money price, int stockQuantity, SaleStatus saleStatus) {
+        Assert.hasText(name, "상품 이름은 필수입니다.");
+        Assert.notNull(price, "상품 가격은 필수입니다.");
+        Assert.isTrue(stockQuantity >= 0, "상품 재고 수량은 0 이상이어야 합니다.");
+        Assert.notNull(saleStatus, "상품 판매 상태는 필수입니다.");
 
-        this.id = null;
-        this.name = command.name();
-        this.price = command.price();
-        this.stockQuantity = command.stockQuantity();
-        this.saleStatus = SaleStatus.ON_SALE;
+        this.id = id;
+        this.name = name;
+        this.price = price;
+        this.stockQuantity = stockQuantity;
+        this.saleStatus = saleStatus;
     }
 
     public static Product register(RegisterProductCommand command) {
         Assert.notNull(command, "상품 등록 명령은 필수입니다.");
 
-        return new Product(command);
+        return new Product(null, command.name(), command.price(), command.stockQuantity(), SaleStatus.ON_SALE);
+    }
+
+    public static Product of(long id, String name, Money price, int stockQuantity, SaleStatus saleStatus) {
+        Assert.isTrue(id > 0, "상품 ID는 0보다 커야 합니다.");
+
+        return new Product(id, name, price, stockQuantity, saleStatus);
     }
 }

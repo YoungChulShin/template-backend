@@ -39,6 +39,17 @@ class ProductTest {
     }
 
     @ParameterizedTest
+    @ValueSource(longs = {0L, -1L})
+    @DisplayName("상품 ID가 0 이하이면 저장된 상품을 생성할 수 없다")
+    void rejectsNonPositiveId(long id) {
+        var price = Money.of(BigDecimal.TEN);
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Product.of(id, "텀블러", price, 1, SaleStatus.ON_SALE))
+                .withMessage("상품 ID는 0보다 커야 합니다.");
+    }
+
+    @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = "   ")
     @DisplayName("상품 이름이 없거나 공백뿐이면 등록할 수 없다")

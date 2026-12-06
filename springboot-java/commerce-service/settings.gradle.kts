@@ -8,3 +8,4 @@ dependencyResolutionManagement {
 
 include("application")
 include("bootstrap:bootstrap-api")
+include("adapter-driven:adapter-driven-jpa")
