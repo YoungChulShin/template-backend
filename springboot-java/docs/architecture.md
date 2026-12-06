@@ -51,11 +51,11 @@ springboot-java/
 │   ├── product/               Product, SaleStatus
 │   └── order/                 Order, OrderItem, OrderStatus
 ├── service/
-│   ├── product/               ProductRegisterService
+│   ├── product/               ProductManagerService
 │   └── order/                 PlaceOrderService, CancelOrderService
 └── port/
     ├── driving/
-    │   ├── product/           ProductRegister
+    │   ├── product/           ProductManager
     │   └── order/             OrderPlacer, PlaceOrderCommand, PlaceOrderResult
     └── driven/
         ├── product/           ProductRepository
@@ -79,11 +79,21 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 ## 포트 네이밍
 
-등록 유스케이스의 진입 포트는 대상 이름에 `Register`를 붙여 `MemberRegister`, `ProductRegister`처럼 짓는다. 그 밖의 포트는 역할을 나타내는 명사형으로 짓는다. 메서드 이름은 수행하는 동작을 나타내는 동사로 짓고, 유스케이스에는 용어사전의 도메인 동사를 사용한다. 예를 들어 주문하기는 `OrderPlacer.place(command)`, 상품 등록은 `ProductRegister.register(command)`로 표현한다. 주문 저장과 조회는 `OrderRepository.save(order)`, `OrderRepository.findById(id)`로 표현한다.
+### 진입 포트 (Provider)
 
-등록 포트 구현체는 `MemberRegisterService`처럼 포트 이름에 `Service`를 붙인다. 가입 명령은 `RegisterMemberCommand`로 명명한다. Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 변환한다. 서비스와 도메인이 같은 명령을 사용하면 명령을 도메인 패키지에 두고 그대로 전달한다.
+진입 포트는 `application.port.driving`에 둔다. 인터페이스 이름은 호출자가 쓸 역할을 드러내는 명사형으로 짓는다. 이름이 분명한 역할 하나는 `MemberRegister`, `MemberFinder`, `OrderPlacer`처럼 표현한다.
+
+같은 역할에서 함께 사용하는 유스케이스는 한 포트에 둘 수 있다. 예를 들어 `ProductManager`는 운영자의 상품 등록과 정보 수정을 제공하며, 판매 중지와 재개도 구현 시 같은 포트에 둔다. 목록과 상세 조회는 `ProductFinder`가 맡는다. 주문과 취소에 따른 재고 변경은 각 주문 유스케이스에서 처리한다.
+
+메서드 이름은 용어사전의 도메인 동사를 사용한다. 상품 등록은 `ProductManager.register(command)`, 상품 정보 수정은 `ProductManager.updateInfo(productId, command)`, 주문하기는 `OrderPlacer.place(command)`로 표현한다.
+
+진입 포트 구현체는 `ProductManagerService`처럼 포트 이름에 `Service`를 붙인다. Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 변환한다. 서비스와 도메인이 같은 명령을 사용하면 `RegisterMemberCommand`처럼 명령을 도메인 패키지에 두고 그대로 전달한다.
 
 등록 포트는 저장된 도메인 객체를 반환한다. HTTP 응답에 공개할 필드는 컨트롤러의 응답 모델에서 선택한다.
+
+### 외부 연동 포트
+
+외부 연동 포트는 연동 역할을 나타내는 명사형으로 짓는다. 예를 들어 주문 저장과 조회는 `OrderRepository.save(order)`, `OrderRepository.findById(id)`로 표현한다.
 
 ## 주문과 재고의 트랜잭션 경계
 

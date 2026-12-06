@@ -3,7 +3,7 @@ package com.example.commerce.adapter.driving.web.api.product;
 import com.example.commerce.adapter.driving.web.api.error.ApiProblemDetail;
 import com.example.commerce.adapter.driving.web.api.product.dto.RegisterProductRequest;
 import com.example.commerce.adapter.driving.web.api.product.dto.RegisterProductResponse;
-import com.example.commerce.application.port.driving.product.ProductRegister;
+import com.example.commerce.application.port.driving.product.ProductManager;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @Tag(name = "상품")
 public class ProductController {
-    private final ProductRegister productRegister;
+    private final ProductManager productManager;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -48,7 +48,7 @@ public class ProductController {
                     {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
                     """)))
     RegisterProductResponse register(@Valid @RequestBody RegisterProductRequest request) {
-        var product = productRegister.register(request.toCommand());
+        var product = productManager.register(request.toCommand());
 
         return RegisterProductResponse.from(product);
     }

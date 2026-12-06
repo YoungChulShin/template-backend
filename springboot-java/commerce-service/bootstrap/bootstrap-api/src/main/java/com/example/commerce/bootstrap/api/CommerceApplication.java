@@ -1,12 +1,12 @@
 package com.example.commerce.bootstrap.api;
 
-import com.example.commerce.application.service.product.ProductRegisterService;
+import com.example.commerce.application.service.product.ProductManagerService;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Import;
 
 @SpringBootApplication
-@Import(ProductRegisterService.class)
+@Import(ProductManagerService.class)
 public class CommerceApplication {
     public static void main(String[] args) {
         SpringApplication.run(CommerceApplication.class, args);
