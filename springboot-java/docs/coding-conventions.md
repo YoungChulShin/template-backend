@@ -12,6 +12,16 @@
 
 요청 DTO의 필수 값과 입력 형식은 Jakarta Bean Validation 제약으로 표현한다. 컨트롤러는 요청 본문에 `@Valid`를 적용해 유효한 요청을 가입 명령 등의 유스케이스 입력으로 변환한다.
 
+## HTTP API 문서화
+
+컨트롤러에 엔드포인트를 추가하거나 기존 엔드포인트의 HTTP 계약을 변경할 때는 같은 변경에서 Swagger 문서 어노테이션을 작성하거나 갱신한다. springdoc-openapi는 컨트롤러와 DTO에서 OpenAPI 명세를 생성한다.
+
+- `@Operation`에 한글 요약과 고유한 `operationId`를 작성한다. 기존 엔드포인트의 `operationId`는 유지한다.
+- `@ApiResponse`로 성공 응답과 클라이언트가 처리해야 하는 오류 응답을 문서화한다. 각 응답의 HTTP 상태, 반환하는 본문의 미디어 타입과 스키마를 실제 동작에 맞춘다. `ProblemDetail` 응답 예시에는 `status`, `code`, `detail`을 포함한다.
+- 요청·응답 DTO는 `@Schema`로 필드 설명, 예시, 허용값 등 타입과 검증 어노테이션만으로 전달하기 어려운 정보를 보완한다.
+- 외부 클라이언트에 영향을 주는 API 추가·변경·삭제는 서비스의 `CHANGELOG.md`에 API 버전별로 기록한다. 각 항목의 제목에는 버전과 날짜를 `v1.0.0 (2026-12-06)` 형식으로 적는다. 이 문서는 OpenAPI 소개에 포함되어 Swagger UI와 Redoc에 표시된다.
+- 실행 중인 서비스의 `/swagger-ui.html`에서 경로, 요청 필드, 응답 상태와 예시를 확인한다. 계약이 바뀐 경우 해당 HTTP 테스트도 함께 갱신한다.
+
 ## 필수 인자의 null 검사
 
 생성자와 메서드에서 필수 인자의 `null`을 검사하고 `IllegalArgumentException`을 던질 때는 Spring Core의 `org.springframework.util.Assert.notNull`을 사용한다. 메시지에는 어떤 값이 필요한지 명시한다.

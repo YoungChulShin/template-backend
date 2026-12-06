@@ -71,7 +71,7 @@
 
 ### 작업 3. 외부 가입 API
 
-**파일** — Web API 모듈의 `adapter.driving.web.api.member`에 MemberRegistrationController를 둔다. 공통 예외 처리기 ApiExceptionHandler는 `adapter.driving.web.api.error`에 둔다. `member.dto`에 RegisterMemberRequest와 RegisterMemberResponse를 둔다. WebApiConfiguration을 자동 구성 imports에 등록한다. 저장소 공통 경로인 `docs/api/member-service.openapi.yaml`에 API 계약을 작성한다.
+**파일** — Web API 모듈의 `adapter.driving.web.api.member`에 MemberRegistrationController를 둔다. 공통 예외 처리기 ApiExceptionHandler는 `adapter.driving.web.api.error`에 둔다. `member.dto`에 RegisterMemberRequest와 RegisterMemberResponse를 둔다. WebApiConfiguration을 자동 구성 imports에 등록한다. 컨트롤러와 DTO에서 springdoc-openapi로 명세를 생성하고, 실행 모듈에서 Swagger UI로 제공한다.
 
 **인터페이스** — 컨트롤러는 JSON 요청을 작업 1의 명령으로 변환한다. RegisterMemberResponse는 가입 결과인 Member에서 공개할 필드를 선택한다. 현재 성공 응답은 `{"id": 1}` 형식이다. 중복 가입 시 ApiExceptionHandler는 HTTP 409와 ProblemDetail을 반환한다. detail은 예외 메시지이며, 확장 필드 code는 회원 서비스 공통 `application.domain.error.ErrorCode`에 정의된 코드 문자열이다.
 

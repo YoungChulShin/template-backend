@@ -10,9 +10,22 @@
 | 캐시 | Redis |
 | 아키텍처 | 마이크로서비스 아키텍처(MSA) |
 | 서비스 간 통신 | 첫 버전은 HTTP/JSON 기반 동기 API를 사용한다. |
-| API 문서화 | 각 서비스의 외부·내부 HTTP API에 대해 요청·응답, 상태 코드, 오류 응답을 담은 OpenAPI 명세를 제공한다. |
+| 개발용 API 문서화 | Spring MVC 컨트롤러와 DTO에서 springdoc-openapi로 OpenAPI 명세를 생성하고 Swagger UI로 제공한다. |
+| 외부 API 문서화 | 생성된 OpenAPI 명세를 Redocly CLI로 빌드해 Redoc 2 정적 HTML로 제공한다. |
 
-HTTP 클라이언트, OpenAPI 명세 생성 도구와 문서 UI는 구현 시 선택한다. gRPC는 향후 필요에 따라 검토한다.
+HTTP 클라이언트는 구현 시 선택한다. gRPC는 향후 필요에 따라 검토한다.
+
+## API 문서화
+
+실행 중인 회원 서비스에서 `/v3/api-docs`로 JSON 명세를, `/v3/api-docs.yaml`로 YAML 명세를 제공한다. `/swagger-ui.html`에서 생성된 명세를 확인할 수 있다.
+
+외부 공유용 문서는 `generateApiDocs` Gradle 태스크로 생성한다. 회원 서비스를 실행하고 `member-service` 디렉터리에서 아래 명령을 실행하면 `build/api-docs/index.html`에 Redoc 2의 3단 레이아웃으로 저장된다. Node.js와 npm이 필요하다.
+
+```sh
+./gradlew generateApiDocs
+```
+
+기본 서버 주소는 `http://127.0.0.1:8080`이다. 다른 포트로 실행했다면 `-PapiDocsBaseUrl=http://127.0.0.1:18080`처럼 주소를 지정한다. 생성된 HTML에 포함되는 API 서버 주소는 추출한 OpenAPI 명세의 `servers`를 따른다.
 
 ## 구현 기준
 
