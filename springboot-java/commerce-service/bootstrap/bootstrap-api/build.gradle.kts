@@ -10,8 +10,10 @@ dependencies {
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
     runtimeOnly(project(":adapter-driving:adapter-driving-web-api"))
     runtimeOnly(project(":adapter-driven:adapter-driven-jpa"))
+    runtimeOnly(project(":adapter-driven:adapter-driven-redis"))
 
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-data-redis")
     testImplementation("org.springframework:spring-jdbc")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-mysql")

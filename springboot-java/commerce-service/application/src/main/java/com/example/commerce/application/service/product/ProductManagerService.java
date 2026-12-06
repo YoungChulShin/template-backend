@@ -1,12 +1,14 @@
 package com.example.commerce.application.service.product;
 
 import com.example.commerce.application.domain.product.Product;
+import com.example.commerce.application.domain.product.ProductCatalogChanged;
 import com.example.commerce.application.domain.product.ProductNotFoundException;
 import com.example.commerce.application.domain.product.RegisterProductCommand;
 import com.example.commerce.application.domain.product.UpdateProductCommand;
 import com.example.commerce.application.port.driven.product.ProductRepository;
 import com.example.commerce.application.port.driving.product.ProductManager;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,13 +16,14 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ProductManagerService implements ProductManager {
     private final ProductRepository productRepository;
+    private final ApplicationEventPublisher events;
 
     @Override
     @Transactional
     public Product register(RegisterProductCommand command) {
         var product = Product.register(command);
 
-        return productRepository.save(product);
+        return saveAndPublishChange(product);
     }
 
     @Override
@@ -29,7 +32,7 @@ public class ProductManagerService implements ProductManager {
         var product = findForUpdate(productId);
         product.updateInfo(command);
 
-        return productRepository.save(product);
+        return saveAndPublishChange(product);
     }
 
     @Override
@@ -38,7 +41,7 @@ public class ProductManagerService implements ProductManager {
         var product = findForUpdate(productId);
         product.stopSale();
 
-        productRepository.save(product);
+        saveAndPublishChange(product);
     }
 
     @Override
@@ -47,10 +50,17 @@ public class ProductManagerService implements ProductManager {
         var product = findForUpdate(productId);
         product.resumeSale();
 
-        productRepository.save(product);
+        saveAndPublishChange(product);
     }
 
     private Product findForUpdate(long productId) {
         return productRepository.findByIdForUpdate(productId).orElseThrow(ProductNotFoundException::new);
+    }
+
+    private Product saveAndPublishChange(Product product) {
+        var saved = productRepository.save(product);
+        events.publishEvent(new ProductCatalogChanged());
+
+        return saved;
     }
 }
