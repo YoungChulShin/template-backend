@@ -1,5 +1,9 @@
 ## 변경 이력
 
+### v0.4.0 (2026-12-07)
+
+- 상품 목록 조회 API `GET /api/v1/products`를 추가했다. `saleStatus`로 필터링할 수 있고, `page`와 `size`의 기본값은 각각 0과 20이다.
+
 ### v0.3.0 (2026-12-07)
 
 - 상품 상세 조회 API `GET /api/v1/products/{productId}`를 추가했다. 상품 ID, 이름, 가격, 재고, 판매 상태를 반환한다.

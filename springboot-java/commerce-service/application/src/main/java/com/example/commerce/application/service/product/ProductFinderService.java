@@ -2,6 +2,8 @@ package com.example.commerce.application.service.product;
 
 import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.product.ProductNotFoundException;
+import com.example.commerce.application.domain.product.ProductPage;
+import com.example.commerce.application.domain.product.ProductSearch;
 import com.example.commerce.application.port.driven.product.ProductRepository;
 import com.example.commerce.application.port.driving.product.ProductFinder;
 import lombok.RequiredArgsConstructor;
@@ -17,5 +19,11 @@ public class ProductFinderService implements ProductFinder {
     @Transactional(readOnly = true)
     public Product find(long productId) {
         return productRepository.findById(productId).orElseThrow(ProductNotFoundException::new);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ProductPage findAll(ProductSearch search) {
+        return productRepository.findAll(search);
     }
 }

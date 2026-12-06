@@ -1,6 +1,8 @@
 package com.example.commerce.application.port.driven.product;
 
 import com.example.commerce.application.domain.product.Product;
+import com.example.commerce.application.domain.product.ProductPage;
+import com.example.commerce.application.domain.product.ProductSearch;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -18,6 +20,19 @@ public final class FakeProductRepository implements ProductRepository {
     @Override
     public Optional<Product> findById(long id) {
         return Optional.ofNullable(savedProduct).filter(product -> Objects.equals(product.getId(), id));
+    }
+
+    @Override
+    public ProductPage findAll(ProductSearch search) {
+        var products = Optional.ofNullable(savedProduct)
+                .filter(product -> search.saleStatus()
+                        .map(status -> status == product.getSaleStatus())
+                        .orElse(true))
+                .stream()
+                .toList();
+
+        return new ProductPage(
+                search.page() == 0 ? products : List.of(), search.page(), search.size(), products.size());
     }
 
     @Override
