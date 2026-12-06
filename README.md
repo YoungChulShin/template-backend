@@ -26,19 +26,13 @@
 - 관리자 권한 구분
 - 로그인과 인증
 
-## HTTP API 명세 관리
+## 구현 프로젝트
 
-Java/Spring Boot 구현은 springdoc-openapi로 OpenAPI 명세를 생성한다. HTTP API를 추가하거나 계약을 변경할 때는 [HTTP API 문서화 규칙](springboot-java/docs/coding-conventions.md#http-api-문서화)을 따른다. 회원 서비스를 실행하면 `/swagger-ui.html`에서 문서를 열 수 있다.
-
-## Java/Spring Boot 구현
-
-공통 도메인 요구사항을 충족하는 상용 수준의 백엔드 서버를 구현한다. 구현 폴더를 복사하면 독립 프로젝트로 빌드하고 실행할 수 있다.
-
-Java/Spring Boot 코드를 구현하거나 변경할 때는 [아키텍처](springboot-java/docs/architecture.md)를 참고해 서비스 경계, 모듈 의존성, 트랜잭션 범위를 따른다.
-Java 코드 작성 시에는 [코딩 규칙](springboot-java/docs/coding-conventions.md)을 따른다.
+| 프레임워크 | 언어 | 폴더 링크 |
+|---|---|---|
+| Spring Boot | Java | [springboot-java](springboot-java/) |
 
 ## 문서
 
 - [도메인 정의](docs/domain.md): 도메인별 정의·속성·동작, 유스케이스
 - [용어사전](docs/glossary.md)
-- [Java/Spring Boot 기술 스택](springboot-java/docs/tech-stack.md)
