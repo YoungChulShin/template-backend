@@ -1,0 +1,52 @@
+# springboot-java 기술 스택과 구현 기준
+
+공통 [도메인 요구사항](../../docs/domain.md)을 Java/Spring Boot로 구현할 때 적용하는 기준이다.
+
+| 항목 | 결정 |
+|---|---|
+| 언어·런타임 | Java 25, 가상 스레드 사용 |
+| 프레임워크 | Spring Boot 4.2.0 |
+| Java 포맷 검사 | Spotless, Palantir Java Format |
+| 아키텍처 테스트 | ArchUnit |
+| 데이터 저장·접근 | MySQL, Spring Data JPA |
+| 캐시 | Redis |
+| 아키텍처 | 마이크로서비스 아키텍처(MSA) |
+| 서비스 간 통신 | 첫 버전은 HTTP/JSON 기반 동기 API를 사용한다. |
+| 개발용 API 문서화 | Spring MVC 컨트롤러와 DTO에서 springdoc-openapi로 OpenAPI 명세를 생성하고 Swagger UI로 제공한다. |
+| 외부 API 문서화 | 생성된 OpenAPI 명세를 Redocly CLI로 빌드해 Redoc 2 정적 HTML로 제공한다. |
+
+HTTP 클라이언트는 구현 시 선택한다. gRPC는 향후 필요에 따라 검토한다.
+
+## 로컬 Java 환경
+
+회원 서비스의 [`.sdkmanrc`](../member-service/.sdkmanrc)는 로컬 개발용 Java 25 JDK를 지정한다. SDKMAN!이 설치된 환경에서 저장소 루트를 기준으로 다음 명령을 실행한다.
+
+```sh
+cd springboot-java/member-service
+sdk env install
+sdk env
+```
+
+지정된 JDK가 이미 설치되어 있으면 `sdk env`만 실행하면 된다. Gradle 모듈은 Java 25 도구 체인으로 빌드한다.
+
+## API 문서화
+
+실행 중인 회원 서비스에서 `/v3/api-docs`로 JSON 명세를, `/v3/api-docs.yaml`로 YAML 명세를 제공한다. `/swagger-ui.html`에서 생성된 명세를 확인할 수 있다.
+
+외부 공유용 문서는 `generateApiDocs` Gradle 태스크로 생성한다. 회원 서비스를 실행하고 `member-service` 디렉터리에서 아래 명령을 실행하면 `build/api-docs/index.html`에 Redoc 2의 3단 레이아웃으로 저장된다. Node.js와 npm이 필요하다.
+
+```sh
+./gradlew generateApiDocs
+```
+
+기본 서버 주소는 `http://127.0.0.1:8080`이다. 다른 포트로 실행했다면 `-PapiDocsBaseUrl=http://127.0.0.1:18080`처럼 주소를 지정한다. 생성된 HTML에 포함되는 API 서버 주소는 추출한 OpenAPI 명세의 `servers`를 따른다.
+
+## 구현 기준
+
+| 항목 | 기준 |
+|---|---|
+| 빌드·로컬 실행 | 각 서비스를 독립적으로 빌드하고, 로컬에서 MySQL과 Redis를 포함한 전체 주문 흐름을 실행할 수 있어야 한다. |
+| 테스트 | 도메인 규칙은 단위 테스트로 검증한다. 동시 재고 차감과 서비스 간 호출 실패 후 재시도는 통합 테스트로 검증한다. |
+| DB 마이그레이션 | 서비스별 스키마 변경 이력을 버전 관리한다. 빈 DB 초기화와 기존 DB 업그레이드에 같은 이력을 사용한다. |
+| 운영 관측 | 서비스별 상태, 오류율, 응답 시간을 확인하고 하나의 주문 요청을 서비스 간에 추적할 수 있어야 한다. |
+| 구현 가이드 | 가상 스레드 환경에서 DB 커넥션 풀과 타임아웃을 다루는 방법, API 입력 검증·오류 응답·멱등성을 구현하고 테스트하는 방법을 실제 사례로 설명한다. |

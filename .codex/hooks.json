@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=$(git rev-parse --show-toplevel) && exec java \"$root/springboot-java/scripts/CheckJavaConventions.java\" \"$root/springboot-java\""
+          }
+        ]
+      }
+    ]
+  }
+}

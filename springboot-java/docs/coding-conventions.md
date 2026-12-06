@@ -1,0 +1,57 @@
+# Java/Spring Boot 코딩 규칙
+
+## Java 포맷 검사
+
+회원 서비스의 Java 소스, 테스트, 테스트 픽스처에 Spotless와 Palantir Java Format을 적용한다. `member-service` 디렉터리에서 `./gradlew spotlessApply`로 자동 정리하고 `./gradlew spotlessCheck`로 검사할 수 있다. Gradle `check`와 `build`에도 포맷 검사가 포함된다.
+
+커밋 전에 검사하려면 저장소를 클론한 뒤 루트에서 `git config --local core.hooksPath .githooks`를 한 번 실행한다. Git `pre-commit` 훅은 회원 서비스의 Java 파일이나 Gradle·JDK 설정이 스테이징됐을 때 커밋에 포함될 파일을 검사한다. 포맷 위반이 있으면 `spotlessApply`로 정리한 뒤 수정한 파일을 다시 스테이징한다.
+
+## 빈 줄
+
+하나의 처리 단계에 속하는 문장은 붙여 쓰고, 다음 단계로 넘어갈 때 빈 줄 하나를 둔다. 예를 들어 회원을 생성하는 코드와 생성한 회원을 저장하는 코드 사이에 빈 줄을 둔다.
+
+## 생성자 주입
+
+생성자가 의존성을 필드에 할당하는 역할만 할 때는 필드를 `private final`로 선언하고 Lombok의 `@RequiredArgsConstructor`를 사용한다.
+
+## HTTP 요청 검증
+
+요청 DTO의 필수 값과 입력 형식은 Jakarta Bean Validation 제약으로 표현한다. 컨트롤러는 요청 본문에 `@Valid`를 적용해 유효한 요청을 가입 명령 등의 유스케이스 입력으로 변환한다.
+
+저장 모델의 길이 제한을 API에 적용할 때는 정규화 후 저장되는 값을 기준으로 요청 단계에서 검증한다. 제한을 초과한 요청에는 입력 오류를 반환하고, OpenAPI에도 같은 제약을 명시한다.
+
+## HTTP API 문서화
+
+컨트롤러에 엔드포인트를 추가하거나 기존 엔드포인트의 HTTP 계약을 변경할 때는 같은 변경에서 Swagger 문서 어노테이션을 작성하거나 갱신한다. springdoc-openapi는 컨트롤러와 DTO에서 OpenAPI 명세를 생성한다.
+
+- `@Operation`에 한글 요약과 고유한 `operationId`를 작성한다. 기존 엔드포인트의 `operationId`는 유지한다.
+- `@ApiResponse`로 성공 응답과 클라이언트가 처리해야 하는 오류 응답을 문서화한다. 각 응답의 HTTP 상태, 반환하는 본문의 미디어 타입과 스키마를 실제 동작에 맞춘다. `ProblemDetail` 응답 예시에는 `status`, `code`, `detail`을 포함한다.
+- 요청·응답 DTO는 `@Schema`로 필드 설명, 예시, 허용값 등 타입과 검증 어노테이션만으로 전달하기 어려운 정보를 보완한다.
+- 외부 클라이언트에 영향을 주는 API 추가·변경·삭제는 서비스의 `CHANGELOG.md`에 API 버전별로 기록한다. 각 항목의 제목에는 버전과 날짜를 `v1.0.0 (2026-12-06)` 형식으로 적는다. 이 문서는 OpenAPI 소개에 포함되어 Swagger UI와 Redoc에 표시된다.
+- 실행 중인 서비스의 `/swagger-ui.html`에서 경로, 요청 필드, 응답 상태와 예시를 확인한다. API를 추가하거나 계약을 변경할 때는 같은 변경에서 [HTTP 통합 테스트](testing-conventions.md#http-통합-테스트)를 추가하거나 갱신한다.
+
+## 필수 인자의 null 검사
+
+생성자와 메서드에서 필수 인자의 `null`을 검사하고 `IllegalArgumentException`을 던질 때는 Spring Core의 `org.springframework.util.Assert.notNull`을 사용한다. 메시지에는 어떤 값이 필요한지 명시한다.
+
+```java
+Assert.notNull(value, "휴대폰 번호는 필수입니다.");
+```
+
+## 오류 및 로그 메시지
+
+예외 메시지와 애플리케이션 로그 메시지는 한글로 작성한다.
+
+## 포트 문서화
+
+진입 포트와 외부 연동 포트의 인터페이스 선언에는 역할을 한글로 간결하게 설명하는 Javadoc을 작성한다. 예를 들어 `MemberRegister`에는 `/** 회원 등록 */`을 붙인다.
+
+## 도메인 객체 생성
+
+신규 가입처럼 업무 의미가 있는 생성은 `Member.register(command, registeredAt)`처럼 도메인 동사를 사용한다. 생성자는 닫고 읽기 접근자는 Lombok `@Getter`로 제공한다. 저장된 값으로 회원을 구성할 때는 `Member.of(...)`를 사용하고, 이 경로에서 DB가 발급한 식별자가 양수인지 검증한다.
+
+## enum 문서화
+
+운영 코드(`src/main/java/`)의 각 enum 상수에는 값의 의미를 설명하는 Javadoc을 작성한다. 중첩 enum에도 적용한다. Claude Code와 Codex의 `Stop` 훅에서 누락을 검사한다.
+
+테스트 코드를 작성할 때는 [테스트 작성 규칙](testing-conventions.md)을 함께 따른다.

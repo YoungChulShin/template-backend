@@ -1,0 +1,91 @@
+# 아키텍처
+
+Java/Spring Boot 구현은 회원 서비스와 상품·주문 서비스로 나눈다. 각 서비스는 독립적으로 빌드하고 배포하는 Gradle 멀티 모듈 프로젝트다. 각 서비스 내부에는 헥사고날 아키텍처를 적용한다. 유스케이스와 용어는 [도메인 정의](../../docs/domain.md)와 [용어사전](../../docs/glossary.md)을 따르고, 실행 환경은 [기술 스택](tech-stack.md)을 따른다.
+
+## 서비스 경계
+
+| 서비스 | 소유하는 데이터 | 책임 |
+|---|---|---|
+| `member-service` | 회원 | 회원 가입·조회, 휴대폰 번호 중복 방지, 주문에 필요한 회원 정보 제공 |
+| `commerce-service` | 상품, 주문, 주문항목 | 상품과 재고 관리, 주문 생성·조회·취소·발송·배송 완료, 알림 발송 요청 |
+
+각 서비스는 자신의 MySQL 스키마와 마이그레이션을 소유한다. 주문은 회원을 식별자로 참조한다. 회원 정보가 필요하면 상품·주문 서비스의 HTTP 어댑터가 회원 서비스의 내부 조회 API를 호출한다. 서비스 사이의 요청·응답과 오류는 OpenAPI로 정의한다.
+
+## Gradle 모듈
+
+아래 경로는 `springboot-java/` 기준이다. 각 서비스 루트에 `settings.gradle.kts`와 `build.gradle.kts`를 둔다.
+
+```text
+springboot-java/
+├── member-service/
+│   ├── bootstrap/bootstrap-api/
+│   ├── application/
+│   ├── adapter-driving/adapter-driving-web-api/
+│   └── adapter-driven/adapter-driven-jpa/
+└── commerce-service/
+    ├── bootstrap/bootstrap-api/
+    ├── application/
+    ├── adapter-driving/adapter-driving-web-api/
+    └── adapter-driven/
+        ├── adapter-driven-jpa/
+        ├── adapter-driven-redis/                # 상품 조회 캐시
+        ├── adapter-driven-msa-http/             # 회원 서비스 조회
+        └── adapter-driven-notification-dummy/   # 알림톡·문자 더미 발송
+```
+
+- `application`은 도메인 모델, 유스케이스 구현, 포트 인터페이스를 소유한다. 도메인 값 검증에는 Spring Core의 `Assert` 같은 유틸리티를 사용할 수 있다. 서비스에서 트랜잭션 경계를 선언한다.
+- `adapter-driving-web-api`은 HTTP 입력을 유스케이스의 입력 모델로 변환하고 진입 포트를 호출한다. 회원 가입 컨트롤러는 `adapter.driving.web.api.member`에 두고 요청·응답 모델은 하위 `dto` 패키지에 둔다. 내부 조회 API는 `adapter.driving.web.api.internal`에 둔다.
+- `adapter-driven-*`은 외부 연동 포트를 구현한다. JPA 어댑터는 도메인 모델과 영속성 엔티티 사이의 변환을 맡는다. 어댑터는 `application`에 의존하며, 어댑터 간 직접 참조는 금지한다.
+- `bootstrap-api`는 실행점이다. `application`은 컴파일 의존성으로, 선택한 어댑터는 `runtimeOnly`로 포함한다. 실행점에서 애플리케이션 서비스의 빈 등록 범위를 명시하고, 각 어댑터는 Spring Boot 자동 구성으로 자신의 빈을 등록한다. JPA 엔티티와 리포지토리의 스캔 범위는 JPA 어댑터가 지정한다.
+
+## 애플리케이션 패키지
+
+각 서비스에는 `application` 모듈을 하나 둔다. 그 안에서는 계층을 먼저 나누고, 각 계층 안에서 도메인별로 구분한다. 다음은 상품·주문 서비스의 대표 패키지와 클래스다.
+
+```text
+{base}.commerce.application
+├── domain/
+│   ├── product/               Product, SaleStatus
+│   └── order/                 Order, OrderItem, OrderStatus
+├── service/
+│   ├── product/               ProductRegisterService
+│   └── order/                 PlaceOrderService, CancelOrderService
+└── port/
+    ├── driving/
+    │   ├── product/           ProductRegister
+    │   └── order/             OrderPlacer, PlaceOrderCommand, PlaceOrderResult
+    └── driven/
+        ├── product/           ProductRepository
+        ├── order/             OrderRepository
+        ├── member/            OrderMemberFinder
+        └── notification/      OrderNotificationSender
+```
+
+회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.driving.member`, `port.driven.member`를 둔다. 각 어댑터는 `adapter.driving.web`, `adapter.driven.jpa`처럼 방향과 기술로 패키지를 구분한다. HTTP DTO와 JPA 엔티티는 해당 어댑터가 소유한다.
+
+ArchUnit으로 다음 의존성 경계를 검증한다.
+
+- 도메인은 도메인 자체에 의존한다. 포트는 도메인과 포트에 의존할 수 있다. 두 계층에서 Java 표준 라이브러리, Lombok, Spring Core의 `org.springframework.util`을 공통 도구로 허용한다.
+- 애플리케이션은 어댑터와 실행점에 의존하지 않는다.
+- 어댑터는 애플리케이션 서비스 구현체, 실행점, 다른 어댑터를 직접 참조하지 않는다.
+- 진입 어댑터는 외부 연동 포트를 직접 참조하지 않는다. 예를 들어 회원 가입 컨트롤러는 `MemberRegister`를 호출하고, 저장 포트인 `MemberRepository`는 유스케이스에서 호출한다.
+
+업무 규칙 위반을 나타내는 예외는 해당 도메인 패키지에 둔다. 예를 들어 회원 등록 서비스는 이미 가입된 휴대폰 번호를 발견하면 `domain.member.DuplicatePhoneNumberException`을 던진다. JPA 어댑터도 휴대폰 번호 유일 제약 위반을 같은 예외로 변환한다.
+
+서비스별 `application.domain.error.ErrorCode` enum에 클라이언트가 사용하는 오류 코드 문자열과 한글 메시지를 정의한다. Web API의 공통 `@RestControllerAdvice`가 도메인 예외에 대응하는 HTTP 상태를 정하고 `ProblemDetail`을 반환한다. 확장 필드 `code`에는 오류 코드 문자열을, `detail`에는 사용자에게 보여줄 메시지를 담는다.
+
+## 포트 네이밍
+
+등록 유스케이스의 진입 포트는 대상 이름에 `Register`를 붙여 `MemberRegister`, `ProductRegister`처럼 짓는다. 그 밖의 포트는 역할을 나타내는 명사형으로 짓는다. 메서드 이름은 수행하는 동작을 나타내는 동사로 짓고, 유스케이스에는 용어사전의 도메인 동사를 사용한다. 예를 들어 주문하기는 `OrderPlacer.place(command)`, 상품 등록은 `ProductRegister.register(command)`로 표현한다. 주문 저장과 조회는 `OrderRepository.save(order)`, `OrderRepository.findById(id)`로 표현한다.
+
+등록 포트 구현체는 `MemberRegisterService`처럼 포트 이름에 `Service`를 붙인다. 가입 명령은 `RegisterMemberCommand`로 명명한다. Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 변환한다. 서비스와 도메인이 같은 명령을 사용하면 명령을 도메인 패키지에 두고 그대로 전달한다.
+
+등록 포트는 저장된 도메인 객체를 반환한다. HTTP 응답에 공개할 필드는 컨트롤러의 응답 모델에서 선택한다.
+
+## 주문과 재고의 트랜잭션 경계
+
+상품과 주문은 별도 애그리거트다. 상품이 판매 상태와 재고 변경 규칙을 소유하고, 주문은 주문항목과 주문 상태 전이 규칙을 소유한다. 두 애그리거트가 같은 서비스와 스키마에 있으므로 유스케이스가 변경 전체를 하나의 DB 트랜잭션으로 묶는다.
+
+- **주문하기** — 필요한 회원 조회를 마친 뒤, 판매 상태·가격·재고를 MySQL 기준으로 확인한다. 모든 상품의 재고 차감과 주문 시점 가격을 담은 주문 저장을 함께 커밋한다. 한 항목이라도 실패하면 전체를 롤백한다. 동시에 주문해도 판매 가능 수량을 초과하지 않도록 DB에서 동시성을 제어한다.
+- **주문 취소** — 주문자와 주문 상태를 확인하고, 취소 상태 변경과 재고 복원을 함께 커밋한다. 동시에 같은 주문을 취소해도 재고는 한 번만 복원되어야 한다.
+- **알림** — 주문 생성·취소·발송이 커밋된 뒤 알림 포트를 통해 더미 어댑터에 발송을 요청한다. 롤백한 주문에는 알림을 보내지 않는다.

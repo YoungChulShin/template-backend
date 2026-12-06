@@ -1,0 +1,22 @@
+package com.example.member.bootstrap.api;
+
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.Resource;
+
+@Configuration(proxyBeanMethods = false)
+class OpenApiConfiguration {
+    @Bean
+    OpenAPI memberOpenApi(@Value("classpath:api-docs/CHANGELOG.md") Resource changelog) throws IOException {
+        return new OpenAPI()
+                .info(new Info()
+                        .title("회원 서비스 API")
+                        .version("1.0.0")
+                        .description(changelog.getContentAsString(StandardCharsets.UTF_8)));
+    }
+}
