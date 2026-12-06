@@ -39,3 +39,7 @@ export COMMERCE_CACHE_PRODUCTS_ENABLED=true
 ```
 
 목록은 조회 조건별로 30초 동안 캐시된다. 상품 변경이 커밋되면 기존 목록을 무효화하고, Redis 연결이 끊기면 MySQL에서 읽는다.
+
+### 외부 공유용 API 문서
+
+서비스를 실행한 상태에서 Node.js와 npm이 설치된 터미널에서 `./gradlew generateApiDocs`를 실행한다. 생성 결과는 `build/api-docs/index.html`에 저장된다. 서비스가 다른 주소에서 실행 중이면 `-PapiDocsBaseUrl=http://127.0.0.1:8081`처럼 지정한다.

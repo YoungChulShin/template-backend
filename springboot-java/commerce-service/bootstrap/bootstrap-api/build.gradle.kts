@@ -12,6 +12,7 @@ dependencies {
     runtimeOnly(project(":adapter-driven:adapter-driven-jpa"))
     runtimeOnly(project(":adapter-driven:adapter-driven-redis"))
 
+    testImplementation("com.tngtech.archunit:archunit:1.5.1")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-data-redis")
     testImplementation("org.springframework:spring-jdbc")
@@ -28,6 +29,16 @@ tasks.processResources {
     from(rootProject.layout.projectDirectory.file("CHANGELOG.md")) {
         into("api-docs")
     }
+}
+
+tasks.register<Exec>("generateApiDocs") {
+    group = "documentation"
+    description = "실행 중인 상품·주문 서비스의 OpenAPI 명세로 Redoc HTML을 생성한다."
+
+    val serviceDir = rootProject.layout.projectDirectory
+    val baseUrl = providers.gradleProperty("apiDocsBaseUrl").orElse("http://127.0.0.1:18082")
+    workingDir(serviceDir.asFile)
+    commandLine("sh", serviceDir.file("scripts/build-api-docs.sh").asFile, baseUrl.get())
 }
 
 java {
