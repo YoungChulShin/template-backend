@@ -4,6 +4,7 @@ import com.example.member.application.domain.member.DuplicatePhoneNumberExceptio
 import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.PhoneNumber;
 import com.example.member.application.port.driven.member.MemberRepository;
+import java.util.Optional;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 
@@ -12,6 +13,11 @@ class MemberJpaAdapter implements MemberRepository {
 
     MemberJpaAdapter(MemberJpaRepository repository) {
         this.repository = repository;
+    }
+
+    @Override
+    public Optional<Member> findById(long id) {
+        return repository.findById(id).map(MemberJpaEntity::toDomain);
     }
 
     @Override

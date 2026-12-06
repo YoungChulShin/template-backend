@@ -16,7 +16,7 @@ class OpenApiConfiguration {
         return new OpenAPI()
                 .info(new Info()
                         .title("회원 서비스 API")
-                        .version("1.0.0")
+                        .version("0.1.0")
                         .description(changelog.getContentAsString(StandardCharsets.UTF_8)));
     }
 }

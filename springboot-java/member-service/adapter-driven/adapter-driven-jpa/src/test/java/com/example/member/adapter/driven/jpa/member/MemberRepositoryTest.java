@@ -52,6 +52,26 @@ class MemberRepositoryTest extends MySqlContainerTest {
     }
 
     @Test
+    @DisplayName("저장된 회원을 ID로 조회하면 가입 정보가 일치한다")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void findsMemberById() {
+        var member = MemberFixture.createMember(Instant.parse("2026-11-29T09:00:00.123456Z"));
+        var saved = repository.save(member);
+
+        var found = repository.findById(saved.getId());
+
+        assertThat(found)
+                .hasValueSatisfying(
+                        actual -> assertThat(actual).usingRecursiveComparison().isEqualTo(saved));
+    }
+
+    @Test
+    @DisplayName("저장된 회원이 없는 ID로 조회하면 빈 결과를 반환한다")
+    void returnsEmptyForMissingMember() {
+        assertThat(repository.findById(Long.MAX_VALUE)).isEmpty();
+    }
+
+    @Test
     @DisplayName("저장한 번호가 조회되고 같은 번호를 직접 저장해도 중복 가입 예외가 발생한다")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void detectsRegisteredPhoneNumber() {

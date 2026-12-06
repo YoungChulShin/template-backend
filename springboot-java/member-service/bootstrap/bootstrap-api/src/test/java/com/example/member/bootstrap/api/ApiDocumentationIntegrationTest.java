@@ -42,4 +42,19 @@ class ApiDocumentationIntegrationTest extends HttpIntegrationTest {
                         .matcher("2-".repeat(255) + "2")
                         .matches());
     }
+
+    @Test
+    @DisplayName("OpenAPI에 회원 조회 경로, 응답과 오류를 문서화한다")
+    void documentsMemberLookup() {
+        var spec = RestTestClientResponse.from(client.get().uri("/v3/api-docs").exchange());
+        var document = assertThat(spec).hasStatusOk().bodyJson();
+        var operation = "$.paths['/api/v1/members/{memberId}'].get";
+
+        document.extractingPath(operation + ".operationId").isEqualTo("findMember");
+        document.extractingPath(operation + ".parameters[0].name").isEqualTo("memberId");
+        document.extractingPath(operation + ".parameters[0].schema.minimum").isEqualTo(1);
+        document.hasPath(operation + ".responses['200'].content['application/json'].schema");
+        document.hasPath(operation + ".responses['400'].content['application/problem+json'].schema");
+        document.hasPath(operation + ".responses['404'].content['application/problem+json'].schema");
+    }
 }
