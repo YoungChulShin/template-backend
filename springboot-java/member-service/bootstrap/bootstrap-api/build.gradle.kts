@@ -7,14 +7,18 @@ repositories {
     mavenCentral()
 }
 
+val serviceProject = requireNotNull(parent?.parent)
+val servicePath = serviceProject.path.removeSuffix(":")
+val serviceDir = serviceProject.layout.projectDirectory
+
 dependencies {
     implementation(platform("org.springframework.boot:spring-boot-dependencies:4.2.0"))
-    implementation(project(":application"))
+    implementation(project("${servicePath}:application"))
     implementation("org.springframework.boot:spring-boot-starter")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
 
-    runtimeOnly(project(":adapter-driving:adapter-driving-web-api"))
-    runtimeOnly(project(":adapter-driven:adapter-driven-jpa"))
+    runtimeOnly(project("${servicePath}:adapter-in:adapter-in-web-api"))
+    runtimeOnly(project("${servicePath}:adapter-out:adapter-out-jpa"))
 
     testImplementation("com.tngtech.archunit:archunit:1.5.1")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
@@ -29,7 +33,7 @@ tasks.test {
 }
 
 tasks.processResources {
-    from(rootProject.layout.projectDirectory.file("CHANGELOG.md")) {
+    from(serviceDir.file("CHANGELOG.md")) {
         into("api-docs")
     }
 }
@@ -38,7 +42,6 @@ tasks.register<Exec>("generateApiDocs") {
     group = "documentation"
     description = "실행 중인 회원 서비스의 OpenAPI 명세로 Redoc HTML을 생성한다."
 
-    val serviceDir = rootProject.layout.projectDirectory
     val baseUrl = providers.gradleProperty("apiDocsBaseUrl").orElse("http://127.0.0.1:8080")
     workingDir(serviceDir.asFile)
     commandLine("sh", serviceDir.file("scripts/build-api-docs.sh").asFile, baseUrl.get())

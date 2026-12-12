@@ -1,0 +1,25 @@
+spring:
+  data:
+    redis:
+      connect-timeout: 500ms
+      timeout: 500ms
+      repositories:
+        enabled: false
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+  threads:
+    virtual:
+      enabled: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+
+springdoc:
+  override-with-generic-response: false
+
+commerce:
+  cache:
+    products:
+      enabled: false

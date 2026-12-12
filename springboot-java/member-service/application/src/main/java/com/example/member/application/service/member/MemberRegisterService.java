@@ -4,8 +4,8 @@ import com.example.member.application.domain.member.DuplicatePhoneNumberExceptio
 import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.PhoneNumber;
 import com.example.member.application.domain.member.RegisterMemberCommand;
-import com.example.member.application.port.driven.member.MemberRepository;
-import com.example.member.application.port.driving.member.MemberRegister;
+import com.example.member.application.port.in.member.MemberRegister;
+import com.example.member.application.port.out.member.MemberRepository;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

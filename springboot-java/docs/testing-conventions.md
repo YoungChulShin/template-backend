@@ -35,7 +35,7 @@ JUnit 테스트의 검증문에는 AssertJ를 사용한다. 값은 `assertThat(�
 
 서비스의 실행 모듈에서 ArchUnit으로 운영 클래스의 [의존성 경계](architecture.md#애플리케이션-패키지)를 검증한다. 애플리케이션과 어댑터를 조립하는 모듈에 두고, 테스트 코드와 픽스처는 검사 대상에서 제외한다. Spring 애플리케이션이나 DB를 띄우지 않고 일반 JUnit 테스트로 실행하며 Gradle `check`와 `build`에 포함한다.
 
-모듈이나 패키지 경계를 추가하거나 변경할 때는 새 구조가 아키텍처 테스트에 포함되는지 확인한다. 회원 서비스의 예시는 `MemberArchitectureTest`다.
+모듈이나 패키지 경계를 추가하거나 변경할 때는 새 구조가 아키텍처 테스트에 포함되는지 확인한다. 회원 서비스의 `MemberArchitectureTest`와 상품·주문 서비스의 `CommerceArchitectureTest`를 참고한다.
 
 ## 테스트 이름
 

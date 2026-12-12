@@ -1,0 +1,30 @@
+plugins {
+    java
+}
+
+dependencies {
+    val springBootBom = platform("org.springframework.boot:spring-boot-dependencies:4.2.0")
+    implementation(springBootBom)
+    implementation("org.springframework:spring-context")
+    implementation("org.springframework:spring-core")
+    implementation("org.springframework:spring-tx")
+
+    compileOnly("org.projectlombok:lombok")
+    annotationProcessor(springBootBom)
+    annotationProcessor("org.projectlombok:lombok")
+
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.assertj:assertj-core")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}

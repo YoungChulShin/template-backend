@@ -2,9 +2,9 @@
 
 ## Java 포맷 검사
 
-회원 서비스의 Java 소스, 테스트, 테스트 픽스처에 Spotless와 Palantir Java Format을 적용한다. `member-service` 디렉터리에서 `./gradlew spotlessApply`로 자동 정리하고 `./gradlew spotlessCheck`로 검사할 수 있다. Gradle `check`와 `build`에도 포맷 검사가 포함된다.
+각 서비스의 Java 소스, 테스트, 테스트 픽스처에 Spotless와 Palantir Java Format을 적용한다. 서비스 디렉터리에서 `./gradlew spotlessApply`로 자동 정리하고 `./gradlew spotlessCheck`로 검사할 수 있다. Gradle `check`와 `build`에도 포맷 검사가 포함된다.
 
-커밋 전에 검사하려면 저장소를 클론한 뒤 루트에서 `git config --local core.hooksPath .githooks`를 한 번 실행한다. Git `pre-commit` 훅은 회원 서비스의 Java 파일이나 Gradle·JDK 설정이 스테이징됐을 때 커밋에 포함될 파일을 검사한다. 포맷 위반이 있으면 `spotlessApply`로 정리한 뒤 수정한 파일을 다시 스테이징한다.
+커밋 전에 검사하려면 저장소를 클론한 뒤 루트에서 `git config --local core.hooksPath .githooks`를 한 번 실행한다. Git `pre-commit` 훅은 서비스의 Java 파일이나 Gradle·JDK 설정이 스테이징되면 해당 서비스를 검사한다. `springboot-java`의 공통 빌드 설정이 스테이징되면 두 서비스를 함께 검사한다. 포맷 위반이 있으면 `spotlessApply`로 정리한 뒤 수정한 파일을 다시 스테이징한다.
 
 ## 빈 줄
 
@@ -49,6 +49,12 @@ Assert.notNull(value, "휴대폰 번호는 필수입니다.");
 ## 포트 문서화
 
 진입 포트와 외부 연동 포트의 인터페이스 선언에는 역할을 한글로 간결하게 설명하는 Javadoc을 작성한다. 예를 들어 `MemberRegister`에는 `/** 회원 등록 */`을 붙인다.
+
+## 도메인 값 객체
+
+도메인 모델이나 포트의 명령·반환 타입을 정하기 전에 [도메인 정의](../../docs/domain.md)와 [용어사전](../../docs/glossary.md)을 보고 값의 단위, 허용 범위, 정규화 방식, 동등성 기준을 확인한다. 값 자체에 이런 업무 규칙이 있으면 기존 값 객체를 우선 재사용하고, 적절한 타입이 없으면 값 객체로 표현한다. 개별 필드에만 적용되는 단순 제약은 그 필드를 소유한 모델에서 검증할 수 있다.
+
+도메인에 전달하는 값은 어댑터에서 변환한다. 예를 들어 요청 DTO의 `BigDecimal` 가격은 `Money`로 만들어 `RegisterProductCommand`에 담고, 휴대폰 번호 문자열은 `PhoneNumber`로 변환한다. 값의 검증과 비교 규칙은 해당 값 객체에서 관리한다.
 
 ## 도메인 객체 생성
 

@@ -1,0 +1,138 @@
+package com.example.commerce.application.domain.product;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
+
+import com.example.commerce.application.domain.shared.Money;
+import java.math.BigDecimal;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+@DisplayName("상품")
+class ProductTest {
+    @Test
+    @DisplayName("상품의 판매를 중지한 뒤 재개하면 판매 중으로 돌아간다")
+    void stopsAndResumesSale() {
+        var product = Product.register(new RegisterProductCommand("텀블러", Money.of(BigDecimal.TEN), 5));
+
+        product.stopSale();
+        assertThat(product.getSaleStatus()).isEqualTo(SaleStatus.STOPPED);
+
+        product.resumeSale();
+        assertThat(product.getSaleStatus()).isEqualTo(SaleStatus.ON_SALE);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"12500.50, 20", "0, 0"})
+    @DisplayName("등록한 상품은 이름, 가격, 재고를 보관하고 판매 중으로 시작한다")
+    void registersProductOnSale(BigDecimal price, int stockQuantity) {
+        var money = Money.of(price);
+        var command = new RegisterProductCommand("텀블러", money, stockQuantity);
+
+        var product = Product.register(command);
+
+        assertThat(product.getId()).isNull();
+        assertThat(product.getName()).isEqualTo("텀블러");
+        assertThat(product.getPrice()).isEqualTo(money);
+        assertThat(product.getStockQuantity()).isEqualTo(stockQuantity);
+        assertThat(product.getSaleStatus()).isEqualTo(SaleStatus.ON_SALE);
+    }
+
+    @Test
+    @DisplayName("상품 등록 명령은 필수다")
+    void rejectsMissingCommand() {
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Product.register(null))
+                .withMessage("상품 등록 명령은 필수입니다.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {0L, -1L})
+    @DisplayName("상품 ID가 0 이하이면 저장된 상품을 생성할 수 없다")
+    void rejectsNonPositiveId(long id) {
+        var price = Money.of(BigDecimal.TEN);
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Product.of(id, "텀블러", price, 1, SaleStatus.ON_SALE))
+                .withMessage("상품 ID는 0보다 커야 합니다.");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
+    @DisplayName("상품 이름이 없거나 공백뿐이면 등록할 수 없다")
+    void rejectsBlankName(String name) {
+        var command = new RegisterProductCommand(name, Money.of(BigDecimal.TEN), 1);
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Product.register(command))
+                .withMessage("상품 이름은 필수입니다.");
+    }
+
+    @Test
+    @DisplayName("가격이 없으면 상품을 등록할 수 없다")
+    void rejectsMissingPrice() {
+        var command = new RegisterProductCommand("텀블러", null, 1);
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Product.register(command))
+                .withMessage("상품 가격은 필수입니다.");
+    }
+
+    @Test
+    @DisplayName("재고 수량이 음수이면 상품을 등록할 수 없다")
+    void rejectsNegativeStockQuantity() {
+        var command = new RegisterProductCommand("텀블러", Money.of(BigDecimal.TEN), -1);
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> Product.register(command))
+                .withMessage("상품 재고 수량은 0 이상이어야 합니다.");
+    }
+
+    @Test
+    @DisplayName("상품 정보를 수정하면 이름과 가격만 바뀐다")
+    void updatesOnlyProductInfo() {
+        var product = Product.of(42L, "텀블러", Money.of(new BigDecimal("12500.50")), 20, SaleStatus.STOPPED);
+        var newPrice = Money.of(new BigDecimal("11000.00"));
+
+        product.updateInfo(new UpdateProductCommand("보온 텀블러", newPrice));
+
+        assertThat(product.getName()).isEqualTo("보온 텀블러");
+        assertThat(product.getPrice()).isEqualTo(newPrice);
+        assertThat(product.getId()).isEqualTo(42L);
+        assertThat(product.getStockQuantity()).isEqualTo(20);
+        assertThat(product.getSaleStatus()).isEqualTo(SaleStatus.STOPPED);
+    }
+
+    @Test
+    @DisplayName("수정하려는 이름이 공백이면 기존 이름과 가격을 유지한다")
+    void rejectsBlankUpdatedNameWithoutChangingProduct() {
+        var originalPrice = Money.of(new BigDecimal("12500.50"));
+        var product = Product.of(42L, "텀블러", originalPrice, 20, SaleStatus.ON_SALE);
+        var command = new UpdateProductCommand("  ", Money.of(new BigDecimal("11000.00")));
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> product.updateInfo(command))
+                .withMessage("상품 이름은 필수입니다.");
+        assertThat(product.getName()).isEqualTo("텀블러");
+        assertThat(product.getPrice()).isEqualTo(originalPrice);
+    }
+
+    @Test
+    @DisplayName("수정하려는 가격이 없으면 기존 이름과 가격을 유지한다")
+    void rejectsMissingUpdatedPriceWithoutChangingProduct() {
+        var originalPrice = Money.of(new BigDecimal("12500.50"));
+        var product = Product.of(42L, "텀블러", originalPrice, 20, SaleStatus.ON_SALE);
+        var command = new UpdateProductCommand("보온 텀블러", null);
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> product.updateInfo(command))
+                .withMessage("상품 가격은 필수입니다.");
+        assertThat(product.getName()).isEqualTo("텀블러");
+        assertThat(product.getPrice()).isEqualTo(originalPrice);
+    }
+}

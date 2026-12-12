@@ -1,0 +1,24 @@
+plugins {
+    java
+}
+
+val servicePath = requireNotNull(parent?.parent).path.removeSuffix(":")
+
+dependencies {
+    implementation(project("${servicePath}:application"))
+    val springBootBom = platform("org.springframework.boot:spring-boot-dependencies:4.2.0")
+    implementation(springBootBom)
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("io.swagger.core.v3:swagger-annotations:3.0.0")
+
+    compileOnly("org.projectlombok:lombok")
+    annotationProcessor(springBootBom)
+    annotationProcessor("org.projectlombok:lombok")
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}

@@ -1,0 +1,24 @@
+## 변경 이력
+
+### v0.4.0 (2026-12-07)
+
+- 상품 목록 조회 API `GET /api/v1/products`를 추가했다. `saleStatus`로 필터링할 수 있고, `page`와 `size`의 기본값은 각각 0과 20이다.
+
+### v0.3.0 (2026-12-07)
+
+- 상품 상세 조회 API `GET /api/v1/products/{productId}`를 추가했다. 상품 ID, 이름, 가격, 재고, 판매 상태를 반환한다.
+
+### v0.2.0 (2026-12-07)
+
+- 상품 판매 중지 API `POST /api/v1/products/{productId}/stop-sale`와 재개 API `POST /api/v1/products/{productId}/resume-sale`를 추가했다.
+- 성공하면 `204`를 반환한다. 같은 동작을 반복해도 판매 상태는 유지된다.
+
+### v0.1.0 (2026-12-06)
+
+- 상품 정보 수정 API `PATCH /api/v1/products/{productId}`를 추가했다. 이름과 가격을 함께 입력하며, 성공하면 `200`과 수정된 정보를 반환한다.
+- 잘못된 요청은 `400 INVALID_REQUEST`, 존재하지 않는 상품은 `404 PRODUCT_NOT_FOUND`로 응답한다.
+
+### v0.0.0 (2026-12-06)
+
+- 상품 등록 API `POST /api/v1/products`를 추가했다.
+- 등록에 성공하면 `201`과 상품 ID를 반환한다. 잘못된 요청은 `400 INVALID_REQUEST`를 반환한다.
