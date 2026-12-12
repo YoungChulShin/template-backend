@@ -19,27 +19,28 @@ HTTP 클라이언트는 구현 시 선택한다. gRPC는 향후 필요에 따라
 
 ## 로컬 Java 환경
 
-회원 서비스의 [`.sdkmanrc`](../member-service/.sdkmanrc)는 로컬 개발용 Java 25 JDK를 지정한다. SDKMAN!이 설치된 환경에서 저장소 루트를 기준으로 다음 명령을 실행한다.
+공통 Gradle 루트의 [`.sdkmanrc`](../.sdkmanrc)는 로컬 개발용 Java 25 JDK를 지정한다. SDKMAN!이 설치된 환경에서 저장소 루트를 기준으로 다음 명령을 실행한다.
 
 ```sh
-cd springboot-java/member-service
+cd springboot-java
 sdk env install
 sdk env
 ```
 
-지정된 JDK가 이미 설치되어 있으면 `sdk env`만 실행하면 된다. Gradle 모듈은 Java 25 도구 체인으로 빌드한다.
+지정된 JDK가 이미 설치되어 있으면 `sdk env`만 실행하면 된다. 각 서비스의 독립 빌드에도 같은 JDK와 Java 25 도구 체인을 사용한다.
 
 ## API 문서화
 
-실행 중인 회원 서비스에서 `/v3/api-docs`로 JSON 명세를, `/v3/api-docs.yaml`로 YAML 명세를 제공한다. `/swagger-ui.html`에서 생성된 명세를 확인할 수 있다.
+각 서비스는 `/v3/api-docs`로 JSON 명세를, `/v3/api-docs.yaml`로 YAML 명세를 제공한다. `/swagger-ui.html`에서 생성된 명세를 확인할 수 있다.
 
-외부 공유용 문서는 `generateApiDocs` Gradle 태스크로 생성한다. 회원 서비스를 실행하고 `member-service` 디렉터리에서 아래 명령을 실행하면 `build/api-docs/index.html`에 Redoc 2의 3단 레이아웃으로 저장된다. Node.js와 npm이 필요하다.
+외부 공유용 문서는 서비스를 실행한 뒤 `generateApiDocs` Gradle 태스크로 생성한다. Node.js와 npm이 필요하다. 공통 Gradle 루트에서 아래와 같이 서비스를 지정하면 각 서비스의 `build/api-docs/index.html`에 저장된다.
 
 ```sh
-./gradlew generateApiDocs
+./gradlew :member-service:bootstrap:bootstrap-api:generateApiDocs
+./gradlew :commerce-service:bootstrap:bootstrap-api:generateApiDocs
 ```
 
-기본 서버 주소는 `http://127.0.0.1:8080`이다. 다른 포트로 실행했다면 `-PapiDocsBaseUrl=http://127.0.0.1:18080`처럼 주소를 지정한다. 생성된 HTML에 포함되는 API 서버 주소는 추출한 OpenAPI 명세의 `servers`를 따른다.
+기본 서버 주소는 회원 서비스가 `http://127.0.0.1:8080`, 상품·주문 서비스가 `http://127.0.0.1:18082`다. 다른 포트로 실행했다면 `-PapiDocsBaseUrl=http://127.0.0.1:18080`처럼 주소를 지정한다. 서비스 폴더에서 독립적으로 빌드할 때는 `./gradlew generateApiDocs`를 실행한다.
 
 ## 구현 기준
 

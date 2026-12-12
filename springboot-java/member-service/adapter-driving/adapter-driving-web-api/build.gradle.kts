@@ -6,8 +6,10 @@ repositories {
     mavenCentral()
 }
 
+val servicePath = requireNotNull(parent?.parent).path.removeSuffix(":")
+
 dependencies {
-    implementation(project(":application"))
+    implementation(project("${servicePath}:application"))
     val springBootBom = platform("org.springframework.boot:spring-boot-dependencies:4.2.0")
     implementation(springBootBom)
     implementation("org.springframework.boot:spring-boot-starter-webmvc")

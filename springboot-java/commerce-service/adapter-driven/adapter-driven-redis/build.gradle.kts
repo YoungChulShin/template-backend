@@ -2,8 +2,10 @@ plugins {
     java
 }
 
+val servicePath = requireNotNull(parent?.parent).path.removeSuffix(":")
+
 dependencies {
-    implementation(project(":application"))
+    implementation(project("${servicePath}:application"))
     implementation(platform("org.springframework.boot:spring-boot-dependencies:4.2.0"))
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
     implementation("org.springframework.boot:spring-boot-starter-json")

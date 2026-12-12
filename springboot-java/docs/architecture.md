@@ -1,6 +1,6 @@
 # 아키텍처
 
-Java/Spring Boot 구현은 회원 서비스와 상품·주문 서비스로 나눈다. 각 서비스는 독립적으로 빌드하고 배포하는 Gradle 멀티 모듈 프로젝트다. 각 서비스 내부에는 헥사고날 아키텍처를 적용한다. 유스케이스와 용어는 [도메인 정의](../../docs/domain.md)와 [용어사전](../../docs/glossary.md)을 따르고, 실행 환경은 [기술 스택](tech-stack.md)을 따른다.
+Java/Spring Boot 구현은 회원 서비스와 상품·주문 서비스로 나눈다. 두 서비스는 `springboot-java` Gradle 루트의 하위 프로젝트이며, 서비스별로 빌드하고 배포할 수 있다. 각 서비스 내부에는 헥사고날 아키텍처를 적용한다. 유스케이스와 용어는 [도메인 정의](../../docs/domain.md)와 [용어사전](../../docs/glossary.md)을 따르고, 실행 환경은 [기술 스택](tech-stack.md)을 따른다.
 
 ## 서비스 경계
 
@@ -13,7 +13,7 @@ Java/Spring Boot 구현은 회원 서비스와 상품·주문 서비스로 나�
 
 ## Gradle 모듈
 
-아래 경로는 `springboot-java/` 기준이다. 각 서비스 루트에 `settings.gradle.kts`와 `build.gradle.kts`를 둔다.
+`springboot-java/settings.gradle.kts`에 두 서비스와 각 서비스의 Gradle 모듈을 등록한다. 서비스 디렉터리를 복사해 독립 빌드할 수 있도록 서비스별 Wrapper와 `settings.gradle.kts`도 둔다. 모듈을 추가할 때는 공통 루트와 해당 서비스의 설정에 모두 등록한다.
 
 ```text
 springboot-java/
