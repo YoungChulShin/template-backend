@@ -2,5 +2,5 @@ rootProject.name = "member-service"
 
 include("application")
 include("bootstrap:bootstrap-api")
-include("adapter-driving:adapter-driving-web-api")
-include("adapter-driven:adapter-driven-jpa")
+include("adapter-in:adapter-in-web-api")
+include("adapter-out:adapter-out-jpa")

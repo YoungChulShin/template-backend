@@ -12,9 +12,9 @@ dependencies {
     implementation(project("${servicePath}:application"))
     implementation("org.springframework.boot:spring-boot-starter")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
-    runtimeOnly(project("${servicePath}:adapter-driving:adapter-driving-web-api"))
-    runtimeOnly(project("${servicePath}:adapter-driven:adapter-driven-jpa"))
-    runtimeOnly(project("${servicePath}:adapter-driven:adapter-driven-redis"))
+    runtimeOnly(project("${servicePath}:adapter-in:adapter-in-web-api"))
+    runtimeOnly(project("${servicePath}:adapter-out:adapter-out-jpa"))
+    runtimeOnly(project("${servicePath}:adapter-out:adapter-out-redis"))
 
     testImplementation("com.tngtech.archunit:archunit:1.5.1")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")

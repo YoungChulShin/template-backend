@@ -74,13 +74,13 @@ class CommerceArchitectureTest {
 
     @Test
     @DisplayName("진입 어댑터는 외부 연동 포트에 의존하지 않는다")
-    void drivingAdaptersDoNotDependOnDrivenPorts() {
+    void inAdaptersDoNotDependOnOutPorts() {
         noClasses()
                 .that()
-                .resideInAPackage(BASE_PACKAGE + ".adapter.driving..")
+                .resideInAPackage(BASE_PACKAGE + ".adapter.in..")
                 .should()
                 .dependOnClassesThat()
-                .resideInAPackage(BASE_PACKAGE + ".application.port.driven..")
+                .resideInAPackage(BASE_PACKAGE + ".application.port.out..")
                 .check(PRODUCTION_CLASSES);
     }
 

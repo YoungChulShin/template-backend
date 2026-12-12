@@ -8,6 +8,6 @@ dependencyResolutionManagement {
 
 include("application")
 include("bootstrap:bootstrap-api")
-include("adapter-driving:adapter-driving-web-api")
-include("adapter-driven:adapter-driven-jpa")
-include("adapter-driven:adapter-driven-redis")
+include("adapter-in:adapter-in-web-api")
+include("adapter-out:adapter-out-jpa")
+include("adapter-out:adapter-out-redis")

@@ -15,27 +15,29 @@ Java/Spring Boot 구현은 회원 서비스와 상품·주문 서비스로 나�
 
 `springboot-java/settings.gradle.kts`에 두 서비스와 각 서비스의 Gradle 모듈을 등록한다. 서비스 디렉터리를 복사해 독립 빌드할 수 있도록 서비스별 Wrapper와 `settings.gradle.kts`도 둔다. 모듈을 추가할 때는 공통 루트와 해당 서비스의 설정에 모두 등록한다.
 
+포트와 어댑터의 방향은 애플리케이션을 기준으로 이름을 짓는다. `in`은 외부가 애플리케이션을 호출하는 방향이고, `out`은 애플리케이션이 외부 기능을 호출하는 방향이다.
+
 ```text
 springboot-java/
 ├── member-service/
 │   ├── bootstrap/bootstrap-api/
 │   ├── application/
-│   ├── adapter-driving/adapter-driving-web-api/
-│   └── adapter-driven/adapter-driven-jpa/
+│   ├── adapter-in/adapter-in-web-api/
+│   └── adapter-out/adapter-out-jpa/
 └── commerce-service/
     ├── bootstrap/bootstrap-api/
     ├── application/
-    ├── adapter-driving/adapter-driving-web-api/
-    └── adapter-driven/
-        ├── adapter-driven-jpa/
-        ├── adapter-driven-redis/                # 상품 조회 캐시
-        ├── adapter-driven-msa-http/             # 회원 서비스 조회
-        └── adapter-driven-notification-dummy/   # 알림톡·문자 더미 발송
+    ├── adapter-in/adapter-in-web-api/
+    └── adapter-out/
+        ├── adapter-out-jpa/
+        ├── adapter-out-redis/                # 상품 조회 캐시
+        ├── adapter-out-msa-http/             # 회원 서비스 조회
+        └── adapter-out-notification-dummy/   # 알림톡·문자 더미 발송
 ```
 
 - `application`은 도메인 모델, 유스케이스 구현, 포트 인터페이스를 소유한다. 도메인 값 검증에는 Spring Core의 `Assert` 같은 유틸리티를 사용할 수 있다. 서비스에서 트랜잭션 경계를 선언한다.
-- `adapter-driving-web-api`는 HTTP 입력을 유스케이스의 입력 모델로 변환하고 진입 포트를 호출한다. `MemberController`는 `adapter.driving.web.api.member`에 두고 요청·응답 모델은 하위 `dto` 패키지에 둔다. 내부 조회 API는 `adapter.driving.web.api.internal`에 둔다.
-- `adapter-driven-*`은 외부 연동 포트를 구현한다. JPA 어댑터는 도메인 모델과 영속성 엔티티 사이의 변환을 맡는다. 어댑터는 `application`에 의존하며, 어댑터 간 직접 참조는 금지한다.
+- `adapter-in-web-api`는 HTTP 입력을 유스케이스의 입력 모델로 변환하고 진입 포트를 호출한다. `MemberController`는 `adapter.in.web.api.member`에 두고 요청·응답 모델은 하위 `dto` 패키지에 둔다. 내부 조회 API는 `adapter.in.web.api.internal`에 둔다.
+- `adapter-out-*`은 외부 연동 포트를 구현한다. JPA 어댑터는 도메인 모델과 영속성 엔티티 사이의 변환을 맡는다. 어댑터는 `application`에 의존하며, 어댑터 간 직접 참조는 금지한다.
 - `bootstrap-api`는 실행점이다. `application`은 컴파일 의존성으로, 선택한 어댑터는 `runtimeOnly`로 포함한다. 실행점에서 애플리케이션 서비스의 빈 등록 범위를 명시하고, 각 어댑터는 Spring Boot 자동 구성으로 자신의 빈을 등록한다. JPA 엔티티와 리포지토리의 스캔 범위는 JPA 어댑터가 지정한다.
 
 ## 애플리케이션 패키지
@@ -54,17 +56,17 @@ springboot-java/
 │   ├── product/               ProductManagerService
 │   └── order/                 PlaceOrderService, CancelOrderService
 └── port/
-    ├── driving/
+    ├── in/
     │   ├── product/           ProductManager
     │   └── order/             OrderPlacer, PlaceOrderCommand, PlaceOrderResult
-    └── driven/
+    └── out/
         ├── product/           ProductRepository
         ├── order/             OrderRepository
         ├── member/            OrderMemberFinder
         └── notification/      OrderNotificationSender
 ```
 
-회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.driving.member`, `port.driven.member`를 둔다. 각 어댑터는 `adapter.driving.web`, `adapter.driven.jpa`처럼 방향과 기술로 패키지를 구분한다. HTTP DTO와 JPA 엔티티는 해당 어댑터가 소유한다.
+회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jpa`처럼 방향과 기술로 패키지를 구분한다. HTTP DTO와 JPA 엔티티는 해당 어댑터가 소유한다.
 
 ArchUnit으로 다음 의존성 경계를 검증한다.
 
@@ -82,7 +84,7 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 ### 진입 포트 (Provider)
 
-진입 포트는 `application.port.driving`에 둔다. 인터페이스 이름은 호출자가 쓸 역할을 드러내는 명사형으로 짓는다. 이름이 분명한 역할 하나는 `MemberRegister`, `MemberFinder`, `OrderPlacer`처럼 표현한다.
+진입 포트는 `application.port.in`에 둔다. 인터페이스 이름은 호출자가 쓸 역할을 드러내는 명사형으로 짓는다. 이름이 분명한 역할 하나는 `MemberRegister`, `MemberFinder`, `OrderPlacer`처럼 표현한다.
 
 같은 역할에서 함께 사용하는 유스케이스는 한 포트에 둘 수 있다. 예를 들어 `ProductManager`는 운영자의 상품 등록과 정보 수정을 제공하며, 판매 중지와 재개도 구현 시 같은 포트에 둔다. 목록과 상세 조회는 `ProductFinder`가 맡는다. 주문과 취소에 따른 재고 변경은 각 주문 유스케이스에서 처리한다.
 
@@ -94,7 +96,7 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 ### 외부 연동 포트
 
-외부 연동 포트는 연동 역할을 나타내는 명사형으로 짓는다. 예를 들어 주문 저장과 조회는 `OrderRepository.save(order)`, `OrderRepository.findById(id)`로 표현한다.
+외부 연동 포트는 `application.port.out`에 둔다. 인터페이스 이름은 연동 역할을 나타내는 명사형으로 짓는다. 예를 들어 주문 저장과 조회는 `OrderRepository.save(order)`, `OrderRepository.findById(id)`로 표현한다.
 
 ## 상품 목록 캐시
 
