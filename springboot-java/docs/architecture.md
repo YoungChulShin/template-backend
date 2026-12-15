@@ -51,14 +51,14 @@ springboot-java/
 ├── domain/
 │   ├── shared/                Money
 │   ├── product/               Product, SaleStatus
-│   └── order/                 Order, OrderItem, OrderStatus
+│   └── order/                 Order, OrderItem, OrderStatus, PlaceOrderCommand
 ├── service/
 │   ├── product/               ProductManagerService
 │   └── order/                 PlaceOrderService, CancelOrderService
 └── port/
     ├── in/
     │   ├── product/           ProductManager
-    │   └── order/             OrderPlacer, PlaceOrderCommand, PlaceOrderResult
+    │   └── order/             OrderPlacer, PlaceOrderResult
     └── out/
         ├── product/           ProductRepository
         ├── order/             OrderRepository
@@ -106,6 +106,6 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 상품과 주문은 별도 애그리거트다. 상품이 판매 상태와 재고 변경 규칙을 소유하고, 주문은 주문항목과 주문 상태 전이 규칙을 소유한다. 두 애그리거트가 같은 서비스와 스키마에 있으므로 유스케이스가 변경 전체를 하나의 DB 트랜잭션으로 묶는다.
 
-- **주문하기** — 필요한 회원 조회를 마친 뒤, 판매 상태·가격·재고를 MySQL 기준으로 확인한다. 모든 상품의 재고 차감과 주문 시점 가격을 담은 주문 저장을 함께 커밋한다. 한 항목이라도 실패하면 전체를 롤백한다. 동시에 주문해도 판매 가능 수량을 초과하지 않도록 DB에서 동시성을 제어한다.
+- **주문하기** — 필요한 회원 조회를 마친 뒤, 판매 상태·가격·재고를 MySQL 기준으로 확인한다. 유스케이스는 확인한 상품 가격과 주문 수량을 `PlaceOrderCommand`에 담아 `Order.place(command, orderedAt)`를 호출한다. 모든 상품의 재고 차감과 주문 저장을 함께 커밋한다. 한 항목이라도 실패하면 전체를 롤백한다. 동시에 주문해도 판매 가능 수량을 초과하지 않도록 DB에서 동시성을 제어한다.
 - **주문 취소** — 주문자와 주문 상태를 확인하고, 취소 상태 변경과 재고 복원을 함께 커밋한다. 동시에 같은 주문을 취소해도 재고는 한 번만 복원되어야 한다.
 - **알림** — 주문 생성·취소·발송이 커밋된 뒤 알림 포트를 통해 더미 어댑터에 발송을 요청한다. 롤백한 주문에는 알림을 보내지 않는다.

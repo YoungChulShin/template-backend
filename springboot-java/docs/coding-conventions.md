@@ -60,6 +60,12 @@ Assert.notNull(value, "휴대폰 번호는 필수입니다.");
 
 신규 가입처럼 업무 의미가 있는 생성은 `Member.register(command, registeredAt)`처럼 도메인 동사를 사용한다. 생성자는 닫고 읽기 접근자는 Lombok `@Getter`로 제공한다. 저장된 값으로 회원을 구성할 때는 `Member.of(...)`를 사용하고, 이 경로에서 DB가 발급한 식별자가 양수인지 검증한다.
 
+### 도메인 생성 명령
+
+도메인 객체를 생성하는 업무 입력이 여러 개면 명령 객체로 묶는다. 명령은 해당 도메인 패키지의 `record`로 선언하고, 동작과 대상을 순서대로 써서 `RegisterMemberCommand`, `PlaceOrderCommand`처럼 이름을 짓는다. 명령의 필드에는 `PhoneNumber`, `Money`처럼 해당 값을 표현하는 도메인 타입을 사용한다.
+
+생성 메서드는 명령 객체를 그대로 받는다. 애플리케이션이 정하는 가입·주문 시각은 `Member.register(command, registeredAt)`, `Order.place(command, orderedAt)`처럼 별도 인자로 전달한다.
+
 ## enum 문서화
 
 운영 코드(`src/main/java/`)의 각 enum 상수에는 값의 의미를 설명하는 Javadoc을 작성한다. 중첩 enum에도 적용한다. Claude Code와 Codex의 `Stop` 훅에서 누락을 검사한다.
