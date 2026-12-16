@@ -52,8 +52,8 @@ springboot-java/
 │   ├── product/               Product, SaleStatus
 │   └── order/                 Order, OrderItem, OrderStatus, PlaceOrderCommand
 ├── service/
-│   ├── product/               ProductManagerService, ProductQueryService
-│   └── order/                 PlaceOrderService, CancelOrderService
+│   ├── product/               ProductModifyService, ProductQueryService
+│   └── order/                 OrderPlacementService, OrderCancellationService
 └── port/
     ├── in/
     │   ├── product/           ProductManager
@@ -89,7 +89,7 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 메서드 이름은 용어사전의 도메인 동사를 사용한다. 상품 등록은 `ProductManager.register(command)`, 상품 정보 수정은 `ProductManager.updateInfo(productId, command)`, 주문하기는 `OrderPlacer.place(command)`로 표현한다.
 
-진입 포트 구현체는 `ProductManagerService`처럼 포트 이름에 `Service`를 붙이는 것을 기본으로 한다. 상품 조회 포트 `ProductFinder`는 `ProductQueryService`가 구현한다. Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 변환한다. 서비스와 도메인이 같은 명령을 사용하면 `RegisterMemberCommand`처럼 명령을 도메인 패키지에 두고 그대로 전달한다.
+Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 변환한다. 서비스와 도메인이 같은 명령을 사용하면 `RegisterMemberCommand`처럼 명령을 도메인 패키지에 두고 그대로 전달한다.
 
 상품의 단건 조회와 미존재 처리는 `ProductFinder`에 둔다. 변경에 필요한 저장 버전은 `findForChange`가 반환하는 `ProductSnapshot`에 담아 저장소로 돌려보낸다. JPA 엔티티는 이 버전을 `@Version`으로 검증한다. 먼저 반영된 변경이 있으면 저장을 거부하고 상품 API는 `409 PRODUCT_CONCURRENT_MODIFICATION`을 반환한다.
 
@@ -98,6 +98,16 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 ### 외부 연동 포트
 
 외부 연동 포트는 `application.port.out`에 둔다. 인터페이스 이름은 연동 역할을 나타내는 명사형으로 짓는다. 예를 들어 주문 저장과 조회는 `OrderRepository.save(order)`, `OrderRepository.findById(id)`로 표현한다.
+
+## 애플리케이션 서비스 네이밍
+
+서비스 구현체는 도메인 이름으로 시작하고, 담당하는 업무를 그 뒤에 붙인다.
+
+| 이름 형식 | 책임 | 예시 |
+|---|---|---|
+| `{Domain}QueryService` | 상세·목록 등 일반 조회 | `MemberQueryService`, `ProductQueryService` |
+| `{Domain}ModifyService` | 등록·정보 수정·상태 변경 등 일반 변경 | `ProductModifyService` |
+| `{Domain}{UseCase}Service` | 가입·인증 등 이름이 분명한 특정 유스케이스 | `MemberRegisterService`, `MemberAuthenticationService` |
 
 ## 주문과 재고의 트랜잭션 경계
 

@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-public class ProductManagerService implements ProductManager {
+public class ProductModifyService implements ProductManager {
     private final ProductRepository productRepository;
     private final ProductFinder productFinder;
 

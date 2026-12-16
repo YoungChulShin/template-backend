@@ -13,7 +13,7 @@ import com.example.commerce.application.domain.shared.Money;
 import com.example.commerce.application.port.in.product.ProductFinder;
 import com.example.commerce.application.port.in.product.ProductManager;
 import com.example.commerce.application.port.out.product.ProductRepository;
-import com.example.commerce.application.service.product.ProductManagerService;
+import com.example.commerce.application.service.product.ProductModifyService;
 import com.example.commerce.application.service.product.ProductQueryService;
 import com.example.commerce.testsupport.MySqlContainerTest;
 import java.math.BigDecimal;
@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
 @ContextConfiguration(classes = JpaAdapterConfiguration.class)
-@Import({ProductManagerService.class, ProductQueryService.class})
+@Import({ProductModifyService.class, ProductQueryService.class})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @DisplayName("상품 저장 포트")
 class ProductRepositoryTest extends MySqlContainerTest {

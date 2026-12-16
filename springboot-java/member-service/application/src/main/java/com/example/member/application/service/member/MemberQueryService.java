@@ -10,7 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-public class MemberFinderService implements MemberFinder {
+public class MemberQueryService implements MemberFinder {
     private final MemberRepository memberRepository;
 
     @Override
