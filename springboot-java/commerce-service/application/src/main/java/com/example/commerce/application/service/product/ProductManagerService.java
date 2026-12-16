@@ -1,14 +1,12 @@
 package com.example.commerce.application.service.product;
 
 import com.example.commerce.application.domain.product.Product;
-import com.example.commerce.application.domain.product.ProductCatalogChanged;
 import com.example.commerce.application.domain.product.RegisterProductCommand;
 import com.example.commerce.application.domain.product.UpdateProductCommand;
 import com.example.commerce.application.port.in.product.ProductFinder;
 import com.example.commerce.application.port.in.product.ProductManager;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,14 +15,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProductManagerService implements ProductManager {
     private final ProductRepository productRepository;
     private final ProductFinder productFinder;
-    private final ApplicationEventPublisher events;
 
     @Override
     @Transactional
     public Product register(RegisterProductCommand command) {
         var product = Product.register(command);
 
-        return publishChange(productRepository.save(product));
+        return productRepository.save(product);
     }
 
     @Override
@@ -33,7 +30,7 @@ public class ProductManagerService implements ProductManager {
         var snapshot = productFinder.findForChange(productId);
         snapshot.product().updateInfo(command);
 
-        return publishChange(productRepository.update(snapshot));
+        return productRepository.update(snapshot);
     }
 
     @Override
@@ -42,7 +39,7 @@ public class ProductManagerService implements ProductManager {
         var snapshot = productFinder.findForChange(productId);
         snapshot.product().stopSale();
 
-        publishChange(productRepository.update(snapshot));
+        productRepository.update(snapshot);
     }
 
     @Override
@@ -51,12 +48,6 @@ public class ProductManagerService implements ProductManager {
         var snapshot = productFinder.findForChange(productId);
         snapshot.product().resumeSale();
 
-        publishChange(productRepository.update(snapshot));
-    }
-
-    private Product publishChange(Product product) {
-        events.publishEvent(new ProductCatalogChanged());
-
-        return product;
+        productRepository.update(snapshot);
     }
 }

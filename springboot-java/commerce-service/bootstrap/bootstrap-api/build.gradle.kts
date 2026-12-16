@@ -14,11 +14,9 @@ dependencies {
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
     runtimeOnly(project("${servicePath}:adapter-in:adapter-in-web-api"))
     runtimeOnly(project("${servicePath}:adapter-out:adapter-out-jpa"))
-    runtimeOnly(project("${servicePath}:adapter-out:adapter-out-redis"))
 
     testImplementation("com.tngtech.archunit:archunit:1.5.1")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
-    testImplementation("org.springframework.boot:spring-boot-starter-data-redis")
     testImplementation("org.springframework:spring-jdbc")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-mysql")

@@ -30,7 +30,6 @@ springboot-java/
     ├── adapter-in/adapter-in-web-api/
     └── adapter-out/
         ├── adapter-out-jpa/
-        ├── adapter-out-redis/                # 상품 조회 캐시
         ├── adapter-out-msa-http/             # 회원 서비스 조회
         └── adapter-out-notification-dummy/   # 알림톡·문자 더미 발송
 ```
@@ -99,10 +98,6 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 ### 외부 연동 포트
 
 외부 연동 포트는 `application.port.out`에 둔다. 인터페이스 이름은 연동 역할을 나타내는 명사형으로 짓는다. 예를 들어 주문 저장과 조회는 `OrderRepository.save(order)`, `OrderRepository.findById(id)`로 표현한다.
-
-## 상품 목록 캐시
-
-상품 목록 조회는 선택적으로 Redis에 페이지를 캐시한다. 상품 목록에 표시되는 정보가 변경되면 DB 커밋 후 Redis의 목록 버전을 갱신한다. 목록 버전과 필터·페이지를 캐시 키에 포함하므로 이전 버전을 읽던 요청이 이전 결과를 저장해도 새 버전에는 영향을 주지 않는다. Redis에 연결할 수 없는 동안은 MySQL에서 목록을 읽는다. 캐시 항목은 저장 후 30초가 지나면 만료된다.
 
 ## 주문과 재고의 트랜잭션 경계
 

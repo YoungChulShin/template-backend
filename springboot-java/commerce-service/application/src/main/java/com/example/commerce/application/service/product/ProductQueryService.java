@@ -5,10 +5,8 @@ import com.example.commerce.application.domain.product.ProductNotFoundException;
 import com.example.commerce.application.domain.product.ProductPage;
 import com.example.commerce.application.domain.product.ProductSearch;
 import com.example.commerce.application.port.in.product.ProductFinder;
-import com.example.commerce.application.port.out.product.ProductListCache;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.port.out.product.ProductSnapshot;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +16,6 @@ import org.springframework.util.Assert;
 @RequiredArgsConstructor
 public class ProductQueryService implements ProductFinder {
     private final ProductRepository productRepository;
-    private final Optional<ProductListCache> productListCache;
 
     @Override
     @Transactional(readOnly = true)
@@ -39,8 +36,6 @@ public class ProductQueryService implements ProductFinder {
     @Override
     @Transactional(readOnly = true)
     public ProductPage findAll(ProductSearch search) {
-        return productListCache
-                .map(cache -> cache.getOrLoad(search, () -> productRepository.findAll(search)))
-                .orElseGet(() -> productRepository.findAll(search));
+        return productRepository.findAll(search);
     }
 }

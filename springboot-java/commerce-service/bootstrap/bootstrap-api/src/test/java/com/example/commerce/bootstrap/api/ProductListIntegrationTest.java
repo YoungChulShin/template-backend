@@ -20,6 +20,10 @@ class ProductListIntegrationTest extends ProductHttpIntegrationTest {
         var first = registerProduct();
         var second = registerProduct();
         var third = registerProduct();
+        assertThat(list("?saleStatus=ON_SALE").items())
+                .extracting(ProductDetails::id)
+                .containsExactly(first, second, third);
+
         var stopped = client.post()
                 .uri("/api/v1/products/{productId}/stop-sale", second)
                 .exchange();
@@ -31,6 +35,9 @@ class ProductListIntegrationTest extends ProductHttpIntegrationTest {
         assertThat(all.size()).isEqualTo(20);
         assertThat(all.totalElements()).isEqualTo(3);
 
+        assertThat(list("?saleStatus=ON_SALE").items())
+                .extracting(ProductDetails::id)
+                .containsExactly(first, third);
         var onSale = list("?saleStatus=ON_SALE&page=1&size=1");
         assertThat(onSale.items()).extracting(ProductDetails::id).containsExactly(third);
         assertThat(onSale.page()).isEqualTo(1);

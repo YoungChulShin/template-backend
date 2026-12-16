@@ -15,5 +15,4 @@ include(
     "commerce-service:bootstrap:bootstrap-api",
     "commerce-service:adapter-in:adapter-in-web-api",
     "commerce-service:adapter-out:adapter-out-jpa",
-    "commerce-service:adapter-out:adapter-out-redis",
 )
