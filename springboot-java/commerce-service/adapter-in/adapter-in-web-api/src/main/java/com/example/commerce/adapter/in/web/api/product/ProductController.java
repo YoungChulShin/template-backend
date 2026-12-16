@@ -172,6 +172,16 @@ public class ProductController {
                             examples = @ExampleObject(value = """
                     {"status":404,"code":"PRODUCT_NOT_FOUND","detail":"상품을 찾을 수 없습니다."}
                     """)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "다른 요청이 상품을 먼저 변경함",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                    {"status":409,"code":"PRODUCT_CONCURRENT_MODIFICATION","detail":"상품 정보가 변경되었습니다. 다시 조회해 주세요."}
+                    """)))
     UpdateProductResponse updateInfo(
             @Parameter(description = "상품 ID", example = "42")
                     @Min(value = 1, message = "상품 ID는 1 이상이어야 합니다.")
@@ -207,6 +217,16 @@ public class ProductController {
                             examples = @ExampleObject(value = """
                     {"status":404,"code":"PRODUCT_NOT_FOUND","detail":"상품을 찾을 수 없습니다."}
                     """)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "다른 요청이 상품을 먼저 변경함",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                    {"status":409,"code":"PRODUCT_CONCURRENT_MODIFICATION","detail":"상품 정보가 변경되었습니다. 다시 조회해 주세요."}
+                    """)))
     void stopSale(
             @Parameter(description = "상품 ID", example = "42")
                     @Min(value = 1, message = "상품 ID는 1 이상이어야 합니다.")
@@ -238,6 +258,16 @@ public class ProductController {
                             schema = @Schema(implementation = ApiProblemDetail.class),
                             examples = @ExampleObject(value = """
                     {"status":404,"code":"PRODUCT_NOT_FOUND","detail":"상품을 찾을 수 없습니다."}
+                    """)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "다른 요청이 상품을 먼저 변경함",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                    {"status":409,"code":"PRODUCT_CONCURRENT_MODIFICATION","detail":"상품 정보가 변경되었습니다. 다시 조회해 주세요."}
                     """)))
     void resumeSale(
             @Parameter(description = "상품 ID", example = "42")

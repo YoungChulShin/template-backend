@@ -9,7 +9,7 @@ public final class Product {
     private final Long id;
     private String name;
     private Money price;
-    private final int stockQuantity;
+    private int stockQuantity;
     private SaleStatus saleStatus;
 
     private Product(Long id, String name, Money price, int stockQuantity, SaleStatus saleStatus) {
@@ -50,6 +50,20 @@ public final class Product {
 
     public void resumeSale() {
         this.saleStatus = SaleStatus.ON_SALE;
+    }
+
+    public void decreaseStock(int quantity) {
+        Assert.isTrue(quantity > 0, "주문 수량은 1 이상이어야 합니다.");
+
+        if (saleStatus != SaleStatus.ON_SALE) {
+            throw new ProductNotOnSaleException();
+        }
+
+        if (stockQuantity < quantity) {
+            throw new InsufficientStockException();
+        }
+
+        stockQuantity -= quantity;
     }
 
     private static void validateInfo(String name, Money price) {

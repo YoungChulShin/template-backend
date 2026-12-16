@@ -53,7 +53,7 @@ springboot-java/
 │   ├── product/               Product, SaleStatus
 │   └── order/                 Order, OrderItem, OrderStatus, PlaceOrderCommand
 ├── service/
-│   ├── product/               ProductManagerService
+│   ├── product/               ProductManagerService, ProductQueryService
 │   └── order/                 PlaceOrderService, CancelOrderService
 └── port/
     ├── in/
@@ -90,7 +90,9 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 메서드 이름은 용어사전의 도메인 동사를 사용한다. 상품 등록은 `ProductManager.register(command)`, 상품 정보 수정은 `ProductManager.updateInfo(productId, command)`, 주문하기는 `OrderPlacer.place(command)`로 표현한다.
 
-진입 포트 구현체는 `ProductManagerService`처럼 포트 이름에 `Service`를 붙인다. Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 변환한다. 서비스와 도메인이 같은 명령을 사용하면 `RegisterMemberCommand`처럼 명령을 도메인 패키지에 두고 그대로 전달한다.
+진입 포트 구현체는 `ProductManagerService`처럼 포트 이름에 `Service`를 붙이는 것을 기본으로 한다. 상품 조회 포트 `ProductFinder`는 `ProductQueryService`가 구현한다. Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 변환한다. 서비스와 도메인이 같은 명령을 사용하면 `RegisterMemberCommand`처럼 명령을 도메인 패키지에 두고 그대로 전달한다.
+
+상품의 단건 조회와 미존재 처리는 `ProductFinder`에 둔다. 변경에 필요한 저장 버전은 `findForChange`가 반환하는 `ProductSnapshot`에 담아 저장소로 돌려보낸다. JPA 엔티티는 이 버전을 `@Version`으로 검증한다. 먼저 반영된 변경이 있으면 저장을 거부하고 상품 API는 `409 PRODUCT_CONCURRENT_MODIFICATION`을 반환한다.
 
 등록 포트는 저장된 도메인 객체를 반환한다. HTTP 응답에 공개할 필드는 컨트롤러의 응답 모델에서 선택한다.
 
@@ -106,6 +108,6 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 상품과 주문은 별도 애그리거트다. 상품이 판매 상태와 재고 변경 규칙을 소유하고, 주문은 주문항목과 주문 상태 전이 규칙을 소유한다. 두 애그리거트가 같은 서비스와 스키마에 있으므로 유스케이스가 변경 전체를 하나의 DB 트랜잭션으로 묶는다.
 
-- **주문하기** — 필요한 회원 조회를 마친 뒤, 판매 상태·가격·재고를 MySQL 기준으로 확인한다. 유스케이스는 확인한 상품 가격과 주문 수량을 `PlaceOrderCommand`에 담아 `Order.place(command, orderedAt)`를 호출한다. 모든 상품의 재고 차감과 주문 저장을 함께 커밋한다. 한 항목이라도 실패하면 전체를 롤백한다. 동시에 주문해도 판매 가능 수량을 초과하지 않도록 DB에서 동시성을 제어한다.
+- **주문하기** — 필요한 회원 조회를 마친 뒤, 판매 상태·가격·재고를 MySQL 기준으로 확인한다. 유스케이스는 확인한 상품 가격과 주문 수량을 `PlaceOrderCommand`에 담아 `Order.place(command, orderedAt)`를 호출한다. 모든 상품의 재고 차감과 주문 저장을 함께 커밋한다. 낙관적 잠금 충돌 등으로 한 항목이라도 실패하면 전체를 롤백한다.
 - **주문 취소** — 주문자와 주문 상태를 확인하고, 취소 상태 변경과 재고 복원을 함께 커밋한다. 동시에 같은 주문을 취소해도 재고는 한 번만 복원되어야 한다.
 - **알림** — 주문 생성·취소·발송이 커밋된 뒤 알림 포트를 통해 더미 어댑터에 발송을 요청한다. 롤백한 주문에는 알림을 보내지 않는다.

@@ -5,17 +5,18 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import com.example.commerce.application.domain.product.Product;
+import com.example.commerce.application.domain.product.ProductConcurrentModificationException;
 import com.example.commerce.application.domain.product.RegisterProductCommand;
 import com.example.commerce.application.domain.product.SaleStatus;
 import com.example.commerce.application.domain.product.UpdateProductCommand;
 import com.example.commerce.application.domain.shared.Money;
+import com.example.commerce.application.port.in.product.ProductFinder;
 import com.example.commerce.application.port.in.product.ProductManager;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.service.product.ProductManagerService;
+import com.example.commerce.application.service.product.ProductQueryService;
 import com.example.commerce.testsupport.MySqlContainerTest;
 import java.math.BigDecimal;
-import java.sql.SQLException;
-import javax.sql.DataSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -25,19 +26,15 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
 @ContextConfiguration(classes = JpaAdapterConfiguration.class)
-@Import(ProductManagerService.class)
+@Import({ProductManagerService.class, ProductQueryService.class})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @DisplayName("상품 저장 포트")
 class ProductRepositoryTest extends MySqlContainerTest {
-    private static final int MYSQL_LOCK_NOWAIT_ERROR = 3572;
-
     @Autowired
     private ProductRepository repository;
 
@@ -48,10 +45,7 @@ class ProductRepositoryTest extends MySqlContainerTest {
     private ProductManager productManager;
 
     @Autowired
-    private PlatformTransactionManager transactionManager;
-
-    @Autowired
-    private DataSource dataSource;
+    private ProductFinder productFinder;
 
     @ParameterizedTest
     @ValueSource(strings = {"12500.500", "0", "99999999999999999.99"})
@@ -105,27 +99,22 @@ class ProductRepositoryTest extends MySqlContainerTest {
     }
 
     @Test
-    @DisplayName("수정용으로 읽은 상품에는 다른 트랜잭션이 즉시 쓰기 잠금을 잡을 수 없다")
+    @DisplayName("같은 버전에서 시작한 두 변경 중 나중 저장은 거부하고 먼저 차감한 재고를 보존한다")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void locksProductUntilTransactionEnds() {
+    void rejectsStaleStockDecrease() {
         var productId = repository.save(productWithPrice("12500.50")).getId();
+        var first = productFinder.findForChange(productId);
+        var stale = productFinder.findForChange(productId);
+        first.product().decreaseStock(15);
+        stale.product().decreaseStock(10);
 
-        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
-            assertThat(repository.findByIdForUpdate(productId)).isPresent();
+        repository.update(first);
 
-            assertThatExceptionOfType(SQLException.class)
-                    .isThrownBy(() -> lockFromAnotherConnection(productId))
-                    .satisfies(exception -> assertThat(exception.getErrorCode()).isEqualTo(MYSQL_LOCK_NOWAIT_ERROR));
-        });
-    }
-
-    private void lockFromAnotherConnection(long productId) throws SQLException {
-        try (var connection = dataSource.getConnection();
-                var statement = connection.prepareStatement("SELECT id FROM products WHERE id = ? FOR UPDATE NOWAIT")) {
-            connection.setAutoCommit(false);
-            statement.setLong(1, productId);
-            statement.executeQuery().close();
-        }
+        assertThatExceptionOfType(ProductConcurrentModificationException.class)
+                .isThrownBy(() -> repository.update(stale));
+        var reloaded = productFinder.findForChange(productId);
+        assertThat(reloaded.product().getStockQuantity()).isEqualTo(5);
+        assertThat(reloaded.version()).isGreaterThan(stale.version());
     }
 
     private Product productWithPrice(String price) {

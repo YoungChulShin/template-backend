@@ -1,5 +1,9 @@
 ## 변경 이력
 
+### v0.5.0 (2026-12-16)
+
+- 상품 정보 수정과 판매 중지·재개 요청이 같은 상품의 변경과 충돌하면 `409 PRODUCT_CONCURRENT_MODIFICATION`을 반환한다.
+
 ### v0.4.0 (2026-12-07)
 
 - 상품 목록 조회 API `GET /api/v1/products`를 추가했다. `saleStatus`로 필터링할 수 있고, `page`와 `size`의 기본값은 각각 0과 20이다.

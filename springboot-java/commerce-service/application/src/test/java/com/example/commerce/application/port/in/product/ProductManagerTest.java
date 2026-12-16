@@ -12,9 +12,12 @@ import com.example.commerce.application.domain.product.SaleStatus;
 import com.example.commerce.application.domain.product.UpdateProductCommand;
 import com.example.commerce.application.domain.shared.Money;
 import com.example.commerce.application.port.out.product.FakeProductRepository;
+import com.example.commerce.application.port.out.product.ProductSnapshot;
 import com.example.commerce.application.service.product.ProductManagerService;
+import com.example.commerce.application.service.product.ProductQueryService;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -27,7 +30,8 @@ class ProductManagerTest {
         var savedProduct = Product.register(command);
         var repository = new FakeProductRepository(savedProduct);
         var events = new ArrayList<Object>();
-        ProductManager productManager = new ProductManagerService(repository, events::add);
+        var productFinder = new ProductQueryService(repository, Optional.empty());
+        ProductManager productManager = new ProductManagerService(repository, productFinder, events::add);
 
         var result = productManager.register(command);
 
@@ -45,15 +49,15 @@ class ProductManagerTest {
     @DisplayName("기존 상품의 이름과 가격을 수정해 저장하고 저장소의 결과를 반환한다")
     void updatesProductInfo() {
         var product = Product.of(42L, "텀블러", Money.of(BigDecimal.TEN), 20, SaleStatus.STOPPED);
-        var repository = new FakeProductRepository(product);
-        repository.save(product);
+        var repository = new FakeProductRepository(product, product);
         var events = new ArrayList<Object>();
-        ProductManager productManager = new ProductManagerService(repository, events::add);
+        var productFinder = new ProductQueryService(repository, Optional.empty());
+        ProductManager productManager = new ProductManagerService(repository, productFinder, events::add);
         var newPrice = Money.of(new BigDecimal("11000.00"));
 
         var result = productManager.updateInfo(42L, new UpdateProductCommand("보온 텀블러", newPrice));
 
-        assertThat(repository.saveRequests()).containsExactly(product, product);
+        assertThat(repository.updateRequests()).containsExactly(new ProductSnapshot(product, 0L));
         assertThat(result).isSameAs(product);
         assertThat(result.getName()).isEqualTo("보온 텀블러");
         assertThat(result.getPrice()).isEqualTo(newPrice);
@@ -68,13 +72,15 @@ class ProductManagerTest {
         var product = Product.of(42L, "텀블러", Money.of(BigDecimal.TEN), 20, SaleStatus.ON_SALE);
         var repository = new FakeProductRepository(product);
         var events = new ArrayList<Object>();
-        ProductManager productManager = new ProductManagerService(repository, events::add);
+        var productFinder = new ProductQueryService(repository, Optional.empty());
+        ProductManager productManager = new ProductManagerService(repository, productFinder, events::add);
         var command = new UpdateProductCommand("보온 텀블러", Money.of(BigDecimal.ONE));
 
         assertThatExceptionOfType(ProductNotFoundException.class)
                 .isThrownBy(() -> productManager.updateInfo(42L, command))
                 .satisfies(exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.PRODUCT_NOT_FOUND));
         assertThat(repository.saveRequests()).isEmpty();
+        assertThat(repository.updateRequests()).isEmpty();
         assertThat(events).isEmpty();
     }
 }

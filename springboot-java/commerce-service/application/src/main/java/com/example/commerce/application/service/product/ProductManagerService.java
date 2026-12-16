@@ -2,9 +2,9 @@ package com.example.commerce.application.service.product;
 
 import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.product.ProductCatalogChanged;
-import com.example.commerce.application.domain.product.ProductNotFoundException;
 import com.example.commerce.application.domain.product.RegisterProductCommand;
 import com.example.commerce.application.domain.product.UpdateProductCommand;
+import com.example.commerce.application.port.in.product.ProductFinder;
 import com.example.commerce.application.port.in.product.ProductManager;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ProductManagerService implements ProductManager {
     private final ProductRepository productRepository;
+    private final ProductFinder productFinder;
     private final ApplicationEventPublisher events;
 
     @Override
@@ -23,44 +24,39 @@ public class ProductManagerService implements ProductManager {
     public Product register(RegisterProductCommand command) {
         var product = Product.register(command);
 
-        return saveAndPublishChange(product);
+        return publishChange(productRepository.save(product));
     }
 
     @Override
     @Transactional
     public Product updateInfo(long productId, UpdateProductCommand command) {
-        var product = findForUpdate(productId);
-        product.updateInfo(command);
+        var snapshot = productFinder.findForChange(productId);
+        snapshot.product().updateInfo(command);
 
-        return saveAndPublishChange(product);
+        return publishChange(productRepository.update(snapshot));
     }
 
     @Override
     @Transactional
     public void stopSale(long productId) {
-        var product = findForUpdate(productId);
-        product.stopSale();
+        var snapshot = productFinder.findForChange(productId);
+        snapshot.product().stopSale();
 
-        saveAndPublishChange(product);
+        publishChange(productRepository.update(snapshot));
     }
 
     @Override
     @Transactional
     public void resumeSale(long productId) {
-        var product = findForUpdate(productId);
-        product.resumeSale();
+        var snapshot = productFinder.findForChange(productId);
+        snapshot.product().resumeSale();
 
-        saveAndPublishChange(product);
+        publishChange(productRepository.update(snapshot));
     }
 
-    private Product findForUpdate(long productId) {
-        return productRepository.findByIdForUpdate(productId).orElseThrow(ProductNotFoundException::new);
-    }
-
-    private Product saveAndPublishChange(Product product) {
-        var saved = productRepository.save(product);
+    private Product publishChange(Product product) {
         events.publishEvent(new ProductCatalogChanged());
 
-        return saved;
+        return product;
     }
 }

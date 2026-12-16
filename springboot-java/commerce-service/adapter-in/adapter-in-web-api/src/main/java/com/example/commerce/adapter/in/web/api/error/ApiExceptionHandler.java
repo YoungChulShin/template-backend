@@ -1,6 +1,7 @@
 package com.example.commerce.adapter.in.web.api.error;
 
 import com.example.commerce.application.domain.error.ErrorCode;
+import com.example.commerce.application.domain.product.ProductConcurrentModificationException;
 import com.example.commerce.application.domain.product.ProductNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -33,5 +34,10 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ProductNotFoundException.class)
     ApiProblemDetail handleProductNotFound(ProductNotFoundException exception) {
         return new ApiProblemDetail(HttpStatus.NOT_FOUND, exception.getErrorCode());
+    }
+
+    @ExceptionHandler(ProductConcurrentModificationException.class)
+    ApiProblemDetail handleProductConcurrentModification(ProductConcurrentModificationException exception) {
+        return new ApiProblemDetail(HttpStatus.CONFLICT, exception.getErrorCode());
     }
 }

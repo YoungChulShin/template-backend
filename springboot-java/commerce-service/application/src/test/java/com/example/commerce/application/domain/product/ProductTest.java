@@ -1,8 +1,10 @@
 package com.example.commerce.application.domain.product;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import com.example.commerce.application.domain.error.ErrorCode;
 import com.example.commerce.application.domain.shared.Money;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
@@ -14,6 +16,51 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("상품")
 class ProductTest {
+    @ParameterizedTest
+    @CsvSource({"2, 3", "5, 0"})
+    @DisplayName("판매 중인 상품의 재고를 주문 수량만큼 차감한다")
+    void decreasesStock(int quantity, int remainingStock) {
+        var product = Product.of(42L, "텀블러", Money.of(BigDecimal.TEN), 5, SaleStatus.ON_SALE);
+
+        product.decreaseStock(quantity);
+
+        assertThat(product.getStockQuantity()).isEqualTo(remainingStock);
+    }
+
+    @Test
+    @DisplayName("판매 중지 상품의 재고 차감을 거부하고 기존 재고를 유지한다")
+    void rejectsStockDecreaseForStoppedProduct() {
+        var product = Product.of(42L, "텀블러", Money.of(BigDecimal.TEN), 5, SaleStatus.STOPPED);
+
+        assertThatExceptionOfType(ProductNotOnSaleException.class)
+                .isThrownBy(() -> product.decreaseStock(1))
+                .satisfies(exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.PRODUCT_NOT_ON_SALE));
+        assertThat(product.getStockQuantity()).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("주문 수량이 재고보다 많으면 차감을 거부하고 기존 재고를 유지한다")
+    void rejectsStockDecreaseForInsufficientStock() {
+        var product = Product.of(42L, "텀블러", Money.of(BigDecimal.TEN), 5, SaleStatus.ON_SALE);
+
+        assertThatExceptionOfType(InsufficientStockException.class)
+                .isThrownBy(() -> product.decreaseStock(6))
+                .satisfies(exception -> assertThat(exception.getErrorCode()).isEqualTo(ErrorCode.INSUFFICIENT_STOCK));
+        assertThat(product.getStockQuantity()).isEqualTo(5);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    @DisplayName("주문 수량이 1보다 작으면 차감을 거부하고 기존 재고를 유지한다")
+    void rejectsStockDecreaseForNonPositiveQuantity(int quantity) {
+        var product = Product.of(42L, "텀블러", Money.of(BigDecimal.TEN), 5, SaleStatus.ON_SALE);
+
+        assertThatIllegalArgumentException()
+                .isThrownBy(() -> product.decreaseStock(quantity))
+                .withMessage("주문 수량은 1 이상이어야 합니다.");
+        assertThat(product.getStockQuantity()).isEqualTo(5);
+    }
+
     @Test
     @DisplayName("상품의 판매를 중지한 뒤 재개하면 판매 중으로 돌아간다")
     void stopsAndResumesSale() {
