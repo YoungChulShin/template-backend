@@ -11,13 +11,13 @@ import com.example.commerce.application.port.out.member.OrderMemberRepository;
 import com.example.commerce.application.port.out.order.OrderRepository;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.port.out.product.ProductSnapshot;
+import com.example.commerce.application.service.support.TransactionRunner;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.TreeMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.Assert;
 
 @Service
@@ -27,7 +27,7 @@ public class OrderModifyService implements OrderPlacer {
     private final ProductFinder productFinder;
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
-    private final TransactionTemplate transaction;
+    private final TransactionRunner transactionRunner;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
@@ -39,7 +39,7 @@ public class OrderModifyService implements OrderPlacer {
                 .findPhoneNumber(command.memberId())
                 .orElseThrow(OrderMemberNotFoundException::new);
 
-        return transaction.execute(status -> placeAndReserveStock(command, phoneNumber));
+        return transactionRunner.run(() -> placeAndReserveStock(command, phoneNumber));
     }
 
     private Order placeAndReserveStock(OrderPlacementCommand command, String phoneNumber) {

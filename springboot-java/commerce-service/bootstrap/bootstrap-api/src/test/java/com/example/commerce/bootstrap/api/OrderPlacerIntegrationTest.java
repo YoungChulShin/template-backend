@@ -7,6 +7,7 @@ import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.event.OrderPlaced;
 import com.example.commerce.application.port.in.order.OrderPlacementCommand;
 import com.example.commerce.application.port.in.order.OrderPlacer;
+import com.example.commerce.application.port.out.member.OrderMemberRepository;
 import com.example.commerce.application.port.out.notification.OrderNotificationSender;
 import com.example.commerce.application.port.out.order.OrderRepository;
 import com.example.commerce.bootstrap.api.testsupport.ProductHttpIntegrationTest;
@@ -42,6 +43,7 @@ import org.springframework.test.web.servlet.client.assertj.RestTestClientRespons
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Import(OrderPlacerIntegrationTest.TestAdapters.class)
@@ -277,6 +279,18 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     @TestConfiguration
     static class TestAdapters {
         @Bean
+        @Primary
+        OrderMemberRepository memberLookupOutsideTransaction(
+                @Qualifier("orderMemberRepository") OrderMemberRepository delegate) {
+            return memberId -> {
+                assertThat(TransactionSynchronizationManager.isActualTransactionActive())
+                        .isFalse();
+
+                return delegate.findPhoneNumber(memberId);
+            };
+        }
+
+        @Bean
         RecordingOrderEvents recordingOrderEvents() {
             return new RecordingOrderEvents();
         }
@@ -298,6 +312,9 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
             return new OrderRepository() {
                 @Override
                 public Order save(Order order) {
+                    assertThat(TransactionSynchronizationManager.isActualTransactionActive())
+                            .isTrue();
+
                     var stored = delegate.save(order);
                     if (order.getMemberId() == 43L) {
                         throw new ForcedOrderFailure(stored.getId());
