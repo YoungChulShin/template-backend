@@ -7,7 +7,7 @@ import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.event.OrderPlaced;
 import com.example.commerce.application.port.in.order.OrderPlacementCommand;
 import com.example.commerce.application.port.in.order.OrderPlacer;
-import com.example.commerce.application.port.out.member.OrderMemberRepository;
+import com.example.commerce.application.port.out.member.MemberClient;
 import com.example.commerce.application.port.out.notification.OrderNotificationSender;
 import com.example.commerce.application.port.out.order.OrderRepository;
 import com.example.commerce.bootstrap.api.testsupport.ProductHttpIntegrationTest;
@@ -143,13 +143,14 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(20);
     }
 
-    @Test
-    @DisplayName("회원 서비스 조회에 실패하면 503을 반환하고 재고를 차감하지 않는다")
-    void rejectsOrderWhenMemberServiceIsUnavailable() {
+    @ParameterizedTest
+    @ValueSource(longs = {503L, 44L})
+    @DisplayName("회원 서비스 조회에 실패하거나 다른 회원이 반환되면 503을 반환하고 재고를 차감하지 않는다")
+    void rejectsOrderWhenMemberServiceIsUnavailable(long memberId) {
         var productId = registerProduct();
 
         assertProblem(
-                placeOrder(503L, productId, 1), HttpStatus.SERVICE_UNAVAILABLE, "ORDER_MEMBER_LOOKUP_UNAVAILABLE");
+                placeOrder(memberId, productId, 1), HttpStatus.SERVICE_UNAVAILABLE, "ORDER_MEMBER_LOOKUP_UNAVAILABLE");
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(20);
     }
 
@@ -263,8 +264,12 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     private static void respondToMemberLookup(HttpExchange exchange) throws IOException {
         try (exchange) {
             var path = exchange.getRequestURI().getPath();
-            if (path.endsWith("/42") || path.endsWith("/43")) {
-                var body = "{\"phoneNumber\":\"01012345678\"}".getBytes(StandardCharsets.UTF_8);
+            var memberId = path.substring(path.lastIndexOf('/') + 1);
+            if (memberId.equals("42") || memberId.equals("43") || memberId.equals("44")) {
+                var responseId = memberId.equals("44") ? "42" : memberId;
+                var body = "{\"id\":%s,\"phoneNumber\":\"01012345678\"}"
+                        .formatted(responseId)
+                        .getBytes(StandardCharsets.UTF_8);
                 exchange.getResponseHeaders().set("Content-Type", "application/json");
                 exchange.sendResponseHeaders(200, body.length);
                 exchange.getResponseBody().write(body);
@@ -280,13 +285,12 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     static class TestAdapters {
         @Bean
         @Primary
-        OrderMemberRepository memberLookupOutsideTransaction(
-                @Qualifier("orderMemberRepository") OrderMemberRepository delegate) {
+        MemberClient memberLookupOutsideTransaction(@Qualifier("memberClient") MemberClient delegate) {
             return memberId -> {
                 assertThat(TransactionSynchronizationManager.isActualTransactionActive())
                         .isFalse();
 
-                return delegate.findPhoneNumber(memberId);
+                return delegate.find(memberId);
             };
         }
 

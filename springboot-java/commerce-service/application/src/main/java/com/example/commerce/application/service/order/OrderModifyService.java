@@ -7,7 +7,7 @@ import com.example.commerce.application.domain.order.event.OrderPlaced;
 import com.example.commerce.application.port.in.order.OrderPlacementCommand;
 import com.example.commerce.application.port.in.order.OrderPlacer;
 import com.example.commerce.application.port.in.product.ProductFinder;
-import com.example.commerce.application.port.out.member.OrderMemberRepository;
+import com.example.commerce.application.port.out.member.MemberClient;
 import com.example.commerce.application.port.out.order.OrderRepository;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.port.out.product.ProductSnapshot;
@@ -23,7 +23,7 @@ import org.springframework.util.Assert;
 @Service
 @RequiredArgsConstructor
 public class OrderModifyService implements OrderPlacer {
-    private final OrderMemberRepository orderMemberRepository;
+    private final MemberClient memberClient;
     private final ProductFinder productFinder;
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
@@ -35,11 +35,9 @@ public class OrderModifyService implements OrderPlacer {
     public Order place(OrderPlacementCommand command) {
         Assert.notNull(command, "주문 명령은 필수입니다.");
 
-        var phoneNumber = orderMemberRepository
-                .findPhoneNumber(command.memberId())
-                .orElseThrow(OrderMemberNotFoundException::new);
+        var member = memberClient.find(command.memberId()).orElseThrow(OrderMemberNotFoundException::new);
 
-        return transactionRunner.run(() -> placeAndReserveStock(command, phoneNumber));
+        return transactionRunner.run(() -> placeAndReserveStock(command, member.phoneNumber()));
     }
 
     private Order placeAndReserveStock(OrderPlacementCommand command, String phoneNumber) {

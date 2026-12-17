@@ -9,7 +9,7 @@ Java/Spring Boot 구현은 회원 서비스와 상품·주문 서비스로 나�
 | `member-service` | 회원 | 회원 가입·조회, 휴대폰 번호 중복 방지, 주문에 필요한 회원 정보 제공 |
 | `commerce-service` | 상품, 주문, 주문항목 | 상품과 재고 관리, 주문 생성·조회·취소·발송·배송 완료, 알림 발송 요청 |
 
-각 서비스는 자신의 MySQL 스키마와 마이그레이션을 소유한다. 주문은 회원을 식별자로 참조한다. 상품·주문 서비스의 HTTP 어댑터는 주문자의 존재와 알림 수신 번호를 확인하기 위해 회원 서비스의 `GET /api/v1/members/{memberId}`를 호출한다. 서비스 사이의 요청·응답과 오류는 OpenAPI로 정의한다.
+각 서비스는 자신의 MySQL 스키마와 마이그레이션을 소유한다. 주문은 회원을 식별자로 참조한다. 상품·주문 서비스의 `MemberClient.find`는 회원 서비스의 `GET /api/v1/members/{memberId}`를 통해 주문에 필요한 회원 ID와 휴대폰 번호를 조회한다. 서비스 사이의 요청·응답과 오류는 OpenAPI로 정의한다.
 
 ## Gradle 모듈
 
@@ -61,7 +61,7 @@ springboot-java/
     └── out/
         ├── product/           ProductRepository
         ├── order/             OrderRepository
-        ├── member/            OrderMemberRepository
+        ├── member/            MemberClient, Member
         └── notification/      OrderNotificationSender
 ```
 
@@ -99,7 +99,9 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 
 외부 연동 포트는 `application.port.out`에 둔다. 인터페이스 이름은 연동 역할을 나타내는 명사형으로 짓는다. 예를 들어 주문 저장과 조회는 `OrderRepository.save(order)`, `OrderRepository.findById(id)`로 표현한다.
 
-단순 조회는 애플리케이션 서비스가 `Repository` 포트를 직접 호출한다. 조회 결과가 없을 때의 처리가 유스케이스마다 달라지면 저장소는 `Optional`을 반환하고, 호출한 서비스가 처리한다. 조회와 공통 미존재 처리를 한 계약으로 제공할 때는 `Finder`에 둔다.
+저장소의 단순 조회는 애플리케이션 서비스가 `Repository` 포트를 직접 호출한다. 다른 서비스의 API를 호출하는 포트에는 `MemberClient`처럼 `Client`를 붙인다. 조회 결과가 없을 때의 처리가 유스케이스마다 달라지면 조회 포트는 `Optional`을 반환하고, 호출한 서비스가 처리한다. 조회와 공통 미존재 처리를 한 계약으로 제공할 때는 `Finder`에 둔다.
+
+외부 연동 포트 전용 요청·응답 모델은 포트와 같은 패키지에 둔다. 예를 들어 `MemberClient`가 반환하는 회원 조회 모델 `Member`는 `application.port.out.member`에 둔다.
 
 ## 애플리케이션 서비스 네이밍
 
