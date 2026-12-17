@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-public class MemberRegisterService implements MemberRegister {
+public class MemberModifyService implements MemberRegister {
     private final MemberRepository memberRepository;
     private final Clock clock;
 

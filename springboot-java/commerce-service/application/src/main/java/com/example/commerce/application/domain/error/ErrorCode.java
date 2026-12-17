@@ -15,7 +15,9 @@ public enum ErrorCode {
     /** 상품 재고 부족 */
     INSUFFICIENT_STOCK("INSUFFICIENT_STOCK", "상품 재고가 부족합니다."),
     /** 상품 동시 변경 충돌 */
-    PRODUCT_CONCURRENT_MODIFICATION("PRODUCT_CONCURRENT_MODIFICATION", "상품 정보가 변경되었습니다. 다시 조회해 주세요.");
+    PRODUCT_CONCURRENT_MODIFICATION("PRODUCT_CONCURRENT_MODIFICATION", "상품 정보가 변경되었습니다. 다시 조회해 주세요."),
+    /** 존재하지 않는 주문자 */
+    ORDER_MEMBER_NOT_FOUND("ORDER_MEMBER_NOT_FOUND", "주문할 회원을 찾을 수 없습니다.");
 
     private final String code;
     private final String message;

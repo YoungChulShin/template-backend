@@ -9,7 +9,7 @@ Java/Spring Boot 구현은 회원 서비스와 상품·주문 서비스로 나�
 | `member-service` | 회원 | 회원 가입·조회, 휴대폰 번호 중복 방지, 주문에 필요한 회원 정보 제공 |
 | `commerce-service` | 상품, 주문, 주문항목 | 상품과 재고 관리, 주문 생성·조회·취소·발송·배송 완료, 알림 발송 요청 |
 
-각 서비스는 자신의 MySQL 스키마와 마이그레이션을 소유한다. 주문은 회원을 식별자로 참조한다. 회원 정보가 필요하면 상품·주문 서비스의 HTTP 어댑터가 회원 서비스의 내부 조회 API를 호출한다. 서비스 사이의 요청·응답과 오류는 OpenAPI로 정의한다.
+각 서비스는 자신의 MySQL 스키마와 마이그레이션을 소유한다. 주문은 회원을 식별자로 참조한다. 상품·주문 서비스의 HTTP 어댑터는 주문자의 존재와 알림 수신 번호를 확인하기 위해 회원 서비스의 `GET /api/v1/members/{memberId}`를 호출한다. 서비스 사이의 요청·응답과 오류는 OpenAPI로 정의한다.
 
 ## Gradle 모듈
 
@@ -53,11 +53,11 @@ springboot-java/
 │   └── order/                 Order, OrderItem, OrderStatus, PlaceOrderCommand
 ├── service/
 │   ├── product/               ProductModifyService, ProductQueryService
-│   └── order/                 OrderPlacementService, OrderCancellationService
+│   └── order/                 OrderModifyService, OrderNotificationService
 └── port/
     ├── in/
     │   ├── product/           ProductManager
-    │   └── order/             OrderPlacer, PlaceOrderResult
+    │   └── order/             OrderPlacer, OrderPlacementCommand
     └── out/
         ├── product/           ProductRepository
         ├── order/             OrderRepository
@@ -106,8 +106,8 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 | 이름 형식 | 책임 | 예시 |
 |---|---|---|
 | `{Domain}QueryService` | 상세·목록 등 일반 조회 | `MemberQueryService`, `ProductQueryService` |
-| `{Domain}ModifyService` | 등록·정보 수정·상태 변경 등 일반 변경 | `ProductModifyService` |
-| `{Domain}{UseCase}Service` | 가입·인증 등 이름이 분명한 특정 유스케이스 | `MemberRegisterService`, `MemberAuthenticationService` |
+| `{Domain}ModifyService` | 등록·정보 수정·상태 변경 등 일반 변경 | `MemberModifyService`, `ProductModifyService`, `OrderModifyService` |
+| `{Domain}{UseCase}Service` | 독립적인 책임을 가진 기능 | `OrderNotificationService` |
 
 ## 주문과 재고의 트랜잭션 경계
 
@@ -117,4 +117,4 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 
 - **주문하기** — 필요한 회원 조회를 마친 뒤, 판매 상태·가격·재고를 MySQL 기준으로 확인한다. 유스케이스는 확인한 상품 가격과 주문 수량을 `PlaceOrderCommand`에 담아 `Order.place(command, orderedAt)`를 호출한다. 모든 상품의 재고 차감과 주문 저장을 함께 커밋한다. 낙관적 잠금 충돌 등으로 한 항목이라도 실패하면 전체를 롤백한다.
 - **주문 취소** — 주문자와 주문 상태를 확인하고, 취소 상태 변경과 재고 복원을 함께 커밋한다. 동시에 같은 주문을 취소해도 재고는 한 번만 복원되어야 한다.
-- **알림** — 주문 생성·취소·발송이 커밋된 뒤 알림 포트를 통해 더미 어댑터에 발송을 요청한다. 롤백한 주문에는 알림을 보내지 않는다.
+- **알림** — `OrderNotificationService`는 주문 완료가 커밋되면 `OrderNotificationSender`에 알림톡 발송을 요청한다. 더미 어댑터는 주문 ID만 로그에 기록한다. 발송에 실패하면 주문은 커밋된 상태로 남고 오류를 로그에 기록한다. 주문 취소와 발송 알림도 해당 주문 변경이 커밋된 뒤 처리한다.

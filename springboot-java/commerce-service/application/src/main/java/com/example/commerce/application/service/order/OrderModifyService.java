@@ -1,0 +1,62 @@
+package com.example.commerce.application.service.order;
+
+import com.example.commerce.application.domain.order.Order;
+import com.example.commerce.application.domain.order.OrderMemberNotFoundException;
+import com.example.commerce.application.domain.order.PlaceOrderCommand;
+import com.example.commerce.application.port.in.order.OrderPlacementCommand;
+import com.example.commerce.application.port.in.order.OrderPlacer;
+import com.example.commerce.application.port.in.product.ProductFinder;
+import com.example.commerce.application.port.out.member.OrderMemberFinder;
+import com.example.commerce.application.port.out.order.OrderRepository;
+import com.example.commerce.application.port.out.product.ProductRepository;
+import com.example.commerce.application.port.out.product.ProductSnapshot;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.TreeMap;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.Assert;
+
+@Service
+@RequiredArgsConstructor
+public class OrderModifyService implements OrderPlacer {
+    private final OrderMemberFinder orderMemberFinder;
+    private final ProductFinder productFinder;
+    private final ProductRepository productRepository;
+    private final OrderRepository orderRepository;
+    private final TransactionTemplate transaction;
+    private final ApplicationEventPublisher events;
+    private final Clock clock;
+
+    @Override
+    public Order place(OrderPlacementCommand command) {
+        Assert.notNull(command, "주문 명령은 필수입니다.");
+
+        var phoneNumber =
+                orderMemberFinder.findPhoneNumber(command.memberId()).orElseThrow(OrderMemberNotFoundException::new);
+
+        return transaction.execute(status -> placeAndReserveStock(command, phoneNumber));
+    }
+
+    private Order placeAndReserveStock(OrderPlacementCommand command, String phoneNumber) {
+        var products = new TreeMap<Long, ProductSnapshot>();
+        var orderItems = new ArrayList<PlaceOrderCommand.Item>();
+        for (var item : command.items()) {
+            var snapshot = products.computeIfAbsent(item.productId(), productFinder::findForChange);
+            var product = snapshot.product();
+            product.decreaseStock(item.quantity());
+
+            orderItems.add(new PlaceOrderCommand.Item(product.getId(), product.getPrice(), item.quantity()));
+        }
+
+        var order = Order.place(new PlaceOrderCommand(command.memberId(), orderItems), clock.instant());
+        products.values().forEach(productRepository::update);
+
+        var saved = orderRepository.save(order);
+        events.publishEvent(new OrderPlaced(saved.getId(), phoneNumber));
+
+        return saved;
+    }
+}
