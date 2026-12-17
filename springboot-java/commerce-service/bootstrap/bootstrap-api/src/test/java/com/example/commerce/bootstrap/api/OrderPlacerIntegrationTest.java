@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.example.commerce.application.domain.order.Order;
+import com.example.commerce.application.domain.order.event.OrderPlaced;
 import com.example.commerce.application.port.in.order.OrderPlacementCommand;
 import com.example.commerce.application.port.in.order.OrderPlacer;
 import com.example.commerce.application.port.out.notification.OrderNotificationSender;
@@ -40,6 +41,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.assertj.RestTestClientResponse;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Import(OrderPlacerIntegrationTest.TestAdapters.class)
@@ -52,6 +54,9 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
 
     @Autowired
     private RecordingNotifications notifications;
+
+    @Autowired
+    private RecordingOrderEvents orderEvents;
 
     @Autowired
     @Qualifier("orderRepository")
@@ -89,6 +94,8 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         assertThat(order.getTotalAmount().getAmount()).isEqualByComparingTo("62502.50");
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(15);
         assertThat(notifications.orderIds).contains(order.getId());
+        assertThat(orderEvents.events)
+                .contains(new OrderPlaced(order.getId(), order.getMemberId(), order.getOrderedAt()));
     }
 
     @Test
@@ -170,6 +177,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         assertThat(failure).isInstanceOfSatisfying(ForcedOrderFailure.class, exception -> {
             assertThat(orders.findById(exception.orderId)).isEmpty();
             assertThat(notifications.orderIds).doesNotContain(exception.orderId);
+            assertThat(orderEvents.events).extracting(OrderPlaced::orderId).doesNotContain(exception.orderId);
         });
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(20);
     }
@@ -269,6 +277,11 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     @TestConfiguration
     static class TestAdapters {
         @Bean
+        RecordingOrderEvents recordingOrderEvents() {
+            return new RecordingOrderEvents();
+        }
+
+        @Bean
         @Primary
         RecordingNotifications recordingNotifications(
                 @Qualifier("orderRepository") OrderRepository orders, PlatformTransactionManager manager) {
@@ -297,6 +310,15 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
                     return delegate.findById(id);
                 }
             };
+        }
+    }
+
+    static final class RecordingOrderEvents {
+        private final List<OrderPlaced> events = new CopyOnWriteArrayList<>();
+
+        @TransactionalEventListener
+        void onOrderPlaced(OrderPlaced event) {
+            events.add(event);
         }
     }
 

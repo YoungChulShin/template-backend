@@ -15,11 +15,13 @@ public class OrderNotificationService {
     private final OrderNotificationSender sender;
 
     @TransactionalEventListener
-    void sendOrderPlaced(OrderPlaced event) {
+    void sendOrderPlaced(OrderPlacedNotification event) {
+        var orderId = event.getPayload().orderId();
+
         try {
-            sender.sendOrderPlaced(event.orderId(), event.phoneNumber());
+            sender.sendOrderPlaced(orderId, event.phoneNumber());
         } catch (RuntimeException exception) {
-            log.warn("주문 완료 알림을 보내지 못했습니다. 주문 ID " + event.orderId(), exception);
+            log.warn("주문 완료 알림을 보내지 못했습니다. 주문 ID " + orderId, exception);
         }
     }
 }
