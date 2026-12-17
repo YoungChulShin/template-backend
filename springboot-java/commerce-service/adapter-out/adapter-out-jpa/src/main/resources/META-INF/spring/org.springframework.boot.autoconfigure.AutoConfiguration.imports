@@ -1,1 +1,2 @@
 com.example.commerce.adapter.out.jpa.product.JpaAdapterConfiguration
+com.example.commerce.adapter.out.jpa.order.OrderJpaConfiguration

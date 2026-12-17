@@ -1,0 +1,98 @@
+package com.example.commerce.adapter.out.jpa.order;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.tuple;
+
+import com.example.commerce.adapter.out.jpa.product.JpaAdapterConfiguration;
+import com.example.commerce.application.domain.order.Order;
+import com.example.commerce.application.domain.order.OrderItem;
+import com.example.commerce.application.domain.order.OrderStatus;
+import com.example.commerce.application.domain.order.PlaceOrderCommand;
+import com.example.commerce.application.domain.product.Product;
+import com.example.commerce.application.domain.product.RegisterProductCommand;
+import com.example.commerce.application.domain.shared.Money;
+import com.example.commerce.application.port.out.order.OrderRepository;
+import com.example.commerce.application.port.out.product.ProductRepository;
+import com.example.commerce.testsupport.MySqlContainerTest;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.test.context.ContextConfiguration;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
+@ContextConfiguration(classes = {OrderJpaConfiguration.class, JpaAdapterConfiguration.class})
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@DisplayName("주문 저장 포트")
+class OrderRepositoryTest extends MySqlContainerTest {
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @Autowired
+    private OrderJpaRepository orderJpaRepository;
+
+    @Autowired
+    private ProductRepository productRepository;
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("주문을 저장하면 ID가 발급되고 주문항목의 순서와 주문 가격 및 총액을 다시 읽을 수 있다")
+    void savesAndReloadsOrder() {
+        var first = productRepository.save(Product.register(new RegisterProductCommand("텀블러", Money.ZERO, 5)));
+        var second = productRepository.save(Product.register(new RegisterProductCommand("컵", Money.ZERO, 5)));
+        var firstPrice = Money.of(new BigDecimal("12500.50"));
+        var secondPrice = Money.of(new BigDecimal("300.20"));
+        var command = new PlaceOrderCommand(
+                42L,
+                List.of(
+                        new PlaceOrderCommand.Item(second.getId(), secondPrice, 3),
+                        new PlaceOrderCommand.Item(first.getId(), firstPrice, 2)));
+        var orderedAt = Instant.parse("2026-12-17T09:30:00.123456789Z");
+        var order = Order.place(command, orderedAt);
+
+        var saved = orderRepository.save(order);
+
+        assertThat(order.getId()).isNull();
+        assertThat(order.getItems()).allSatisfy(item -> assertThat(item.getId()).isNull());
+        assertThat(saved.getId()).isPositive();
+        assertThat(saved.getItems()).allSatisfy(item -> assertThat(item.getId()).isPositive());
+        var savedItemIds = saved.getItems().stream().map(OrderItem::getId).toList();
+        assertThat(savedItemIds).doesNotHaveDuplicates();
+        var reloaded = orderRepository.findById(saved.getId()).orElseThrow();
+        assertThat(reloaded.getId()).isEqualTo(saved.getId());
+        assertThat(reloaded.getMemberId()).isEqualTo(42L);
+        assertThat(reloaded.getStatus()).isEqualTo(OrderStatus.ORDERED);
+        assertThat(reloaded.getOrderedAt()).isEqualTo(Instant.parse("2026-12-17T09:30:00.123456Z"));
+        assertThat(reloaded.getItems()).extracting(OrderItem::getId).containsExactlyElementsOf(savedItemIds);
+        assertThat(reloaded.getItems())
+                .extracting(OrderItem::getProductId, OrderItem::getOrderPrice, OrderItem::getQuantity)
+                .containsExactly(tuple(second.getId(), secondPrice, 3), tuple(first.getId(), firstPrice, 2));
+        assertThat(reloaded.getTotalAmount()).isEqualTo(Money.of(new BigDecimal("25901.60")));
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 주문을 조회하면 빈 결과를 반환한다")
+    void returnsEmptyForMissingOrder() {
+        assertThat(orderRepository.findById(Long.MAX_VALUE)).isEmpty();
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("존재하지 않는 상품을 참조하는 항목을 저장할 수 없으면 주문도 저장하지 않는다")
+    void rollsBackOrderWhenItemCannotBeSaved() {
+        var command = new PlaceOrderCommand(42L, List.of(new PlaceOrderCommand.Item(Long.MAX_VALUE, Money.ZERO, 1)));
+        var order = Order.place(command, Instant.parse("2026-12-17T09:30:00Z"));
+        var countBefore = orderJpaRepository.count();
+
+        assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> orderRepository.save(order));
+        assertThat(orderJpaRepository.count()).isEqualTo(countBefore);
+    }
+}
