@@ -1,23 +1,16 @@
 package com.example.commerce.adapter.out.http.member;
 
 import com.example.commerce.application.port.out.member.MemberClient;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.restclient.autoconfigure.service.HttpServiceClientAutoConfiguration;
 import org.springframework.context.annotation.Bean;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.web.client.RestClient;
+import org.springframework.web.service.registry.ImportHttpServices;
 
-@AutoConfiguration
+@AutoConfiguration(before = HttpServiceClientAutoConfiguration.class)
+@ImportHttpServices(group = "member", types = MemberHttpApi.class)
 public class MemberHttpConfiguration {
     @Bean
-    MemberClient memberClient(@Value("${commerce.member-service.base-url:http://127.0.0.1:8080}") String baseUrl) {
-        var requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(3000);
-        requestFactory.setReadTimeout(3000);
-
-        return new MemberHttpClient(RestClient.builder()
-                .baseUrl(baseUrl)
-                .requestFactory(requestFactory)
-                .build());
+    MemberClient memberClient(MemberHttpApi memberHttpApi) {
+        return new MemberHttpClient(memberHttpApi);
     }
 }

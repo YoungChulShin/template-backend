@@ -1,4 +1,10 @@
 spring:
+  http:
+    serviceclient:
+      member:
+        base-url: "${commerce.member-service.base-url:http://127.0.0.1:8080}"
+        connect-timeout: 3s
+        read-timeout: 3s
   jackson:
     deserialization:
       accept-float-as-int: false

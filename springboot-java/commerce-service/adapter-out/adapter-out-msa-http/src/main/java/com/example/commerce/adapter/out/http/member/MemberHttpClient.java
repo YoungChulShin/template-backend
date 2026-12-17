@@ -4,24 +4,19 @@ import com.example.commerce.application.error.OrderMemberLookupException;
 import com.example.commerce.application.port.out.member.Member;
 import com.example.commerce.application.port.out.member.MemberClient;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+@RequiredArgsConstructor
 class MemberHttpClient implements MemberClient {
-    private final RestClient client;
-
-    MemberHttpClient(RestClient client) {
-        this.client = client;
-    }
+    private final MemberHttpApi memberHttpApi;
 
     @Override
     public Optional<Member> find(long memberId) {
         try {
-            var response = client.get()
-                    .uri("/api/v1/members/{memberId}", memberId)
-                    .retrieve()
-                    .body(MemberResponse.class);
+            var response = memberHttpApi.find(memberId);
+
             if (response == null
                     || response.id() != memberId
                     || response.phoneNumber() == null
@@ -36,6 +31,4 @@ class MemberHttpClient implements MemberClient {
             throw new OrderMemberLookupException(exception);
         }
     }
-
-    private record MemberResponse(long id, String phoneNumber) {}
 }
