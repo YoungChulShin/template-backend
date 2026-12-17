@@ -1,13 +1,9 @@
 package com.example.commerce.bootstrap.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.example.commerce.application.domain.order.Order;
-import com.example.commerce.application.domain.order.OrderMemberNotFoundException;
-import com.example.commerce.application.domain.product.InsufficientStockException;
-import com.example.commerce.application.domain.product.ProductConcurrentModificationException;
 import com.example.commerce.application.port.in.order.OrderPlacementCommand;
 import com.example.commerce.application.port.in.order.OrderPlacer;
 import com.example.commerce.application.port.out.notification.OrderNotificationSender;
@@ -19,24 +15,29 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.test.web.servlet.client.assertj.RestTestClientResponse;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -69,17 +70,21 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     }
 
     @Test
-    @DisplayName("주문을 저장하고 동일 상품의 여러 항목을 모두 차감한 뒤 알림을 보낸다")
+    @DisplayName("주문 API가 201과 주문 ID를 반환하고 동일 상품의 항목을 모두 차감한다")
     void placesOrderAndNotifiesAfterCommit() {
         var productId = registerProduct();
-        var command = new OrderPlacementCommand(
-                42L,
-                List.of(new OrderPlacementCommand.Item(productId, 2), new OrderPlacementCommand.Item(productId, 3)));
 
-        var order = orderPlacer.place(command);
+        var response = placeOrder("""
+                {"memberId":42,"items":[{"productId":%d,"quantity":2},{"productId":%d,"quantity":3}]}
+                """.formatted(productId, productId)).returnResult(PlacedOrderResponse.class);
 
+        assertThat(RestTestClientResponse.from(response))
+                .hasStatus(HttpStatus.CREATED)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
+        var body = response.getResponseBody();
+        assertThat(body).isNotNull();
+        var order = orders.findById(body.orderId()).orElseThrow();
         assertThat(order.getId()).isPositive();
-        assertThat(orders.findById(order.getId())).isPresent();
         assertThat(order.getItems()).hasSize(2);
         assertThat(order.getTotalAmount().getAmount()).isEqualByComparingTo("62502.50");
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(15);
@@ -87,13 +92,72 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     }
 
     @Test
-    @DisplayName("회원이 없으면 재고를 차감하지 않는다")
+    @DisplayName("회원이 없으면 404를 반환하고 재고를 차감하지 않는다")
     void rejectsMissingMember() {
         var productId = registerProduct();
 
-        assertThatExceptionOfType(OrderMemberNotFoundException.class)
-                .isThrownBy(() -> orderPlacer.place(command(404L, productId, 1)));
+        assertProblem(placeOrder(404L, productId, 1), HttpStatus.NOT_FOUND, "ORDER_MEMBER_NOT_FOUND");
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(20);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{\"items\":[{\"productId\":1,\"quantity\":1}]}",
+                "{\"memberId\":42,\"items\":[]}",
+                "{\"memberId\":42,\"items\":[null]}",
+                "{\"memberId\":42,\"items\":[{\"productId\":0,\"quantity\":1}]}",
+                "{\"memberId\":42,\"items\":[{\"productId\":1,\"quantity\":0}]}"
+            })
+    @DisplayName("잘못된 주문 입력은 400을 반환한다")
+    void rejectsInvalidOrder(String request) {
+        assertProblem(placeOrder(request), HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+    }
+
+    @Test
+    @DisplayName("존재하지 않는 상품의 주문은 404를 반환한다")
+    void rejectsMissingProduct() {
+        assertProblem(placeOrder(42L, Long.MAX_VALUE, 1), HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("재고 부족 또는 판매 중지 상품을 주문하면 409를 반환한다")
+    void rejectsUnavailableStock() {
+        var productId = registerProduct();
+
+        assertProblem(placeOrder(42L, productId, 21), HttpStatus.CONFLICT, "INSUFFICIENT_STOCK");
+        var stopped = client.post()
+                .uri("/api/v1/products/{productId}/stop-sale", productId)
+                .exchange();
+        assertThat(RestTestClientResponse.from(stopped)).hasStatus(HttpStatus.NO_CONTENT);
+        assertProblem(placeOrder(42L, productId, 1), HttpStatus.CONFLICT, "PRODUCT_NOT_ON_SALE");
+        assertThat(readProduct(productId).stockQuantity()).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("회원 서비스 조회에 실패하면 503을 반환하고 재고를 차감하지 않는다")
+    void rejectsOrderWhenMemberServiceIsUnavailable() {
+        var productId = registerProduct();
+
+        assertProblem(
+                placeOrder(503L, productId, 1), HttpStatus.SERVICE_UNAVAILABLE, "ORDER_MEMBER_LOOKUP_UNAVAILABLE");
+        assertThat(readProduct(productId).stockQuantity()).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("OpenAPI에 주문하기 입력과 성공·실패 응답을 명시한다")
+    void documentsOrderPlacement() {
+        var response = client.get().uri("/v3/api-docs").exchange();
+        var document =
+                assertThat(RestTestClientResponse.from(response)).hasStatusOk().bodyJson();
+        var operation = "$.paths['/api/v1/orders'].post";
+
+        document.extractingPath(operation + ".operationId").isEqualTo("placeOrder");
+        document.hasPath(operation + ".requestBody.content['application/json'].schema");
+        document.hasPath(operation + ".responses['201'].content['application/json'].schema");
+        for (var status : List.of("400", "404", "409", "503")) {
+            document.hasPath(operation + ".responses['" + status + "'].content['application/problem+json'].schema");
+        }
     }
 
     @Test
@@ -115,32 +179,61 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     void concurrentOrdersCannotOversell() throws Exception {
         var productId = registerProduct();
         var start = new CountDownLatch(1);
-        var command = command(42L, productId, 15);
         var countBefore = notifications.orderIds.size();
 
         try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            var first = executor.submit(() -> attempt(start, command));
-            var second = executor.submit(() -> attempt(start, command));
+            var first = executor.submit(() -> attempt(start, productId));
+            var second = executor.submit(() -> attempt(start, productId));
             start.countDown();
 
-            var failures = Stream.of(first.get(20, TimeUnit.SECONDS), second.get(20, TimeUnit.SECONDS))
-                    .filter(Objects::nonNull)
-                    .toList();
-            assertThat(failures)
-                    .singleElement()
-                    .satisfies(failure -> assertThat(failure)
-                            .isInstanceOfAny(
-                                    InsufficientStockException.class, ProductConcurrentModificationException.class));
+            var responses = List.of(first.get(20, TimeUnit.SECONDS), second.get(20, TimeUnit.SECONDS));
+            assertThat(responses)
+                    .extracting(response -> response.getStatus().value())
+                    .containsExactlyInAnyOrder(201, 409);
+            var conflict = responses.stream()
+                    .filter(response -> response.getStatus().value() == 409)
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(RestTestClientResponse.from(conflict))
+                    .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                    .bodyJson()
+                    .extractingPath("$.code")
+                    .satisfies(code -> assertThat(code).isIn("INSUFFICIENT_STOCK", "PRODUCT_CONCURRENT_MODIFICATION"));
         }
 
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(5);
         assertThat(notifications.orderIds).hasSize(countBefore + 1);
     }
 
-    private Throwable attempt(CountDownLatch start, OrderPlacementCommand command) throws InterruptedException {
+    private EntityExchangeResult<String> attempt(CountDownLatch start, long productId) throws InterruptedException {
         start.await();
-        return catchThrowable(() -> orderPlacer.place(command));
+        return placeOrder(42L, productId, 15).returnResult(String.class);
     }
+
+    private RestTestClient.ResponseSpec placeOrder(long memberId, long productId, int quantity) {
+        return placeOrder("""
+                {"memberId":%d,"items":[{"productId":%d,"quantity":%d}]}
+                """.formatted(memberId, productId, quantity));
+    }
+
+    private RestTestClient.ResponseSpec placeOrder(String request) {
+        return client.post()
+                .uri("/api/v1/orders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .exchange();
+    }
+
+    private void assertProblem(RestTestClient.ResponseSpec result, HttpStatus status, String code) {
+        assertThat(RestTestClientResponse.from(result))
+                .hasStatus(status)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo(code);
+    }
+
+    private record PlacedOrderResponse(long orderId) {}
 
     private static OrderPlacementCommand command(long memberId, long productId, int quantity) {
         return new OrderPlacementCommand(memberId, List.of(new OrderPlacementCommand.Item(productId, quantity)));
@@ -165,6 +258,8 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
                 exchange.getResponseHeaders().set("Content-Type", "application/json");
                 exchange.sendResponseHeaders(200, body.length);
                 exchange.getResponseBody().write(body);
+            } else if (path.endsWith("/503")) {
+                exchange.sendResponseHeaders(503, -1);
             } else {
                 exchange.sendResponseHeaders(404, -1);
             }

@@ -6,7 +6,7 @@ import com.example.commerce.application.domain.order.PlaceOrderCommand;
 import com.example.commerce.application.port.in.order.OrderPlacementCommand;
 import com.example.commerce.application.port.in.order.OrderPlacer;
 import com.example.commerce.application.port.in.product.ProductFinder;
-import com.example.commerce.application.port.out.member.OrderMemberFinder;
+import com.example.commerce.application.port.out.member.OrderMemberRepository;
 import com.example.commerce.application.port.out.order.OrderRepository;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.port.out.product.ProductSnapshot;
@@ -22,7 +22,7 @@ import org.springframework.util.Assert;
 @Service
 @RequiredArgsConstructor
 public class OrderModifyService implements OrderPlacer {
-    private final OrderMemberFinder orderMemberFinder;
+    private final OrderMemberRepository orderMemberRepository;
     private final ProductFinder productFinder;
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
@@ -34,8 +34,9 @@ public class OrderModifyService implements OrderPlacer {
     public Order place(OrderPlacementCommand command) {
         Assert.notNull(command, "주문 명령은 필수입니다.");
 
-        var phoneNumber =
-                orderMemberFinder.findPhoneNumber(command.memberId()).orElseThrow(OrderMemberNotFoundException::new);
+        var phoneNumber = orderMemberRepository
+                .findPhoneNumber(command.memberId())
+                .orElseThrow(OrderMemberNotFoundException::new);
 
         return transaction.execute(status -> placeAndReserveStock(command, phoneNumber));
     }

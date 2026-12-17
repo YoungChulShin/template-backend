@@ -17,7 +17,9 @@ public enum ErrorCode {
     /** 상품 동시 변경 충돌 */
     PRODUCT_CONCURRENT_MODIFICATION("PRODUCT_CONCURRENT_MODIFICATION", "상품 정보가 변경되었습니다. 다시 조회해 주세요."),
     /** 존재하지 않는 주문자 */
-    ORDER_MEMBER_NOT_FOUND("ORDER_MEMBER_NOT_FOUND", "주문할 회원을 찾을 수 없습니다.");
+    ORDER_MEMBER_NOT_FOUND("ORDER_MEMBER_NOT_FOUND", "주문할 회원을 찾을 수 없습니다."),
+    /** 회원 서비스 조회 실패 */
+    ORDER_MEMBER_LOOKUP_UNAVAILABLE("ORDER_MEMBER_LOOKUP_UNAVAILABLE", "주문자 정보를 확인할 수 없습니다.");
 
     private final String code;
     private final String message;

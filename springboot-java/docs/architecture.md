@@ -61,7 +61,7 @@ springboot-java/
     └── out/
         ├── product/           ProductRepository
         ├── order/             OrderRepository
-        ├── member/            OrderMemberFinder
+        ├── member/            OrderMemberRepository
         └── notification/      OrderNotificationSender
 ```
 
@@ -98,6 +98,8 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 ### 외부 연동 포트
 
 외부 연동 포트는 `application.port.out`에 둔다. 인터페이스 이름은 연동 역할을 나타내는 명사형으로 짓는다. 예를 들어 주문 저장과 조회는 `OrderRepository.save(order)`, `OrderRepository.findById(id)`로 표현한다.
+
+단순 조회는 애플리케이션 서비스가 `Repository` 포트를 직접 호출한다. 조회 결과가 없을 때의 처리가 유스케이스마다 달라지면 저장소는 `Optional`을 반환하고, 호출한 서비스가 처리한다. 조회와 공통 미존재 처리를 한 계약으로 제공할 때는 `Finder`에 둔다.
 
 ## 애플리케이션 서비스 네이밍
 

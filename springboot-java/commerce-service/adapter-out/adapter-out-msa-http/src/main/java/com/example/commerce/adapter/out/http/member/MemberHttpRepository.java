@@ -1,15 +1,16 @@
 package com.example.commerce.adapter.out.http.member;
 
-import com.example.commerce.application.port.out.member.OrderMemberFinder;
+import com.example.commerce.application.error.OrderMemberLookupException;
+import com.example.commerce.application.port.out.member.OrderMemberRepository;
 import java.util.Optional;
-import org.springframework.util.Assert;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
-class MemberHttpFinder implements OrderMemberFinder {
+class MemberHttpRepository implements OrderMemberRepository {
     private final RestClient client;
 
-    MemberHttpFinder(RestClient client) {
+    MemberHttpRepository(RestClient client) {
         this.client = client;
     }
 
@@ -20,15 +21,17 @@ class MemberHttpFinder implements OrderMemberFinder {
                     .uri("/api/v1/members/{memberId}", memberId)
                     .retrieve()
                     .body(MemberResponse.class);
-            Assert.state(
-                    response != null
-                            && response.phoneNumber() != null
-                            && !response.phoneNumber().isBlank(),
-                    "회원 조회 응답에 알림 수신 번호가 없습니다.");
+            if (response == null
+                    || response.phoneNumber() == null
+                    || response.phoneNumber().isBlank()) {
+                throw new OrderMemberLookupException();
+            }
 
             return Optional.of(response.phoneNumber());
         } catch (HttpClientErrorException.NotFound exception) {
             return Optional.empty();
+        } catch (RestClientException exception) {
+            throw new OrderMemberLookupException(exception);
         }
     }
 
