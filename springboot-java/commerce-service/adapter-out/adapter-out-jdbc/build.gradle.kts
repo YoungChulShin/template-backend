@@ -20,6 +20,8 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // UTC가 아닌 시간대에서 실행해 일시 변환이 JVM 시간대에 의존하지 않는지 검증한다.
+    jvmArgs("-Duser.timezone=Asia/Seoul")
 }
 
 java {

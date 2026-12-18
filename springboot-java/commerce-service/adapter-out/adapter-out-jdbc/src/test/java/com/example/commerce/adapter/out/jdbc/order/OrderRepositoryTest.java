@@ -18,6 +18,7 @@ import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.testsupport.MySqlContainerTest;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -83,6 +84,23 @@ class OrderRepositoryTest extends MySqlContainerTest {
                 .extracting(OrderItem::getProductId, OrderItem::getOrderPrice, OrderItem::getQuantity)
                 .containsExactly(tuple(second.getId(), secondPrice, 3), tuple(first.getId(), firstPrice, 2));
         assertThat(reloaded.getTotalAmount()).isEqualTo(Money.of(new BigDecimal("25901.60")));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("주문일시는 UTC 기준 마이크로초까지 DATETIME 컬럼에 저장된다")
+    void storesOrderedAtAsUtc() {
+        var product = productRepository.save(Product.register(new RegisterProductCommand("텀블러", Money.ZERO, 5)));
+        var command = new PlaceOrderCommand(42L, List.of(new PlaceOrderCommand.Item(product.getId(), Money.ZERO, 1)));
+        var saved = orderRepository.save(Order.place(command, Instant.parse("2026-12-17T09:30:00.123456789Z")));
+
+        var stored = jdbcClient
+                .sql("SELECT ordered_at FROM orders WHERE id = ?")
+                .param(saved.getId())
+                .query(LocalDateTime.class)
+                .single();
+
+        assertThat(stored).isEqualTo(LocalDateTime.of(2026, 12, 17, 9, 30, 0, 123_456_000));
     }
 
     @Test
