@@ -16,6 +16,7 @@ class CommerceArchitectureTest {
     private static final String APPLICATION = BASE_PACKAGE + ".application..";
     private static final String DOMAIN = BASE_PACKAGE + ".application.domain..";
     private static final String PORT = BASE_PACKAGE + ".application.port..";
+    private static final String PAGE_SUPPORT = BASE_PACKAGE + ".application.support.page..";
     private static final String SERVICE = BASE_PACKAGE + ".application.service..";
     private static final String ADAPTER = BASE_PACKAGE + ".adapter..";
     private static final String BOOTSTRAP = BASE_PACKAGE + ".bootstrap..";
@@ -44,7 +45,19 @@ class CommerceArchitectureTest {
                 .resideInAPackage(PORT)
                 .should()
                 .onlyDependOnClassesThat()
-                .resideInAnyPackage(DOMAIN, PORT, "java..", "lombok..", "org.springframework.util..")
+                .resideInAnyPackage(DOMAIN, PORT, PAGE_SUPPORT, "java..", "lombok..", "org.springframework.util..")
+                .check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    @DisplayName("공통 페이징 타입은 Java 표준 라이브러리와 같은 패키지에만 의존한다")
+    void pageSupportDependsOnlyOnJavaAndItsOwnPackage() {
+        classes()
+                .that()
+                .resideInAPackage(PAGE_SUPPORT)
+                .should()
+                .onlyDependOnClassesThat()
+                .resideInAnyPackage(PAGE_SUPPORT, "java..")
                 .check(PRODUCTION_CLASSES);
     }
 

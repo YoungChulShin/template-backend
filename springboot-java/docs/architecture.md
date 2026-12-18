@@ -54,6 +54,8 @@ springboot-java/
 ├── service/
 │   ├── product/               ProductModifyService, ProductQueryService
 │   └── order/                 OrderModifyService, OrderNotificationService
+├── support/
+│   └── page/                  OffsetLimit, Page, Slice
 └── port/
     ├── in/
     │   ├── product/           ProductManager
@@ -69,11 +71,13 @@ springboot-java/
 
 ArchUnit으로 다음 의존성 경계를 검증한다.
 
-- 도메인은 도메인 자체에 의존한다. 포트는 도메인과 포트에 의존할 수 있다. 두 계층에서 Java 표준 라이브러리, Lombok, Spring Core의 `org.springframework.util`을 공통 도구로 허용한다.
+- 도메인은 도메인 자체에 의존한다. 포트는 도메인, 포트, 공통 페이징 타입에 의존할 수 있다. 두 계층에서 Java 표준 라이브러리, Lombok, Spring Core의 `org.springframework.util`을 공통 도구로 허용한다.
 - 애플리케이션은 어댑터와 실행점에 의존하지 않는다.
 - 어댑터는 애플리케이션 서비스 구현체, 실행점, 다른 어댑터를 직접 참조하지 않는다.
 - 진입 어댑터는 외부 연동 포트를 직접 참조하지 않는다. 예를 들어 회원 가입 컨트롤러는 `MemberRegister`를 호출하고, 저장 포트인 `MemberRepository`는 유스케이스에서 호출한다.
 - 상품·주문 서비스에서는 도메인 패키지 간 순환 의존성을 금지하고, 공유 모델이 개별 도메인 패키지에 의존하지 않도록 한다.
+
+공통 페이징 타입은 `application.support.page`에 둔다. `OffsetLimit`은 건너뛸 행 수와 최대 조회 건수를 담는다. 전체 건수를 포함하는 조회 결과는 `Page<T>`, 항목과 다음 묶음의 존재 여부를 제공하는 결과는 `Slice<T>`로 표현한다. Spring Data의 페이징 타입은 영속성 어댑터에서 변환한다.
 
 업무 규칙 위반을 나타내는 예외는 해당 도메인 패키지에 둔다. 예를 들어 회원 등록 서비스는 이미 가입된 휴대폰 번호를 발견하면 `domain.member.DuplicatePhoneNumberException`을 던진다. JPA 어댑터도 휴대폰 번호 유일 제약 위반을 같은 예외로 변환한다.
 
