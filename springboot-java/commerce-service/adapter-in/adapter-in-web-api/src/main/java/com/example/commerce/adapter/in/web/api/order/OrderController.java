@@ -64,7 +64,7 @@ public class OrderController {
                             }))
     @ApiResponse(
             responseCode = "409",
-            description = "판매 중지, 재고 부족 또는 동시 변경 충돌",
+            description = "판매 중지 또는 재고 부족",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -75,9 +75,6 @@ public class OrderController {
                                 """),
                                 @ExampleObject(name = "재고 부족", value = """
                                 {"status":409,"code":"INSUFFICIENT_STOCK","detail":"상품 재고가 부족합니다."}
-                                """),
-                                @ExampleObject(name = "동시 변경", value = """
-                                {"status":409,"code":"PRODUCT_CONCURRENT_MODIFICATION","detail":"상품 정보가 변경되었습니다. 다시 조회해 주세요."}
                                 """)
                             }))
     @ApiResponse(

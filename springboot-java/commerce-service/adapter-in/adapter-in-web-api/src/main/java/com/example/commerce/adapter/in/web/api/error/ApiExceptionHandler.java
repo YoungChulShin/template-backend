@@ -3,7 +3,6 @@ package com.example.commerce.adapter.in.web.api.error;
 import com.example.commerce.application.domain.error.ErrorCode;
 import com.example.commerce.application.domain.order.OrderMemberNotFoundException;
 import com.example.commerce.application.domain.product.InsufficientStockException;
-import com.example.commerce.application.domain.product.ProductConcurrentModificationException;
 import com.example.commerce.application.domain.product.ProductNotFoundException;
 import com.example.commerce.application.domain.product.ProductNotOnSaleException;
 import com.example.commerce.application.error.OrderMemberLookupException;
@@ -52,11 +51,6 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(InsufficientStockException.class)
     ApiProblemDetail handleInsufficientStock(InsufficientStockException exception) {
-        return new ApiProblemDetail(HttpStatus.CONFLICT, exception.getErrorCode());
-    }
-
-    @ExceptionHandler(ProductConcurrentModificationException.class)
-    ApiProblemDetail handleProductConcurrentModification(ProductConcurrentModificationException exception) {
         return new ApiProblemDetail(HttpStatus.CONFLICT, exception.getErrorCode());
     }
 

@@ -11,7 +11,7 @@ import java.util.Optional;
 public final class FakeProductRepository implements ProductRepository {
     private final Product saveResult;
     private final List<Product> saveRequests = new ArrayList<>();
-    private final List<ProductSnapshot> updateRequests = new ArrayList<>();
+    private final List<Product> updateRequests = new ArrayList<>();
     private Product savedProduct;
 
     public FakeProductRepository(Product saveResult) {
@@ -26,11 +26,6 @@ public final class FakeProductRepository implements ProductRepository {
     @Override
     public Optional<Product> findById(long id) {
         return Optional.ofNullable(savedProduct).filter(product -> Objects.equals(product.getId(), id));
-    }
-
-    @Override
-    public Optional<ProductSnapshot> findSnapshotById(long id) {
-        return findById(id).map(product -> new ProductSnapshot(product, 0L));
     }
 
     @Override
@@ -58,13 +53,13 @@ public final class FakeProductRepository implements ProductRepository {
     }
 
     @Override
-    public Product update(ProductSnapshot snapshot) {
-        updateRequests.add(snapshot);
+    public Product update(Product product) {
+        updateRequests.add(product);
         savedProduct = saveResult;
         return saveResult;
     }
 
-    public List<ProductSnapshot> updateRequests() {
+    public List<Product> updateRequests() {
         return List.copyOf(updateRequests);
     }
 }

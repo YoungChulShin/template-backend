@@ -27,27 +27,27 @@ public class ProductModifyService implements ProductManager {
     @Override
     @Transactional
     public Product updateInfo(long productId, UpdateProductCommand command) {
-        var snapshot = productFinder.findForChange(productId);
-        snapshot.product().updateInfo(command);
+        var product = productFinder.find(productId);
+        product.updateInfo(command);
 
-        return productRepository.update(snapshot);
+        return productRepository.update(product);
     }
 
     @Override
     @Transactional
     public void stopSale(long productId) {
-        var snapshot = productFinder.findForChange(productId);
-        snapshot.product().stopSale();
+        var product = productFinder.find(productId);
+        product.stopSale();
 
-        productRepository.update(snapshot);
+        productRepository.update(product);
     }
 
     @Override
     @Transactional
     public void resumeSale(long productId) {
-        var snapshot = productFinder.findForChange(productId);
-        snapshot.product().resumeSale();
+        var product = productFinder.find(productId);
+        product.resumeSale();
 
-        productRepository.update(snapshot);
+        productRepository.update(product);
     }
 }

@@ -9,11 +9,10 @@ import java.util.Optional;
 public interface ProductRepository {
     Optional<Product> findById(long id);
 
-    Optional<ProductSnapshot> findSnapshotById(long id);
-
     ProductPage findAll(ProductSearch search);
 
     Product save(Product product);
 
-    Product update(ProductSnapshot snapshot);
+    /** 같은 쓰기 트랜잭션에서 조회한 상품의 변경을 저장한다. */
+    Product update(Product product);
 }

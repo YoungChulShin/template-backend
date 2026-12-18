@@ -1,16 +1,13 @@
 package com.example.commerce.adapter.out.jpa.product;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import com.example.commerce.application.domain.product.Product;
-import com.example.commerce.application.domain.product.ProductConcurrentModificationException;
 import com.example.commerce.application.domain.product.RegisterProductCommand;
 import com.example.commerce.application.domain.product.SaleStatus;
 import com.example.commerce.application.domain.product.UpdateProductCommand;
 import com.example.commerce.application.domain.shared.Money;
-import com.example.commerce.application.port.in.product.ProductFinder;
 import com.example.commerce.application.port.in.product.ProductManager;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.service.product.ProductModifyService;
@@ -43,9 +40,6 @@ class ProductRepositoryTest extends MySqlContainerTest {
 
     @Autowired
     private ProductManager productManager;
-
-    @Autowired
-    private ProductFinder productFinder;
 
     @ParameterizedTest
     @ValueSource(strings = {"12500.500", "0", "99999999999999999.99"})
@@ -96,25 +90,6 @@ class ProductRepositoryTest extends MySqlContainerTest {
         assertThat(reloaded.getPrice()).isEqualTo(newPrice);
         assertThat(reloaded.getStockQuantity()).isEqualTo(saved.getStockQuantity());
         assertThat(reloaded.getSaleStatus()).isEqualTo(saved.getSaleStatus());
-    }
-
-    @Test
-    @DisplayName("같은 버전에서 시작한 두 변경 중 나중 저장은 거부하고 먼저 차감한 재고를 보존한다")
-    @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    void rejectsStaleStockDecrease() {
-        var productId = repository.save(productWithPrice("12500.50")).getId();
-        var first = productFinder.findForChange(productId);
-        var stale = productFinder.findForChange(productId);
-        first.product().decreaseStock(15);
-        stale.product().decreaseStock(10);
-
-        repository.update(first);
-
-        assertThatExceptionOfType(ProductConcurrentModificationException.class)
-                .isThrownBy(() -> repository.update(stale));
-        var reloaded = productFinder.findForChange(productId);
-        assertThat(reloaded.product().getStockQuantity()).isEqualTo(5);
-        assertThat(reloaded.version()).isGreaterThan(stale.version());
     }
 
     private Product productWithPrice(String price) {

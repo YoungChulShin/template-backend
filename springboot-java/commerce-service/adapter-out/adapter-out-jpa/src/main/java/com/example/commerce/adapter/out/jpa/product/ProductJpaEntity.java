@@ -3,14 +3,12 @@ package com.example.commerce.adapter.out.jpa.product;
 import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.product.SaleStatus;
 import com.example.commerce.application.domain.shared.Money;
-import com.example.commerce.application.port.out.product.ProductSnapshot;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 import java.math.BigDecimal;
 import org.springframework.util.Assert;
 
@@ -37,27 +35,21 @@ class ProductJpaEntity {
     @Column(name = "sale_status", nullable = false, length = 7)
     private String saleStatus;
 
-    @Version
-    @Column(nullable = false)
-    private Long version;
-
     protected ProductJpaEntity() {}
 
-    ProductJpaEntity(Product product, Long version) {
-        id = product.getId();
-        name = product.getName();
-        price = toStoredPrice(product.getPrice());
-        stockQuantity = product.getStockQuantity();
-        saleStatus = product.getSaleStatus().name();
-        this.version = version;
+    ProductJpaEntity(Product product) {
+        applyChanges(product);
     }
 
     Product toDomain() {
         return Product.of(id, name, Money.of(price), stockQuantity, SaleStatus.valueOf(saleStatus));
     }
 
-    ProductSnapshot toSnapshot() {
-        return new ProductSnapshot(toDomain(), version);
+    void applyChanges(Product product) {
+        price = toStoredPrice(product.getPrice());
+        name = product.getName();
+        stockQuantity = product.getStockQuantity();
+        saleStatus = product.getSaleStatus().name();
     }
 
     private static BigDecimal toStoredPrice(Money price) {

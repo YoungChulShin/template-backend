@@ -1,15 +1,16 @@
 package com.example.commerce.adapter.out.jpa.product;
 
 import com.example.commerce.application.domain.product.Product;
-import com.example.commerce.application.domain.product.ProductConcurrentModificationException;
+import com.example.commerce.application.domain.product.ProductNotFoundException;
 import com.example.commerce.application.domain.product.ProductPage;
 import com.example.commerce.application.domain.product.ProductSearch;
 import com.example.commerce.application.port.out.product.ProductRepository;
-import com.example.commerce.application.port.out.product.ProductSnapshot;
 import java.util.Optional;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.Assert;
 
 class ProductJpaAdapter implements ProductRepository {
@@ -22,11 +23,6 @@ class ProductJpaAdapter implements ProductRepository {
     @Override
     public Optional<Product> findById(long id) {
         return repository.findById(id).map(ProductJpaEntity::toDomain);
-    }
-
-    @Override
-    public Optional<ProductSnapshot> findSnapshotById(long id) {
-        return repository.findById(id).map(ProductJpaEntity::toSnapshot);
     }
 
     @Override
@@ -44,20 +40,19 @@ class ProductJpaAdapter implements ProductRepository {
     public Product save(Product product) {
         Assert.isNull(product.getId(), "새 상품만 등록할 수 있습니다.");
 
-        return repository.saveAndFlush(new ProductJpaEntity(product, null)).toDomain();
+        return repository.saveAndFlush(new ProductJpaEntity(product)).toDomain();
     }
 
     @Override
-    public Product update(ProductSnapshot snapshot) {
-        var product = snapshot.product();
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Product update(Product product) {
         Assert.notNull(product.getId(), "저장된 상품만 수정할 수 있습니다.");
+        Assert.state(!TransactionSynchronizationManager.isCurrentTransactionReadOnly(), "상품을 수정하려면 쓰기 트랜잭션이 필요합니다.");
 
-        try {
-            return repository
-                    .saveAndFlush(new ProductJpaEntity(product, snapshot.version()))
-                    .toDomain();
-        } catch (OptimisticLockingFailureException exception) {
-            throw new ProductConcurrentModificationException(exception);
-        }
+        var entity = repository.findById(product.getId()).orElseThrow(ProductNotFoundException::new);
+        entity.applyChanges(product);
+        repository.flush();
+
+        return entity.toDomain();
     }
 }

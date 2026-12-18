@@ -11,7 +11,6 @@ import com.example.commerce.application.domain.product.SaleStatus;
 import com.example.commerce.application.domain.product.UpdateProductCommand;
 import com.example.commerce.application.domain.shared.Money;
 import com.example.commerce.application.port.out.product.FakeProductRepository;
-import com.example.commerce.application.port.out.product.ProductSnapshot;
 import com.example.commerce.application.service.product.ProductModifyService;
 import com.example.commerce.application.service.product.ProductQueryService;
 import java.math.BigDecimal;
@@ -51,7 +50,7 @@ class ProductManagerTest {
 
         var result = productManager.updateInfo(42L, new UpdateProductCommand("보온 텀블러", newPrice));
 
-        assertThat(repository.updateRequests()).containsExactly(new ProductSnapshot(product, 0L));
+        assertThat(repository.updateRequests()).containsExactly(product);
         assertThat(result).isSameAs(product);
         assertThat(result.getName()).isEqualTo("보온 텀블러");
         assertThat(result.getPrice()).isEqualTo(newPrice);

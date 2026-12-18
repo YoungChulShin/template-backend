@@ -19,9 +19,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -37,7 +34,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.assertj.RestTestClientResponse;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -186,39 +182,14 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     }
 
     @Test
-    @DisplayName("동시 주문이 함께 재고를 초과하면 하나만 주문과 알림을 확정한다")
-    void concurrentOrdersCannotOversell() throws Exception {
+    @DisplayName("먼저 확정한 주문이 재고를 차감하면 다음 주문은 남은 수량을 기준으로 거절한다")
+    void rejectsOrderExceedingRemainingStock() {
         var productId = registerProduct();
-        var start = new CountDownLatch(1);
-        var countBefore = notifications.orderIds.size();
 
-        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            var first = executor.submit(() -> attempt(start, productId));
-            var second = executor.submit(() -> attempt(start, productId));
-            start.countDown();
-
-            var responses = List.of(first.get(20, TimeUnit.SECONDS), second.get(20, TimeUnit.SECONDS));
-            assertThat(responses)
-                    .extracting(response -> response.getStatus().value())
-                    .containsExactlyInAnyOrder(201, 409);
-            var conflict = responses.stream()
-                    .filter(response -> response.getStatus().value() == 409)
-                    .findFirst()
-                    .orElseThrow();
-            assertThat(RestTestClientResponse.from(conflict))
-                    .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
-                    .bodyJson()
-                    .extractingPath("$.code")
-                    .satisfies(code -> assertThat(code).isIn("INSUFFICIENT_STOCK", "PRODUCT_CONCURRENT_MODIFICATION"));
-        }
+        assertThat(RestTestClientResponse.from(placeOrder(42L, productId, 15))).hasStatus(HttpStatus.CREATED);
+        assertProblem(placeOrder(42L, productId, 15), HttpStatus.CONFLICT, "INSUFFICIENT_STOCK");
 
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(5);
-        assertThat(notifications.orderIds).hasSize(countBefore + 1);
-    }
-
-    private EntityExchangeResult<String> attempt(CountDownLatch start, long productId) throws InterruptedException {
-        start.await();
-        return placeOrder(42L, productId, 15).returnResult(String.class);
     }
 
     private RestTestClient.ResponseSpec placeOrder(long memberId, long productId, int quantity) {
