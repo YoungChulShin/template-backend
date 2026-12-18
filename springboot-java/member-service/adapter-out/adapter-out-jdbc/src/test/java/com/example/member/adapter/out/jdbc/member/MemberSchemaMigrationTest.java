@@ -1,4 +1,4 @@
-package com.example.member.adapter.out.jpa.member;
+package com.example.member.adapter.out.jdbc.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;

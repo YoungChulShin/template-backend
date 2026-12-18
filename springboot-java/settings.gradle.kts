@@ -10,7 +10,7 @@ include(
     "member-service:application",
     "member-service:bootstrap:bootstrap-api",
     "member-service:adapter-in:adapter-in-web-api",
-    "member-service:adapter-out:adapter-out-jpa",
+    "member-service:adapter-out:adapter-out-jdbc",
     "commerce-service:application",
     "commerce-service:bootstrap:bootstrap-api",
     "commerce-service:adapter-in:adapter-in-web-api",

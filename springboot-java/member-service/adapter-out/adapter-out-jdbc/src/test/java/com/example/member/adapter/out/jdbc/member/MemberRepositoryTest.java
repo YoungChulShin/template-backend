@@ -1,4 +1,4 @@
-package com.example.member.adapter.out.jpa.member;
+package com.example.member.adapter.out.jdbc.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
@@ -10,18 +10,20 @@ import com.example.member.application.domain.member.RegisterMemberCommand;
 import com.example.member.application.port.out.member.MemberRepository;
 import com.example.member.testsupport.MySqlContainerTest;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-@DataJpaTest(properties = "spring.jpa.hibernate.ddl-auto=validate")
-@ContextConfiguration(classes = JpaAdapterConfiguration.class)
+@DataJdbcTest
+@ContextConfiguration(classes = MemberJdbcConfiguration.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @DisplayName("회원 저장 포트")
 class MemberRepositoryTest extends MySqlContainerTest {
@@ -29,7 +31,10 @@ class MemberRepositoryTest extends MySqlContainerTest {
     private MemberRepository repository;
 
     @Autowired
-    private MemberJpaRepository jpaRepository;
+    private MemberJdbcRepository jdbcRepository;
+
+    @Autowired
+    private JdbcClient jdbcClient;
 
     @Test
     @DisplayName("회원 저장 후 발급된 ID와 가입 정보가 MySQL 행과 일치한다")
@@ -46,9 +51,25 @@ class MemberRepositoryTest extends MySqlContainerTest {
         assertThat(saved.getGender()).isEqualTo(member.getGender());
         assertThat(saved.getRegisteredAt()).isEqualTo(registeredAt);
 
-        var reloaded = jpaRepository.findById(saved.getId()).orElseThrow().toDomain();
+        var reloaded = jdbcRepository.findById(saved.getId()).orElseThrow();
 
         assertThat(reloaded).usingRecursiveComparison().isEqualTo(saved);
+    }
+
+    @Test
+    @DisplayName("가입일시는 UTC 기준 마이크로초까지 DATETIME 컬럼에 저장된다")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void storesRegisteredAtAsUtc() {
+        var saved = repository.save(MemberFixture.createMember(Instant.parse("2026-11-29T09:00:00.123456789Z")));
+
+        var stored = jdbcClient
+                .sql("SELECT registered_at FROM members WHERE id = ?")
+                .param(saved.getId())
+                .query(LocalDateTime.class)
+                .single();
+
+        assertThat(stored).isEqualTo(LocalDateTime.of(2026, 11, 29, 9, 0, 0, 123_456_000));
+        assertThat(saved.getRegisteredAt()).isEqualTo(Instant.parse("2026-11-29T09:00:00.123456Z"));
     }
 
     @Test
