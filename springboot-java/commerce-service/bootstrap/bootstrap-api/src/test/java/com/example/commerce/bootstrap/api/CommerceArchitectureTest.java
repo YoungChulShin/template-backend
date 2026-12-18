@@ -26,14 +26,20 @@ class CommerceArchitectureTest {
             .importPackages(BASE_PACKAGE);
 
     @Test
-    @DisplayName("도메인은 도메인과 허용된 공통 도구에만 의존한다")
+    @DisplayName("도메인은 도메인, 허용된 공통 도구와 Spring Data 매핑 애너테이션에만 의존한다")
     void domainDependsOnlyOnDomainAndCommonUtilities() {
         classes()
                 .that()
                 .resideInAPackage(DOMAIN)
                 .should()
                 .onlyDependOnClassesThat()
-                .resideInAnyPackage(DOMAIN, "java..", "lombok..", "org.springframework.util..")
+                .resideInAnyPackage(
+                        DOMAIN,
+                        "java..",
+                        "lombok..",
+                        "org.springframework.util..",
+                        "org.springframework.data.annotation..",
+                        "org.springframework.data.relational.core.mapping..")
                 .check(PRODUCTION_CLASSES);
     }
 
