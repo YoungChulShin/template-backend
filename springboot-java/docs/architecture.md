@@ -23,21 +23,21 @@ springboot-java/
 │   ├── bootstrap/bootstrap-api/
 │   ├── application/
 │   ├── adapter-in/adapter-in-web-api/
-│   └── adapter-out/adapter-out-jpa/
+│   └── adapter-out/adapter-out-jdbc/
 └── commerce-service/
     ├── bootstrap/bootstrap-api/
     ├── application/
     ├── adapter-in/adapter-in-web-api/
     └── adapter-out/
-        ├── adapter-out-jpa/
+        ├── adapter-out-jdbc/
         ├── adapter-out-msa-http/             # 회원 서비스 조회
         └── adapter-out-notification-dummy/   # 알림톡·문자 더미 발송
 ```
 
 - `application`은 도메인 모델, 유스케이스 구현, 포트 인터페이스를 소유한다. 도메인 값 검증에는 Spring Core의 `Assert` 같은 유틸리티를 사용할 수 있다. 서비스에서 트랜잭션 경계를 선언한다.
 - `adapter-in-web-api`는 HTTP 입력을 유스케이스의 입력 모델로 변환하고 진입 포트를 호출한다. `MemberController`는 `adapter.in.web.api.member`에 두고 요청·응답 모델은 하위 `dto` 패키지에 둔다. 내부 조회 API는 `adapter.in.web.api.internal`에 둔다.
-- `adapter-out-*`은 외부 연동 포트를 구현한다. JPA 어댑터는 도메인 모델과 영속성 엔티티 사이의 변환을 맡는다. 어댑터는 `application`에 의존하며, 어댑터 간 직접 참조는 금지한다.
-- `bootstrap-api`는 실행점이다. `application`은 컴파일 의존성으로, 선택한 어댑터는 `runtimeOnly`로 포함한다. 실행점에서 애플리케이션 서비스의 빈 등록 범위를 명시하고, 각 어댑터는 Spring Boot 자동 구성으로 자신의 빈을 등록한다. JPA 엔티티와 리포지토리의 스캔 범위는 JPA 어댑터가 지정한다.
+- `adapter-out-*`은 외부 연동 포트를 구현한다. 영속성 어댑터는 Spring Data JDBC로 도메인 모델을 직접 저장하고, 리포지토리 위임, 저장 전 컬럼 범위 검증, 저장 후 재조회, 페이징 타입 변환, DB 오류의 도메인 예외 변환을 맡는다. `Money`, `PhoneNumber`, `Instant`처럼 컬럼 값과 모양이 다른 값은 어댑터의 변환기로 매핑한다. 어댑터는 `application`에 의존하며, 어댑터 간 직접 참조는 금지한다.
+- `bootstrap-api`는 실행점이다. `application`은 컴파일 의존성으로, 선택한 어댑터는 `runtimeOnly`로 포함한다. 실행점에서 애플리케이션 서비스의 빈 등록 범위를 명시하고, 각 어댑터는 Spring Boot 자동 구성으로 자신의 빈을 등록한다. JDBC 리포지토리의 스캔 범위와 변환기 등록은 영속성 어댑터가 지정한다.
 
 ## 애플리케이션 패키지
 
@@ -67,11 +67,11 @@ springboot-java/
         └── notification/      OrderNotificationSender
 ```
 
-회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jpa`처럼 방향과 기술로 패키지를 구분한다. HTTP DTO와 JPA 엔티티는 해당 어댑터가 소유한다.
+회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
 
 ArchUnit으로 다음 의존성 경계를 검증한다.
 
-- 도메인은 도메인 자체에 의존한다. 포트는 도메인, 포트, 공통 페이징 타입에 의존할 수 있다. 두 계층에서 Java 표준 라이브러리, Lombok, Spring Core의 `org.springframework.util`을 공통 도구로 허용한다.
+- 도메인은 도메인 자체에 의존한다. 포트는 도메인, 포트, 공통 페이징 타입에 의존할 수 있다. 두 계층에서 Java 표준 라이브러리, Lombok, Spring Core의 `org.springframework.util`을 공통 도구로 허용한다. 도메인에는 매핑 메타데이터인 `org.springframework.data.annotation`과 `org.springframework.data.relational.core.mapping`만 추가로 허용하며, Spring Data 리포지토리·페이징 API와 JDBC 접근 API는 허용하지 않는다.
 - 애플리케이션은 어댑터와 실행점에 의존하지 않는다.
 - 어댑터는 애플리케이션 서비스 구현체, 실행점, 다른 어댑터를 직접 참조하지 않는다.
 - 진입 어댑터는 외부 연동 포트를 직접 참조하지 않는다. 예를 들어 회원 가입 컨트롤러는 `MemberRegister`를 호출하고, 저장 포트인 `MemberRepository`는 유스케이스에서 호출한다.
@@ -79,7 +79,7 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 공통 페이징 타입은 `application.support.page`에 둔다. `OffsetLimit`은 건너뛸 행 수와 최대 조회 건수를 담는다. 전체 건수를 포함하는 조회 결과는 `Page<T>`, 항목과 다음 묶음의 존재 여부를 제공하는 결과는 `Slice<T>`로 표현한다. Spring Data의 페이징 타입은 영속성 어댑터에서 변환한다.
 
-업무 규칙 위반을 나타내는 예외는 해당 도메인 패키지에 둔다. 예를 들어 회원 등록 서비스는 이미 가입된 휴대폰 번호를 발견하면 `domain.member.DuplicatePhoneNumberException`을 던진다. JPA 어댑터도 휴대폰 번호 유일 제약 위반을 같은 예외로 변환한다.
+업무 규칙 위반을 나타내는 예외는 해당 도메인 패키지에 둔다. 예를 들어 회원 등록 서비스는 이미 가입된 휴대폰 번호를 발견하면 `domain.member.DuplicatePhoneNumberException`을 던진다. 영속성 어댑터도 휴대폰 번호 유일 제약 위반을 같은 예외로 변환한다.
 
 서비스별 `application.domain.error.ErrorCode` enum에 클라이언트가 사용하는 오류 코드 문자열과 한글 메시지를 정의한다. Web API의 공통 `@RestControllerAdvice`가 도메인 예외에 대응하는 HTTP 상태를 정하고 `ProblemDetail`을 반환한다. 확장 필드 `code`에는 오류 코드 문자열을, `detail`에는 사용자에게 보여줄 메시지를 담는다.
 
@@ -130,7 +130,7 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 
 상품과 주문은 별도 애그리거트다. 상품이 판매 상태와 재고 변경 규칙을 소유하고, 주문은 주문항목과 주문 상태 전이 규칙을 소유한다. 두 애그리거트가 같은 서비스와 스키마에 있으므로 유스케이스가 변경 전체를 하나의 DB 트랜잭션으로 묶는다.
 
-주문과 주문항목은 각각 식별자를 가지며, 주문 저장소가 두 엔티티를 함께 저장한다. 주문항목에는 상품 ID, 주문 시점의 단가, 수량을 저장한다. 입력 순서는 저장하지 않으며, 주문항목은 항목 ID 오름차순으로 일정하게 반환한다. 주문을 다시 읽을 때 총액은 저장한 단가와 수량으로 계산한다.
+주문과 주문항목은 각각 식별자를 가지며, 주문 저장소가 두 엔티티를 함께 저장한다. 주문항목에는 상품 ID, 주문 시점의 단가, 수량을 저장한다. 입력 순서는 저장하지 않으며, 주문항목은 항목 ID 오름차순으로 일정하게 반환한다. 주문을 다시 읽을 때 총액은 저장한 단가와 수량으로 계산한다. Spring Data JDBC는 애그리거트를 다시 `save`하면 자식 행을 삭제 후 재삽입하므로, 주문 상태 변경처럼 일부만 바꾸는 저장은 별도 UPDATE로 구현한다.
 
 도메인 이벤트는 해당 도메인의 `event` 패키지에 `record`로 정의한다. 공통 인터페이스 `domain.shared.event.DomainEvent`는 발생 시각을 `Instant occurredAt()`으로 제공한다. 예를 들어 `domain.order.event.OrderPlaced`는 주문 ID, 주문자 ID, 주문 시각을 담는다. 애플리케이션 서비스가 발행을 맡으며, 휴대폰 번호처럼 후속 처리에 필요한 값은 애플리케이션 이벤트에 함께 전달한다.
 

@@ -8,7 +8,7 @@
 | 프레임워크 | Spring Boot 4.2.0 |
 | Java 포맷 검사 | Spotless, Palantir Java Format |
 | 아키텍처 테스트 | ArchUnit |
-| 데이터 저장·접근 | MySQL, Spring Data JPA |
+| 데이터 저장·접근 | MySQL, Spring Data JDBC |
 | 아키텍처 | 마이크로서비스 아키텍처(MSA) |
 | 서비스 간 통신 | HTTP/JSON 동기 호출에 Spring HTTP Service Client와 `RestClient`를 사용한다. |
 | 개발용 API 문서화 | Spring MVC 컨트롤러와 DTO에서 springdoc-openapi로 OpenAPI 명세를 생성하고 Swagger UI로 제공한다. |
