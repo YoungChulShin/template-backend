@@ -25,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jdbc.test.autoconfigure.DataJdbcTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,9 +45,12 @@ class OrderRepositoryTest extends MySqlContainerTest {
     @Autowired
     private ProductRepository productRepository;
 
+    @Autowired
+    private JdbcClient jdbcClient;
+
     @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    @DisplayName("주문을 저장하면 ID가 발급되고 주문항목의 순서와 주문 가격 및 총액을 다시 읽을 수 있다")
+    @DisplayName("주문을 저장하면 ID가 발급되고 주문항목을 ID 순으로 주문 가격 및 총액과 함께 다시 읽을 수 있다")
     void savesAndReloadsOrder() {
         var first = productRepository.save(Product.register(new RegisterProductCommand("텀블러", Money.ZERO, 5)));
         var second = productRepository.save(Product.register(new RegisterProductCommand("컵", Money.ZERO, 5)));
@@ -74,10 +78,22 @@ class OrderRepositoryTest extends MySqlContainerTest {
         assertThat(reloaded.getStatus()).isEqualTo(OrderStatus.ORDERED);
         assertThat(reloaded.getOrderedAt()).isEqualTo(Instant.parse("2026-12-17T09:30:00.123456Z"));
         assertThat(reloaded.getItems()).extracting(OrderItem::getId).containsExactlyElementsOf(savedItemIds);
+        assertThat(savedItemIds).isSorted();
         assertThat(reloaded.getItems())
                 .extracting(OrderItem::getProductId, OrderItem::getOrderPrice, OrderItem::getQuantity)
                 .containsExactly(tuple(second.getId(), secondPrice, 3), tuple(first.getId(), firstPrice, 2));
         assertThat(reloaded.getTotalAmount()).isEqualTo(Money.of(new BigDecimal("25901.60")));
+    }
+
+    @Test
+    @DisplayName("주문항목은 순서 컬럼 없이 저장한다")
+    void storesOrderItemsWithoutIndexColumn() {
+        var columns = jdbcClient.sql("""
+                        SELECT column_name FROM information_schema.columns
+                        WHERE table_schema = DATABASE() AND table_name = 'order_items'
+                        """).query(String.class).list();
+
+        assertThat(columns).isNotEmpty().doesNotContain("item_index");
     }
 
     @Test
