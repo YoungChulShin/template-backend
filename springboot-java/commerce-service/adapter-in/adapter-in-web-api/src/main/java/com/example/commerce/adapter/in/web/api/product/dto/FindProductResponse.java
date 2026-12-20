@@ -5,7 +5,7 @@ import com.example.commerce.application.domain.product.SaleStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 
-public record ProductResponse(
+public record FindProductResponse(
         @Schema(description = "상품 ID", minimum = "1", example = "42")
         long id,
 
@@ -19,8 +19,8 @@ public record ProductResponse(
 
         @Schema(description = "상품 판매 상태", example = "ON_SALE")
         SaleStatus saleStatus) {
-    public static ProductResponse from(Product product) {
-        return new ProductResponse(
+    public static FindProductResponse from(Product product) {
+        return new FindProductResponse(
                 product.getId(),
                 product.getName(),
                 product.getPrice().getAmount(),

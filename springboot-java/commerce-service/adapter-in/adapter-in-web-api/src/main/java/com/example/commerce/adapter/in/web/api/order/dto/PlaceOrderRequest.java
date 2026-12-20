@@ -24,6 +24,7 @@ public record PlaceOrderRequest(
         return new OrderPlacementCommand(memberId, orderItems);
     }
 
+    @Schema(name = "PlaceOrderRequestItem", description = "주문할 상품과 수량")
     public record Item(
             @NotNull(message = "상품 ID는 필수입니다.")
             @Positive(message = "상품 ID는 0보다 커야 합니다.")

@@ -1,12 +1,12 @@
 package com.example.commerce.adapter.in.web.api.product;
 
 import com.example.commerce.adapter.in.web.api.error.ApiProblemDetail;
-import com.example.commerce.adapter.in.web.api.product.dto.ProductPageResponse;
-import com.example.commerce.adapter.in.web.api.product.dto.ProductResponse;
+import com.example.commerce.adapter.in.web.api.product.dto.FindProductResponse;
+import com.example.commerce.adapter.in.web.api.product.dto.ListProductsResponse;
 import com.example.commerce.adapter.in.web.api.product.dto.RegisterProductRequest;
 import com.example.commerce.adapter.in.web.api.product.dto.RegisterProductResponse;
-import com.example.commerce.adapter.in.web.api.product.dto.UpdateProductRequest;
-import com.example.commerce.adapter.in.web.api.product.dto.UpdateProductResponse;
+import com.example.commerce.adapter.in.web.api.product.dto.UpdateProductInfoRequest;
+import com.example.commerce.adapter.in.web.api.product.dto.UpdateProductInfoResponse;
 import com.example.commerce.application.domain.product.ProductSearch;
 import com.example.commerce.application.domain.product.SaleStatus;
 import com.example.commerce.application.port.in.product.ProductFinder;
@@ -51,7 +51,7 @@ public class ProductController {
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ProductPageResponse.class)))
+                            schema = @Schema(implementation = ListProductsResponse.class)))
     @ApiResponse(
             responseCode = "400",
             description = "판매 상태 또는 페이지 값이 유효하지 않음",
@@ -62,7 +62,7 @@ public class ProductController {
                             examples = @ExampleObject(value = """
                     {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
                     """)))
-    ProductPageResponse list(
+    ListProductsResponse list(
             @Parameter(description = "판매 상태를 지정하면 해당 상태만 조회한다") @RequestParam(name = "saleStatus", required = false)
                     SaleStatus saleStatus,
             @Parameter(description = "0부터 시작하는 페이지 번호")
@@ -77,7 +77,7 @@ public class ProductController {
                     int size) {
         var search = new ProductSearch(Optional.ofNullable(saleStatus), page, size);
 
-        return ProductPageResponse.from(productFinder.findAll(search));
+        return ListProductsResponse.from(productFinder.findAll(search));
     }
 
     @GetMapping("/{productId}")
@@ -88,7 +88,7 @@ public class ProductController {
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ProductResponse.class)))
+                            schema = @Schema(implementation = FindProductResponse.class)))
     @ApiResponse(
             responseCode = "400",
             description = "상품 ID가 유효하지 않음",
@@ -109,12 +109,12 @@ public class ProductController {
                             examples = @ExampleObject(value = """
                     {"status":404,"code":"PRODUCT_NOT_FOUND","detail":"상품을 찾을 수 없습니다."}
                     """)))
-    ProductResponse find(
+    FindProductResponse find(
             @Parameter(description = "상품 ID", example = "42")
                     @Min(value = 1, message = "상품 ID는 1 이상이어야 합니다.")
                     @PathVariable("productId")
                     long productId) {
-        return ProductResponse.from(productFinder.find(productId));
+        return FindProductResponse.from(productFinder.find(productId));
     }
 
     @PostMapping
@@ -151,7 +151,7 @@ public class ProductController {
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = UpdateProductResponse.class)))
+                            schema = @Schema(implementation = UpdateProductInfoResponse.class)))
     @ApiResponse(
             responseCode = "400",
             description = "상품 ID 또는 이름·가격이 유효하지 않음",
@@ -172,15 +172,15 @@ public class ProductController {
                             examples = @ExampleObject(value = """
                     {"status":404,"code":"PRODUCT_NOT_FOUND","detail":"상품을 찾을 수 없습니다."}
                     """)))
-    UpdateProductResponse updateInfo(
+    UpdateProductInfoResponse updateInfo(
             @Parameter(description = "상품 ID", example = "42")
                     @Min(value = 1, message = "상품 ID는 1 이상이어야 합니다.")
                     @PathVariable("productId")
                     long productId,
-            @Valid @RequestBody UpdateProductRequest request) {
+            @Valid @RequestBody UpdateProductInfoRequest request) {
         var product = productManager.updateInfo(productId, request.toCommand());
 
-        return UpdateProductResponse.from(product);
+        return UpdateProductInfoResponse.from(product);
     }
 
     @PostMapping("/{productId}/stop-sale")

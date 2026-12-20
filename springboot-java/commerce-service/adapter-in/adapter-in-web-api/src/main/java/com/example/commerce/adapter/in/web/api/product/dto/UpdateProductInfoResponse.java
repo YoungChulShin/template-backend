@@ -4,7 +4,7 @@ import com.example.commerce.application.domain.product.Product;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 
-public record UpdateProductResponse(
+public record UpdateProductInfoResponse(
         @Schema(description = "상품 ID", minimum = "1", example = "42")
         long id,
 
@@ -13,8 +13,8 @@ public record UpdateProductResponse(
 
         @Schema(description = "수정된 상품 가격", example = "11000.50")
         BigDecimal price) {
-    public static UpdateProductResponse from(Product product) {
-        return new UpdateProductResponse(
+    public static UpdateProductInfoResponse from(Product product) {
+        return new UpdateProductInfoResponse(
                 product.getId(), product.getName(), product.getPrice().getAmount());
     }
 }

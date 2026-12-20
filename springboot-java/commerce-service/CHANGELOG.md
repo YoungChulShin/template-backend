@@ -4,6 +4,8 @@
 
 - 주문 상세 조회 API `GET /api/v1/orders/{orderId}`를 추가했다. 요청 회원 ID를 `X-Member-Id` 헤더로 받고, 주문 상태·총액·주문일시와 주문항목(상품 ID, 주문 가격, 수량, 항목 금액)을 반환한다.
 - 주문 ID나 요청 회원 ID가 없거나 유효하지 않으면 `400`, 주문이 없거나 다른 회원의 주문이면 `404 ORDER_NOT_FOUND`를 반환한다.
+- OpenAPI 스키마 이름을 `operationId` 기준으로 바꿨다. `ProductResponse` → `FindProductResponse`, `ProductPageResponse` → `ListProductsResponse`(목록 항목은 `ListProductsResponse.Item`), `UpdateProductRequest`·`UpdateProductResponse` → `UpdateProductInfoRequest`·`UpdateProductInfoResponse`. 요청·응답 JSON 본문은 바뀌지 않았다.
+- 중첩 항목 스키마 이름이 모두 `Item`이라 하나로 덮어써지던 문제를 고쳤다. 주문하기 요청 항목은 `PlaceOrderRequestItem`, 주문 상세 항목은 `FindOrderResponseItem`, 상품 목록 항목은 `ListProductsResponseItem`이다.
 
 ### v0.7.0 (2026-12-18)
 

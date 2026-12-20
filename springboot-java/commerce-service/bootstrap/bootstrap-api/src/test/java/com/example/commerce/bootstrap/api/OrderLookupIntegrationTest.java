@@ -99,6 +99,9 @@ class OrderLookupIntegrationTest extends ProductHttpIntegrationTest {
         var operation = "$.paths['/api/v1/orders/{orderId}'].get";
 
         document.extractingPath(operation + ".operationId").isEqualTo("findOrder");
+        document.extractingPath("$.components.schemas.FindOrderResponse.properties.items.items['$ref']")
+                .isEqualTo("#/components/schemas/FindOrderResponseItem");
+        document.hasPath("$.components.schemas.FindOrderResponseItem.properties.itemAmount");
         document.extractingPath(operation + ".parameters[?(@.in == 'header')].name")
                 .asArray()
                 .containsExactly("X-Member-Id");

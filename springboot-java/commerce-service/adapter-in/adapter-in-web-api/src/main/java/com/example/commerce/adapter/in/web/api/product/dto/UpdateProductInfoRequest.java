@@ -16,7 +16,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import java.math.BigDecimal;
 import org.hibernate.validator.constraints.CodePointLength;
 
-public record UpdateProductRequest(
+public record UpdateProductInfoRequest(
         @NotBlank(message = "상품 이름은 필수입니다.")
         @CodePointLength(max = NAME_MAX_LENGTH, message = "상품 이름은 255자 이하여야 합니다.")
         @Schema(description = "변경할 상품 이름", maxLength = NAME_MAX_LENGTH, example = "보온 텀블러")
@@ -35,7 +35,7 @@ public record UpdateProductRequest(
                 multipleOf = PRICE_INCREMENT,
                 example = "11000.50")
         BigDecimal price) {
-    public UpdateProductRequest {
+    public UpdateProductInfoRequest {
         price = ProductRequestConstraints.normalizePrice(price);
     }
 

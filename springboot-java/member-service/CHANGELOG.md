@@ -1,5 +1,9 @@
 ## 변경 이력
 
+### v0.1.1 (2026-12-20)
+
+- 회원 조회 응답의 OpenAPI 스키마 이름을 `GetMemberResponse`에서 `FindMemberResponse`로 바꿨다. 응답 JSON 본문은 바뀌지 않았다.
+
 ### v0.1.0 (2026-12-06)
 
 - 회원 조회 API `GET /api/v1/members/{memberId}`를 추가했다.

@@ -26,6 +26,12 @@
 
 저장 모델의 길이 제한을 API에 적용할 때는 정규화 후 저장되는 값을 기준으로 요청 단계에서 검증한다. 제한을 초과한 요청에는 입력 오류를 반환하고, OpenAPI에도 같은 제약을 명시한다.
 
+## 요청·응답 DTO 이름
+
+HTTP 요청·응답 DTO는 엔드포인트의 `operationId`를 PascalCase로 바꾼 이름에 `Request` 또는 `Response`를 붙인다. 예를 들어 `findOrder`는 `FindOrderResponse`, `listProducts`는 `ListProductsResponse`, `updateProductInfo`는 `UpdateProductInfoRequest`와 `UpdateProductInfoResponse`를 사용한다.
+
+엔드포인트마다 별도의 DTO를 둔다. 목록 항목이나 하위 항목처럼 응답 안에 반복되는 구조는 다른 엔드포인트의 DTO를 재사용하지 않고 `ListProductsResponse.Item`처럼 해당 DTO 안의 중첩 `record`로 선언한다. springdoc은 중첩 `record`의 스키마 이름을 단순 클래스명으로 정해 같은 이름의 스키마를 하나로 덮어쓰므로, 중첩 `record`에는 `@Schema(name = "ListProductsResponseItem")`처럼 바깥 DTO 이름을 붙인 스키마 이름을 지정한다.
+
 ## 요청 회원 식별
 
 인증을 붙이기 전까지 "주문자 본인만" 같은 규칙이 필요한 API는 게이트웨이가 인증한 회원 ID를 `X-Member-Id` 헤더로 받는다고 가정한다. 컨트롤러는 헤더 값을 1 이상으로 검증해 유스케이스에 전달하고, 헤더가 없거나 유효하지 않으면 입력 오류를 반환한다. 다른 회원의 자원을 요청하면 존재를 드러내지 않도록 없는 자원과 같은 404를 반환한다. 예를 들어 `OrderFinder.find(orderId, memberId)`는 다른 회원의 주문에 `ORDER_NOT_FOUND`를 반환한다.

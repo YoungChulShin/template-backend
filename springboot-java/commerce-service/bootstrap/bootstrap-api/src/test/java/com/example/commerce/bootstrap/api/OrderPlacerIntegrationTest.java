@@ -151,7 +151,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     }
 
     @Test
-    @DisplayName("OpenAPI에 주문하기 입력과 성공·실패 응답을 명시한다")
+    @DisplayName("OpenAPI에 주문하기 입력과 주문항목 스키마, 성공·실패 응답을 명시한다")
     void documentsOrderPlacement() {
         var response = client.get().uri("/v3/api-docs").exchange();
         var document =
@@ -159,6 +159,9 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         var operation = "$.paths['/api/v1/orders'].post";
 
         document.extractingPath(operation + ".operationId").isEqualTo("placeOrder");
+        document.extractingPath("$.components.schemas.PlaceOrderRequest.properties.items.items['$ref']")
+                .isEqualTo("#/components/schemas/PlaceOrderRequestItem");
+        document.hasPath("$.components.schemas.PlaceOrderRequestItem.properties.quantity");
         document.hasPath(operation + ".requestBody.content['application/json'].schema");
         document.hasPath(operation + ".responses['201'].content['application/json'].schema");
         for (var status : List.of("400", "404", "409", "503")) {

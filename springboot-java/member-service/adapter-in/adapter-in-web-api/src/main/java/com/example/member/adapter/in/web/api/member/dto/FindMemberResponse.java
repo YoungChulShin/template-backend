@@ -5,7 +5,7 @@ import com.example.member.application.domain.member.Member;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
 
-public record GetMemberResponse(
+public record FindMemberResponse(
         @Schema(description = "회원 ID", minimum = "1", example = "42")
         long id,
 
@@ -18,8 +18,8 @@ public record GetMemberResponse(
 
         @Schema(description = "회원 가입 시각", example = "2026-12-06T09:00:00Z")
         Instant registeredAt) {
-    public static GetMemberResponse from(Member member) {
-        return new GetMemberResponse(
+    public static FindMemberResponse from(Member member) {
+        return new FindMemberResponse(
                 member.getId(),
                 member.getName(),
                 member.getPhoneNumber().value(),

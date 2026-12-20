@@ -34,6 +34,7 @@ public record FindOrderResponse(
                 order.getItems().stream().map(Item::from).toList());
     }
 
+    @Schema(name = "FindOrderResponseItem", description = "주문항목")
     public record Item(
             @Schema(description = "상품 ID", minimum = "1", example = "10")
             long productId,
