@@ -5,7 +5,7 @@ import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.PhoneNumber;
 import com.example.member.application.port.out.member.MemberRepository;
 import java.util.Optional;
-import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.DuplicateKeyException;
 
 class MemberJdbcAdapter implements MemberRepository {
     private static final String PHONE_NUMBER_UNIQUE_KEY = "uk_members_phone_number";
@@ -31,7 +31,7 @@ class MemberJdbcAdapter implements MemberRepository {
         try {
             var saved = repository.save(member);
             return repository.findById(saved.getId()).orElseThrow();
-        } catch (DataIntegrityViolationException ex) {
+        } catch (DuplicateKeyException ex) {
             var message = ex.getMostSpecificCause().getMessage();
             if (message != null && message.contains(PHONE_NUMBER_UNIQUE_KEY)) {
                 throw new DuplicatePhoneNumberException(ex);
