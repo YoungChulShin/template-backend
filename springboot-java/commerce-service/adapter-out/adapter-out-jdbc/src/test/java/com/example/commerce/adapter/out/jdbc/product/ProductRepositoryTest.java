@@ -125,15 +125,20 @@ class ProductRepositoryTest extends MySqlContainerTest {
     @DisplayName("판매 상태로 거르면 해당 상태의 상품과 건수만 반환한다")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void filtersBySaleStatus() {
-        jdbcRepository.deleteAll();
+        var stoppedSearch = new ProductSearch(Optional.of(SaleStatus.STOPPED), 0, ProductSearch.MAX_SIZE);
+        var stoppedBefore = repository.findAll(stoppedSearch).totalElements();
         var stopped = repository.save(productWithPrice("100"));
-        repository.save(productWithPrice("200"));
+        var onSale = repository.save(productWithPrice("200"));
         productManager.stopSale(stopped.getId());
 
-        var page = repository.findAll(new ProductSearch(Optional.of(SaleStatus.STOPPED), 0, 10));
+        var page = repository.findAll(stoppedSearch);
 
-        assertThat(page.items()).extracting(Product::getId).containsExactly(stopped.getId());
-        assertThat(page.totalElements()).isEqualTo(1);
+        assertThat(page.items()).extracting(Product::getSaleStatus).containsOnly(SaleStatus.STOPPED);
+        assertThat(page.items())
+                .extracting(Product::getId)
+                .contains(stopped.getId())
+                .doesNotContain(onSale.getId());
+        assertThat(page.totalElements()).isEqualTo(stoppedBefore + 1);
     }
 
     private Product productWithPrice(String price) {
