@@ -1,21 +1,29 @@
 package com.example.commerce.adapter.in.web.api.order;
 
 import com.example.commerce.adapter.in.web.api.error.ApiProblemDetail;
+import com.example.commerce.adapter.in.web.api.order.dto.FindOrderResponse;
 import com.example.commerce.adapter.in.web.api.order.dto.PlaceOrderRequest;
 import com.example.commerce.adapter.in.web.api.order.dto.PlaceOrderResponse;
+import com.example.commerce.application.port.in.order.OrderFinder;
 import com.example.commerce.application.port.in.order.OrderPlacer;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,7 +33,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @Tag(name = "주문")
 public class OrderController {
+    /** 게이트웨이가 인증한 회원 ID를 전달하는 헤더. 인증을 붙이기 전까지 요청자를 식별하는 데 쓴다. */
+    static final String MEMBER_ID_HEADER = "X-Member-Id";
+
     private final OrderPlacer orderPlacer;
+    private final OrderFinder orderFinder;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -91,5 +103,49 @@ public class OrderController {
         var order = orderPlacer.place(request.toCommand());
 
         return PlaceOrderResponse.from(order);
+    }
+
+    @GetMapping("/{orderId}")
+    @Operation(
+            summary = "주문 상세 조회",
+            operationId = "findOrder",
+            description = "요청한 회원의 주문만 조회한다. 다른 회원의 주문은 없는 주문과 같게 404를 반환한다.")
+    @ApiResponse(
+            responseCode = "200",
+            description = "주문 조회 성공",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = FindOrderResponse.class)))
+    @ApiResponse(
+            responseCode = "400",
+            description = "주문 ID 또는 요청 회원 ID가 없거나 유효하지 않음",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                            {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
+                            """)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "주문이 없거나 요청한 회원의 주문이 아님",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                            {"status":404,"code":"ORDER_NOT_FOUND","detail":"주문을 찾을 수 없습니다."}
+                            """)))
+    FindOrderResponse find(
+            @Parameter(description = "주문 ID", example = "86")
+                    @Min(value = 1, message = "주문 ID는 1 이상이어야 합니다.")
+                    @PathVariable("orderId")
+                    long orderId,
+            @Parameter(in = ParameterIn.HEADER, description = "요청 회원 ID", example = "42")
+                    @Min(value = 1, message = "요청 회원 ID는 1 이상이어야 합니다.")
+                    @RequestHeader(MEMBER_ID_HEADER)
+                    long memberId) {
+        return FindOrderResponse.from(orderFinder.find(orderId, memberId));
     }
 }

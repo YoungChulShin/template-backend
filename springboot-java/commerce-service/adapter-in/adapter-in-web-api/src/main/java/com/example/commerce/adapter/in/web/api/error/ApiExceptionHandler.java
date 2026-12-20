@@ -2,6 +2,7 @@ package com.example.commerce.adapter.in.web.api.error;
 
 import com.example.commerce.application.domain.error.ErrorCode;
 import com.example.commerce.application.domain.order.OrderMemberNotFoundException;
+import com.example.commerce.application.domain.order.OrderNotFoundException;
 import com.example.commerce.application.domain.product.InsufficientStockException;
 import com.example.commerce.application.domain.product.ProductNotFoundException;
 import com.example.commerce.application.domain.product.ProductNotOnSaleException;
@@ -9,6 +10,7 @@ import com.example.commerce.application.error.OrderMemberLookupException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -19,7 +21,8 @@ public class ApiExceptionHandler {
     @ExceptionHandler({
         MethodArgumentNotValidException.class,
         HttpMessageNotReadableException.class,
-        MethodArgumentTypeMismatchException.class
+        MethodArgumentTypeMismatchException.class,
+        MissingRequestHeaderException.class
     })
     ApiProblemDetail handleInvalidRequest() {
         return new ApiProblemDetail(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_REQUEST);
@@ -36,6 +39,11 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(ProductNotFoundException.class)
     ApiProblemDetail handleProductNotFound(ProductNotFoundException exception) {
+        return new ApiProblemDetail(HttpStatus.NOT_FOUND, exception.getErrorCode());
+    }
+
+    @ExceptionHandler(OrderNotFoundException.class)
+    ApiProblemDetail handleOrderNotFound(OrderNotFoundException exception) {
         return new ApiProblemDetail(HttpStatus.NOT_FOUND, exception.getErrorCode());
     }
 

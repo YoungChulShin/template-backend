@@ -2,6 +2,7 @@ package com.example.commerce.bootstrap.api;
 
 import com.example.commerce.application.service.order.OrderModifyService;
 import com.example.commerce.application.service.order.OrderNotificationService;
+import com.example.commerce.application.service.order.OrderQueryService;
 import com.example.commerce.application.service.product.ProductModifyService;
 import com.example.commerce.application.service.product.ProductQueryService;
 import com.example.commerce.application.service.support.TransactionRunner;
@@ -15,6 +16,7 @@ import org.springframework.context.annotation.Import;
 @Import({
     OrderModifyService.class,
     OrderNotificationService.class,
+    OrderQueryService.class,
     ProductModifyService.class,
     ProductQueryService.class,
     TransactionRunner.class
