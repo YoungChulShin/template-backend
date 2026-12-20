@@ -1,1 +1,2 @@
+com.example.member.adapter.out.jdbc.JdbcConversionsConfiguration
 com.example.member.adapter.out.jdbc.member.MemberJdbcConfiguration

@@ -3,6 +3,7 @@ package com.example.member.adapter.out.jdbc.member;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import com.example.member.adapter.out.jdbc.JdbcConversionsConfiguration;
 import com.example.member.application.domain.member.DuplicatePhoneNumberException;
 import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.MemberFixture;
@@ -23,7 +24,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @DataJdbcTest
-@ContextConfiguration(classes = MemberJdbcConfiguration.class)
+@ContextConfiguration(classes = {JdbcConversionsConfiguration.class, MemberJdbcConfiguration.class})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @DisplayName("회원 저장 포트")
 class MemberRepositoryTest extends MySqlContainerTest {

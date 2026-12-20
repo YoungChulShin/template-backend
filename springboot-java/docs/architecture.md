@@ -37,7 +37,7 @@ springboot-java/
 - `application`은 도메인 모델, 유스케이스 구현, 포트 인터페이스를 소유한다. 도메인 값 검증에는 Spring Core의 `Assert` 같은 유틸리티를 사용할 수 있다. 서비스에서 트랜잭션 경계를 선언한다.
 - `adapter-in-web-api`는 HTTP 입력을 유스케이스의 입력 모델로 변환하고 진입 포트를 호출한다. `MemberController`는 `adapter.in.web.api.member`에 두고 요청·응답 모델은 하위 `dto` 패키지에 둔다. 내부 조회 API는 `adapter.in.web.api.internal`에 둔다.
 - `adapter-out-*`은 외부 연동 포트를 구현한다. 영속성 어댑터는 Spring Data JDBC로 도메인 모델을 직접 저장하고, 리포지토리 위임, 저장 전 컬럼 범위 검증, 저장 후 재조회, 페이징 타입 변환, DB 오류의 도메인 예외 변환을 맡는다. `Money`, `PhoneNumber`, `Instant`처럼 컬럼 값과 모양이 다른 값은 어댑터의 변환기로 매핑한다. 어댑터는 `application`에 의존하며, 어댑터 간 직접 참조는 금지한다.
-- `bootstrap-api`는 실행점이다. `application`은 컴파일 의존성으로, 선택한 어댑터는 `runtimeOnly`로 포함한다. 실행점에서 애플리케이션 서비스의 빈 등록 범위를 명시하고, 각 어댑터는 Spring Boot 자동 구성으로 자신의 빈을 등록한다. JDBC 리포지토리의 스캔 범위와 변환기 등록은 영속성 어댑터가 지정한다.
+- `bootstrap-api`는 실행점이다. `application`은 컴파일 의존성으로, 선택한 어댑터는 `runtimeOnly`로 포함한다. 실행점에서 애플리케이션 서비스의 빈 등록 범위를 명시하고, 각 어댑터는 Spring Boot 자동 구성으로 자신의 빈을 등록한다. JDBC 리포지토리의 스캔 범위와 변환기 등록은 영속성 어댑터가 지정한다. 변환기는 서비스마다 `adapter.out.jdbc.JdbcConversionsConfiguration` 한 곳에서 등록하고, 리포지토리와 포트 구현체는 도메인별 설정(`MemberJdbcConfiguration` 등)에서 등록한다.
 
 ## 애플리케이션 패키지
 

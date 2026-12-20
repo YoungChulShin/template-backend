@@ -1,4 +1,4 @@
-package com.example.member.adapter.out.jdbc.member;
+package com.example.member.adapter.out.jdbc;
 
 import com.example.member.application.domain.member.PhoneNumber;
 import org.springframework.core.convert.converter.Converter;

@@ -1,4 +1,4 @@
-package com.example.member.adapter.out.jdbc.member;
+package com.example.member.adapter.out.jdbc;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
