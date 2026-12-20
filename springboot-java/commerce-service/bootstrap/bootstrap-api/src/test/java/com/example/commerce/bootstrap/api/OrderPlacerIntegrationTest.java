@@ -309,6 +309,11 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
                 }
 
                 @Override
+                public void update(Order order) {
+                    delegate.update(order);
+                }
+
+                @Override
                 public Page<OrderSummary> findAll(OrderSearch search) {
                     return delegate.findAll(search);
                 }
@@ -342,6 +347,9 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
             assertThat(committedOrder).isPresent();
             orderIds.add(orderId);
         }
+
+        @Override
+        public void sendOrderShipped(long orderId, String phoneNumber) {}
     }
 
     static final class ForcedOrderFailure extends RuntimeException {

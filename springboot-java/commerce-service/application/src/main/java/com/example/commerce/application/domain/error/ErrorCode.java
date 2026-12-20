@@ -16,6 +16,10 @@ public enum ErrorCode {
     INSUFFICIENT_STOCK("INSUFFICIENT_STOCK", "상품 재고가 부족합니다."),
     /** 존재하지 않거나 요청한 회원의 것이 아닌 주문 */
     ORDER_NOT_FOUND("ORDER_NOT_FOUND", "주문을 찾을 수 없습니다."),
+    /** 현재 주문 상태에서 허용되지 않는 처리 */
+    ORDER_STATUS_NOT_ALLOWED("ORDER_STATUS_NOT_ALLOWED", "현재 주문 상태에서는 처리할 수 없습니다."),
+    /** 다른 요청이 주문을 먼저 변경함 */
+    ORDER_CONCURRENT_MODIFICATION("ORDER_CONCURRENT_MODIFICATION", "다른 요청이 주문을 먼저 변경했습니다. 다시 시도해 주세요."),
     /** 존재하지 않는 주문자 */
     ORDER_MEMBER_NOT_FOUND("ORDER_MEMBER_NOT_FOUND", "주문할 회원을 찾을 수 없습니다."),
     /** 회원 서비스 조회 실패 */

@@ -4,7 +4,10 @@ import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.OrderMemberNotFoundException;
 import com.example.commerce.application.domain.order.PlaceOrderCommand;
 import com.example.commerce.application.domain.order.event.OrderPlaced;
+import com.example.commerce.application.domain.order.event.OrderShipped;
 import com.example.commerce.application.domain.product.Product;
+import com.example.commerce.application.port.in.order.OrderFinder;
+import com.example.commerce.application.port.in.order.OrderManager;
 import com.example.commerce.application.port.in.order.OrderPlacementCommand;
 import com.example.commerce.application.port.in.order.OrderPlacer;
 import com.example.commerce.application.port.in.product.ProductFinder;
@@ -18,13 +21,15 @@ import java.util.TreeMap;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.Assert;
 
 @Service
 @RequiredArgsConstructor
-public class OrderModifyService implements OrderPlacer {
+public class OrderModifyService implements OrderPlacer, OrderManager {
     private final MemberClient memberClient;
     private final ProductFinder productFinder;
+    private final OrderFinder orderFinder;
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
     private final TransactionRunner transactionRunner;
@@ -58,5 +63,17 @@ public class OrderModifyService implements OrderPlacer {
         events.publishEvent(new OrderPlacedNotification(this, orderPlaced, phoneNumber));
 
         return saved;
+    }
+
+    @Override
+    @Transactional
+    public void ship(long orderId) {
+        var order = orderFinder.find(orderId);
+
+        order.ship();
+
+        orderRepository.update(order);
+
+        events.publishEvent(new OrderShipped(orderId, order.getMemberId(), clock.instant()));
     }
 }

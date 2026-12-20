@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import com.example.commerce.adapter.out.jdbc.JdbcConversionsConfiguration;
 import com.example.commerce.adapter.out.jdbc.product.ProductJdbcConfiguration;
 import com.example.commerce.application.domain.order.Order;
+import com.example.commerce.application.domain.order.OrderConcurrentModificationException;
 import com.example.commerce.application.domain.order.OrderItem;
 import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderStatus;
@@ -80,6 +81,7 @@ class OrderRepositoryTest extends MySqlContainerTest {
         assertThat(reloaded.getId()).isEqualTo(saved.getId());
         assertThat(reloaded.getMemberId()).isEqualTo(42L);
         assertThat(reloaded.getStatus()).isEqualTo(OrderStatus.ORDERED);
+        assertThat(reloaded.getVersion()).isZero();
         assertThat(reloaded.getOrderedAt()).isEqualTo(Instant.parse("2026-12-17T09:30:00.123456Z"));
         assertThat(reloaded.getItems()).extracting(OrderItem::getId).containsExactlyElementsOf(savedItemIds);
         assertThat(savedItemIds).isSorted();
@@ -199,6 +201,41 @@ class OrderRepositoryTest extends MySqlContainerTest {
                 .doesNotContain(ordered);
         assertThat(result.items()).extracting(OrderSummary::status).containsExactly(OrderStatus.CANCELED);
         assertThat(result.totalElements()).isEqualTo(1);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("주문 변경을 저장하면 상태가 바뀌고 버전이 1 오르며 주문항목은 다시 저장하지 않는다")
+    void updatesOrderAndIncrementsVersion() {
+        var orderId = placeOrder(1005L, saveProduct());
+        var order = orderRepository.findById(orderId).orElseThrow();
+        var itemIds = order.getItems().stream().map(OrderItem::getId).toList();
+
+        order.ship();
+        orderRepository.update(order);
+
+        var reloaded = orderRepository.findById(orderId).orElseThrow();
+        assertThat(order.getVersion()).isZero();
+        assertThat(reloaded.getStatus()).isEqualTo(OrderStatus.SHIPPING);
+        assertThat(reloaded.getVersion()).isEqualTo(1);
+        assertThat(reloaded.getItems()).extracting(OrderItem::getId).containsExactlyElementsOf(itemIds);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("조회 이후 다른 요청이 먼저 변경한 주문은 저장하지 않고 동시 변경 오류를 반환한다")
+    void rejectsStaleOrder() {
+        var orderId = placeOrder(1006L, saveProduct());
+        var first = orderRepository.findById(orderId).orElseThrow();
+        var stale = orderRepository.findById(orderId).orElseThrow();
+        first.ship();
+        orderRepository.update(first);
+
+        stale.ship();
+
+        assertThatExceptionOfType(OrderConcurrentModificationException.class)
+                .isThrownBy(() -> orderRepository.update(stale));
+        assertThat(orderRepository.findById(orderId).orElseThrow().getVersion()).isEqualTo(1);
     }
 
     private long saveProduct() {

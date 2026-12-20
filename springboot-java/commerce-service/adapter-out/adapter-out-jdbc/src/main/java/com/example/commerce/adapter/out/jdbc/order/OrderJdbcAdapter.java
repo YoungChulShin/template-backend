@@ -2,6 +2,7 @@ package com.example.commerce.adapter.out.jdbc.order;
 
 import com.example.commerce.adapter.out.jdbc.StoredMoney;
 import com.example.commerce.application.domain.order.Order;
+import com.example.commerce.application.domain.order.OrderConcurrentModificationException;
 import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderStatus;
 import com.example.commerce.application.domain.order.OrderSummary;
@@ -38,6 +39,15 @@ class OrderJdbcAdapter implements OrderRepository {
     @Override
     public Optional<Order> findById(long id) {
         return repository.findById(id);
+    }
+
+    @Override
+    public void update(Order order) {
+        Assert.notNull(order.getId(), "저장된 주문만 수정할 수 있습니다.");
+
+        if (!repository.updateStatus(order.getId(), order.getStatus(), order.getVersion())) {
+            throw new OrderConcurrentModificationException();
+        }
     }
 
     /** 목록에는 주문항목이 필요 없으므로 애그리거트 대신 총액을 집계한 요약을 읽는다. 총액은 {@link Order#getTotalAmount()}와 같은 규칙이다. */

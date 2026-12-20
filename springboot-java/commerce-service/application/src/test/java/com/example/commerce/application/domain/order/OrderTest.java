@@ -103,4 +103,26 @@ class OrderTest {
                 .isThrownBy(() -> Order.place(new PlaceOrderCommand(1L, items), ORDERED_AT))
                 .withMessage("주문 수량은 1 이상이어야 합니다.");
     }
+
+    @Test
+    @DisplayName("주문 완료 상태의 주문을 발송하면 배송 중 상태로 바뀐다")
+    void shipsOrderedOrder() {
+        var order = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+
+        order.ship();
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPING);
+    }
+
+    @Test
+    @DisplayName("주문 완료 상태가 아닌 주문은 발송할 수 없다")
+    void rejectsShippingNonOrderedOrder() {
+        var order = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+        order.ship();
+
+        assertThatThrownBy(order::ship).isInstanceOf(OrderStatusNotAllowedException.class);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPING);
+    }
 }

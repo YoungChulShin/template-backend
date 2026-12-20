@@ -18,6 +18,12 @@ public class OrderQueryService implements OrderFinder {
 
     @Override
     @Transactional(readOnly = true)
+    public Order find(long orderId) {
+        return orderRepository.findById(orderId).orElseThrow(OrderNotFoundException::new);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Order find(long orderId, long memberId) {
         return orderRepository
                 .findById(orderId)
