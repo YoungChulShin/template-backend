@@ -2,8 +2,11 @@ package com.example.commerce.application.service.order;
 
 import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.OrderNotFoundException;
+import com.example.commerce.application.domain.order.OrderSearch;
+import com.example.commerce.application.domain.order.OrderSummary;
 import com.example.commerce.application.port.in.order.OrderFinder;
 import com.example.commerce.application.port.out.order.OrderRepository;
+import com.example.commerce.application.support.page.Page;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,5 +23,11 @@ public class OrderQueryService implements OrderFinder {
                 .findById(orderId)
                 .filter(order -> order.getMemberId() == memberId)
                 .orElseThrow(OrderNotFoundException::new);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<OrderSummary> findAll(OrderSearch search) {
+        return orderRepository.findAll(search);
     }
 }

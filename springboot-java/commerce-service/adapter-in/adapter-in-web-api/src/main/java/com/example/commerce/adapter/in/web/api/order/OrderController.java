@@ -2,8 +2,11 @@ package com.example.commerce.adapter.in.web.api.order;
 
 import com.example.commerce.adapter.in.web.api.error.ApiProblemDetail;
 import com.example.commerce.adapter.in.web.api.order.dto.FindOrderResponse;
+import com.example.commerce.adapter.in.web.api.order.dto.ListOrdersResponse;
 import com.example.commerce.adapter.in.web.api.order.dto.PlaceOrderRequest;
 import com.example.commerce.adapter.in.web.api.order.dto.PlaceOrderResponse;
+import com.example.commerce.application.domain.order.OrderSearch;
+import com.example.commerce.application.domain.order.OrderStatus;
 import com.example.commerce.application.port.in.order.OrderFinder;
 import com.example.commerce.application.port.in.order.OrderPlacer;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,7 +18,9 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -25,6 +30,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -147,5 +153,46 @@ public class OrderController {
                     @RequestHeader(MEMBER_ID_HEADER)
                     long memberId) {
         return FindOrderResponse.from(orderFinder.find(orderId, memberId));
+    }
+
+    @GetMapping
+    @Operation(summary = "내 주문 목록 조회", operationId = "listOrders", description = "요청한 회원의 주문을 최신순으로 조회한다.")
+    @ApiResponse(
+            responseCode = "200",
+            description = "주문 목록 조회 성공",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ListOrdersResponse.class)))
+    @ApiResponse(
+            responseCode = "400",
+            description = "요청 회원 ID, 주문 상태 또는 페이지 값이 없거나 유효하지 않음",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                            {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
+                            """)))
+    ListOrdersResponse list(
+            @Parameter(in = ParameterIn.HEADER, description = "요청 회원 ID", example = "42")
+                    @Min(value = 1, message = "요청 회원 ID는 1 이상이어야 합니다.")
+                    @RequestHeader(MEMBER_ID_HEADER)
+                    long memberId,
+            @Parameter(description = "주문 상태를 지정하면 해당 상태만 조회한다") @RequestParam(name = "status", required = false)
+                    OrderStatus status,
+            @Parameter(description = "0부터 시작하는 페이지 번호")
+                    @RequestParam(name = "page", defaultValue = "0")
+                    @Min(value = 0, message = "페이지 번호는 0 이상이어야 합니다.")
+                    @Max(value = OrderSearch.MAX_PAGE, message = "페이지 번호가 허용 범위를 벗어났습니다.")
+                    int page,
+            @Parameter(description = "페이지당 주문 수")
+                    @RequestParam(name = "size", defaultValue = "20")
+                    @Min(value = 1, message = "페이지 크기는 1 이상이어야 합니다.")
+                    @Max(value = OrderSearch.MAX_SIZE, message = "페이지 크기는 100 이하여야 합니다.")
+                    int size) {
+        var search = new OrderSearch(memberId, Optional.ofNullable(status), page, size);
+
+        return ListOrdersResponse.from(orderFinder.findAll(search));
     }
 }

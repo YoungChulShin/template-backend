@@ -2,31 +2,19 @@ package com.example.commerce.bootstrap.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.commerce.application.domain.order.Order;
-import com.example.commerce.application.domain.order.PlaceOrderCommand;
-import com.example.commerce.application.domain.shared.Money;
-import com.example.commerce.application.port.out.order.OrderRepository;
-import com.example.commerce.bootstrap.api.testsupport.ProductHttpIntegrationTest;
-import java.math.BigDecimal;
-import java.time.Instant;
+import com.example.commerce.bootstrap.api.testsupport.OrderHttpIntegrationTest;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.assertj.RestTestClientResponse;
 
 @DisplayName("주문 상세 조회 HTTP 통합 테스트")
-class OrderLookupIntegrationTest extends ProductHttpIntegrationTest {
-    private static final Instant ORDERED_AT = Instant.parse("2026-12-20T01:23:45.123456Z");
-
-    @Autowired
-    private OrderRepository orders;
-
+class OrderLookupIntegrationTest extends OrderHttpIntegrationTest {
     @Test
     @DisplayName("주문자는 주문 상태, 총액, 주문일시와 주문항목을 조회할 수 있다")
     void findsOwnOrder() {
@@ -109,17 +97,6 @@ class OrderLookupIntegrationTest extends ProductHttpIntegrationTest {
         for (var status : List.of("400", "404")) {
             document.hasPath(operation + ".responses['" + status + "'].content['application/problem+json'].schema");
         }
-    }
-
-    private long saveOrder(long memberId, long productId) {
-        var price = Money.of(new BigDecimal("12500.50"));
-        var command = new PlaceOrderCommand(
-                memberId,
-                List.of(
-                        new PlaceOrderCommand.Item(productId, price, 2),
-                        new PlaceOrderCommand.Item(productId, price, 1)));
-
-        return orders.save(Order.place(command, ORDERED_AT)).getId();
     }
 
     private RestTestClient.ResponseSpec findOrder(Object orderId, String memberId) {

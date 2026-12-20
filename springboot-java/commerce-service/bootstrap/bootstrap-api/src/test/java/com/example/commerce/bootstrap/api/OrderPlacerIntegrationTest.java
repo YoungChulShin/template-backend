@@ -4,12 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import com.example.commerce.application.domain.order.Order;
+import com.example.commerce.application.domain.order.OrderSearch;
+import com.example.commerce.application.domain.order.OrderSummary;
 import com.example.commerce.application.domain.order.event.OrderPlaced;
 import com.example.commerce.application.port.in.order.OrderPlacementCommand;
 import com.example.commerce.application.port.in.order.OrderPlacer;
 import com.example.commerce.application.port.out.member.MemberClient;
 import com.example.commerce.application.port.out.notification.OrderNotificationSender;
 import com.example.commerce.application.port.out.order.OrderRepository;
+import com.example.commerce.application.support.page.Page;
 import com.example.commerce.bootstrap.api.testsupport.ProductHttpIntegrationTest;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -303,6 +306,11 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
                 @Override
                 public Optional<Order> findById(long id) {
                     return delegate.findById(id);
+                }
+
+                @Override
+                public Page<OrderSummary> findAll(OrderSearch search) {
+                    return delegate.findAll(search);
                 }
             };
         }
