@@ -6,6 +6,8 @@ import org.springframework.util.Assert;
 
 @Getter
 public final class Money {
+    public static final Money ZERO = Money.of(BigDecimal.ZERO);
+
     private final BigDecimal amount;
 
     private Money(BigDecimal amount) {
@@ -17,6 +19,18 @@ public final class Money {
 
     public static Money of(BigDecimal amount) {
         return new Money(amount);
+    }
+
+    public Money add(Money other) {
+        Assert.notNull(other, "더할 금액은 필수입니다.");
+
+        return Money.of(amount.add(other.amount));
+    }
+
+    public Money multiply(int multiplier) {
+        Assert.isTrue(multiplier >= 0, "곱할 수는 0 이상이어야 합니다.");
+
+        return Money.of(amount.multiply(BigDecimal.valueOf(multiplier)));
     }
 
     @Override

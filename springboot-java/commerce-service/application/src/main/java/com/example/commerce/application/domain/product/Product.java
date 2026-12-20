@@ -2,17 +2,23 @@ package com.example.commerce.application.domain.product;
 
 import com.example.commerce.application.domain.shared.Money;
 import lombok.Getter;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.relational.core.mapping.Table;
 import org.springframework.util.Assert;
 
 @Getter
+@Table("products")
 public final class Product {
+    @Id
     private final Long id;
+
     private String name;
     private Money price;
-    private final int stockQuantity;
+    private int stockQuantity;
     private SaleStatus saleStatus;
 
     private Product(Long id, String name, Money price, int stockQuantity, SaleStatus saleStatus) {
+        Assert.isTrue(id == null || id > 0, "상품 ID는 0보다 커야 합니다.");
         validateInfo(name, price);
         Assert.isTrue(stockQuantity >= 0, "상품 재고 수량은 0 이상이어야 합니다.");
         Assert.notNull(saleStatus, "상품 판매 상태는 필수입니다.");
@@ -31,8 +37,6 @@ public final class Product {
     }
 
     public static Product of(long id, String name, Money price, int stockQuantity, SaleStatus saleStatus) {
-        Assert.isTrue(id > 0, "상품 ID는 0보다 커야 합니다.");
-
         return new Product(id, name, price, stockQuantity, saleStatus);
     }
 
@@ -50,6 +54,24 @@ public final class Product {
 
     public void resumeSale() {
         this.saleStatus = SaleStatus.ON_SALE;
+    }
+
+    public void decreaseStock(int quantity) {
+        Assert.isTrue(quantity > 0, "주문 수량은 1 이상이어야 합니다.");
+
+        if (saleStatus != SaleStatus.ON_SALE) {
+            throw new ProductNotOnSaleException();
+        }
+
+        if (stockQuantity < quantity) {
+            throw new InsufficientStockException();
+        }
+
+        stockQuantity -= quantity;
+    }
+
+    private Product withId(Long id) {
+        return new Product(id, name, price, stockQuantity, saleStatus);
     }
 
     private static void validateInfo(String name, Money price) {

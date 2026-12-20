@@ -1,25 +1,16 @@
 spring:
-  data:
-    redis:
-      connect-timeout: 500ms
-      timeout: 500ms
-      repositories:
-        enabled: false
+  http:
+    serviceclient:
+      member:
+        base-url: "${commerce.member-service.base-url:http://127.0.0.1:8080}"
+        connect-timeout: 3s
+        read-timeout: 3s
   jackson:
     deserialization:
       accept-float-as-int: false
   threads:
     virtual:
       enabled: true
-  jpa:
-    open-in-view: false
-    hibernate:
-      ddl-auto: validate
 
 springdoc:
   override-with-generic-response: false
-
-commerce:
-  cache:
-    products:
-      enabled: false

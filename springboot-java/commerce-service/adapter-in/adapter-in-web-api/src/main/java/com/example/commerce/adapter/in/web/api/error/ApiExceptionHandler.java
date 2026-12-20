@@ -1,7 +1,11 @@
 package com.example.commerce.adapter.in.web.api.error;
 
 import com.example.commerce.application.domain.error.ErrorCode;
+import com.example.commerce.application.domain.order.OrderMemberNotFoundException;
+import com.example.commerce.application.domain.product.InsufficientStockException;
 import com.example.commerce.application.domain.product.ProductNotFoundException;
+import com.example.commerce.application.domain.product.ProductNotOnSaleException;
+import com.example.commerce.application.error.OrderMemberLookupException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -33,5 +37,25 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ProductNotFoundException.class)
     ApiProblemDetail handleProductNotFound(ProductNotFoundException exception) {
         return new ApiProblemDetail(HttpStatus.NOT_FOUND, exception.getErrorCode());
+    }
+
+    @ExceptionHandler(OrderMemberNotFoundException.class)
+    ApiProblemDetail handleOrderMemberNotFound(OrderMemberNotFoundException exception) {
+        return new ApiProblemDetail(HttpStatus.NOT_FOUND, exception.getErrorCode());
+    }
+
+    @ExceptionHandler(ProductNotOnSaleException.class)
+    ApiProblemDetail handleProductNotOnSale(ProductNotOnSaleException exception) {
+        return new ApiProblemDetail(HttpStatus.CONFLICT, exception.getErrorCode());
+    }
+
+    @ExceptionHandler(InsufficientStockException.class)
+    ApiProblemDetail handleInsufficientStock(InsufficientStockException exception) {
+        return new ApiProblemDetail(HttpStatus.CONFLICT, exception.getErrorCode());
+    }
+
+    @ExceptionHandler(OrderMemberLookupException.class)
+    ApiProblemDetail handleOrderMemberLookupFailure(OrderMemberLookupException exception) {
+        return new ApiProblemDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getErrorCode());
     }
 }

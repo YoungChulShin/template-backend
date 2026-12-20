@@ -1,9 +1,12 @@
 package com.example.commerce.bootstrap.api;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAnyPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -16,6 +19,10 @@ class CommerceArchitectureTest {
     private static final String APPLICATION = BASE_PACKAGE + ".application..";
     private static final String DOMAIN = BASE_PACKAGE + ".application.domain..";
     private static final String PORT = BASE_PACKAGE + ".application.port..";
+    private static final String PAGE_SUPPORT = BASE_PACKAGE + ".application.support.page..";
+    private static final DescribedPredicate<JavaClass> SPRING_DATA_MAPPING_ANNOTATIONS = resideInAnyPackage(
+                    "org.springframework.data.annotation..", "org.springframework.data.relational.core.mapping..")
+            .and(DescribedPredicate.describe("are annotations", JavaClass::isAnnotation));
     private static final String SERVICE = BASE_PACKAGE + ".application.service..";
     private static final String ADAPTER = BASE_PACKAGE + ".adapter..";
     private static final String BOOTSTRAP = BASE_PACKAGE + ".bootstrap..";
@@ -25,14 +32,30 @@ class CommerceArchitectureTest {
             .importPackages(BASE_PACKAGE);
 
     @Test
-    @DisplayName("도메인은 도메인과 허용된 공통 도구에만 의존한다")
+    @DisplayName("도메인은 도메인, 허용된 공통 도구와 Spring Data 매핑 애너테이션에만 의존한다")
     void domainDependsOnlyOnDomainAndCommonUtilities() {
         classes()
                 .that()
                 .resideInAPackage(DOMAIN)
                 .should()
-                .onlyDependOnClassesThat()
-                .resideInAnyPackage(DOMAIN, "java..", "lombok..", "org.springframework.util..")
+                .onlyDependOnClassesThat(resideInAnyPackage(DOMAIN, "java..", "lombok..", "org.springframework.util..")
+                        .or(SPRING_DATA_MAPPING_ANNOTATIONS))
+                .check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    @DisplayName("애플리케이션은 Spring Data 리포지토리·페이징 API와 JDBC 접근 API에 의존하지 않는다")
+    void applicationDoesNotDependOnDataAccessApis() {
+        noClasses()
+                .that()
+                .resideInAPackage(APPLICATION)
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage(
+                        "org.springframework.data.domain..",
+                        "org.springframework.data.repository..",
+                        "org.springframework.data.jdbc..",
+                        "org.springframework.jdbc..")
                 .check(PRODUCTION_CLASSES);
     }
 
@@ -44,7 +67,19 @@ class CommerceArchitectureTest {
                 .resideInAPackage(PORT)
                 .should()
                 .onlyDependOnClassesThat()
-                .resideInAnyPackage(DOMAIN, PORT, "java..", "lombok..", "org.springframework.util..")
+                .resideInAnyPackage(DOMAIN, PORT, PAGE_SUPPORT, "java..", "lombok..", "org.springframework.util..")
+                .check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    @DisplayName("공통 페이징 타입은 Java 표준 라이브러리와 같은 패키지에만 의존한다")
+    void pageSupportDependsOnlyOnJavaAndItsOwnPackage() {
+        classes()
+                .that()
+                .resideInAPackage(PAGE_SUPPORT)
+                .should()
+                .onlyDependOnClassesThat()
+                .resideInAnyPackage(PAGE_SUPPORT, "java..")
                 .check(PRODUCTION_CLASSES);
     }
 

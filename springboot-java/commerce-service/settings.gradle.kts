@@ -9,5 +9,6 @@ dependencyResolutionManagement {
 include("application")
 include("bootstrap:bootstrap-api")
 include("adapter-in:adapter-in-web-api")
-include("adapter-out:adapter-out-jpa")
-include("adapter-out:adapter-out-redis")
+include("adapter-out:adapter-out-jdbc")
+include("adapter-out:adapter-out-msa-http")
+include("adapter-out:adapter-out-notification-dummy")

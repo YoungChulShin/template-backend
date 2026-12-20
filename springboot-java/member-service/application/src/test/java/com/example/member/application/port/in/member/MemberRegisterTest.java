@@ -6,7 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import com.example.member.application.domain.member.DuplicatePhoneNumberException;
 import com.example.member.application.domain.member.MemberFixture;
 import com.example.member.application.port.out.member.FakeMemberRepository;
-import com.example.member.application.service.member.MemberRegisterService;
+import com.example.member.application.service.member.MemberModifyService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -23,7 +23,7 @@ class MemberRegisterTest {
         var command = MemberFixture.createRegisterMemberCommand();
         var savedMember = MemberFixture.createMember(command, now);
         var repository = new FakeMemberRepository(savedMember);
-        MemberRegister memberRegister = new MemberRegisterService(repository, clock);
+        MemberRegister memberRegister = new MemberModifyService(repository, clock);
 
         var result = memberRegister.register(command);
 
@@ -42,7 +42,7 @@ class MemberRegisterTest {
         var now = Instant.parse("2026-11-29T09:00:00Z");
         var command = MemberFixture.createRegisterMemberCommand();
         var repository = new FakeMemberRepository(MemberFixture.createMember(command, now));
-        MemberRegister memberRegister = new MemberRegisterService(repository, Clock.fixed(now, ZoneOffset.UTC));
+        MemberRegister memberRegister = new MemberModifyService(repository, Clock.fixed(now, ZoneOffset.UTC));
         memberRegister.register(command);
 
         assertThatExceptionOfType(DuplicatePhoneNumberException.class)

@@ -8,7 +8,7 @@ import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.MemberFixture;
 import com.example.member.application.domain.member.MemberNotFoundException;
 import com.example.member.application.port.out.member.FakeMemberRepository;
-import com.example.member.application.service.member.MemberFinderService;
+import com.example.member.application.service.member.MemberQueryService;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +28,7 @@ class MemberFinderTest {
         savedMember = Member.of(MEMBER_ID, command.name(), command.phoneNumber(), command.gender(), registeredAt);
         var repository = new FakeMemberRepository(savedMember);
         repository.save(savedMember);
-        memberFinder = new MemberFinderService(repository);
+        memberFinder = new MemberQueryService(repository);
     }
 
     @Test

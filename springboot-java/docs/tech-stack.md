@@ -8,14 +8,13 @@
 | 프레임워크 | Spring Boot 4.2.0 |
 | Java 포맷 검사 | Spotless, Palantir Java Format |
 | 아키텍처 테스트 | ArchUnit |
-| 데이터 저장·접근 | MySQL, Spring Data JPA |
-| 캐시 | Redis |
+| 데이터 저장·접근 | MySQL, Spring Data JDBC |
 | 아키텍처 | 마이크로서비스 아키텍처(MSA) |
-| 서비스 간 통신 | 첫 버전은 HTTP/JSON 기반 동기 API를 사용한다. |
+| 서비스 간 통신 | HTTP/JSON 동기 호출에 Spring HTTP Service Client와 `RestClient`를 사용한다. |
 | 개발용 API 문서화 | Spring MVC 컨트롤러와 DTO에서 springdoc-openapi로 OpenAPI 명세를 생성하고 Swagger UI로 제공한다. |
 | 외부 API 문서화 | 생성된 OpenAPI 명세를 Redocly CLI로 빌드해 Redoc 2 정적 HTML로 제공한다. |
 
-HTTP 클라이언트는 구현 시 선택한다. gRPC는 향후 필요에 따라 검토한다.
+상품·주문 서비스의 회원 조회 URL은 `commerce.member-service.base-url`로 지정한다. 기본 주소는 `http://127.0.0.1:8080`이다. 연결·읽기 타임아웃은 `spring.http.serviceclient.member` 설정에서 각각 3초로 지정한다.
 
 ## 로컬 Java 환경
 
@@ -46,7 +45,7 @@ sdk env
 
 | 항목 | 기준 |
 |---|---|
-| 빌드·로컬 실행 | 각 서비스를 독립적으로 빌드하고, 로컬에서 MySQL과 Redis를 포함한 전체 주문 흐름을 실행할 수 있어야 한다. |
+| 빌드·로컬 실행 | 각 서비스를 독립적으로 빌드하고, 로컬에서 MySQL을 사용해 전체 주문 흐름을 실행할 수 있어야 한다. |
 | 테스트 | 도메인 규칙은 단위 테스트로 검증한다. 동시 재고 차감과 서비스 간 호출 실패 후 재시도는 통합 테스트로 검증한다. |
 | DB 마이그레이션 | 서비스별 스키마 변경 이력을 버전 관리한다. 빈 DB 초기화와 기존 DB 업그레이드에 같은 이력을 사용한다. |
 | 운영 관측 | 서비스별 상태, 오류율, 응답 시간을 확인하고 하나의 주문 요청을 서비스 간에 추적할 수 있어야 한다. |
