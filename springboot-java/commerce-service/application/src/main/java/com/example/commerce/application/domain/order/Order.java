@@ -78,6 +78,15 @@ public final class Order {
         status = OrderStatus.SHIPPING;
     }
 
+    /** 배송 중 상태에서만 배송 완료할 수 있다. 배송 완료 상태로 바꾼다. */
+    public void deliver() {
+        if (status != OrderStatus.SHIPPING) {
+            throw new OrderStatusNotAllowedException();
+        }
+
+        status = OrderStatus.DELIVERED;
+    }
+
     public List<OrderItem> getItems() {
         return List.copyOf(items);
     }

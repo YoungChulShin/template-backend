@@ -247,4 +247,51 @@ public class OrderController {
                     long orderId) {
         orderManager.ship(orderId);
     }
+
+    @PostMapping("/{orderId}/deliver")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "주문 배송 완료 처리", operationId = "deliverOrder", description = "운영자가 배송 중 상태의 주문을 배송 완료로 바꾼다.")
+    @ApiResponse(responseCode = "204", description = "배송 완료 처리 성공")
+    @ApiResponse(
+            responseCode = "400",
+            description = "주문 ID가 유효하지 않음",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                            {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
+                            """)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "주문이 없음",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                            {"status":404,"code":"ORDER_NOT_FOUND","detail":"주문을 찾을 수 없습니다."}
+                            """)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "배송 중 상태가 아니거나 다른 요청이 주문을 먼저 변경함",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = {
+                                @ExampleObject(name = "처리할 수 없는 상태", value = """
+                                {"status":409,"code":"ORDER_STATUS_NOT_ALLOWED","detail":"현재 주문 상태에서는 처리할 수 없습니다."}
+                                """),
+                                @ExampleObject(name = "동시 변경", value = """
+                                {"status":409,"code":"ORDER_CONCURRENT_MODIFICATION","detail":"다른 요청이 주문을 먼저 변경했습니다. 다시 시도해 주세요."}
+                                """)
+                            }))
+    void deliver(
+            @Parameter(description = "주문 ID", example = "86")
+                    @Min(value = 1, message = "주문 ID는 1 이상이어야 합니다.")
+                    @PathVariable("orderId")
+                    long orderId) {
+        orderManager.deliver(orderId);
+    }
 }

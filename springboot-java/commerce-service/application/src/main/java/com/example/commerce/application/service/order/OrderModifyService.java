@@ -76,4 +76,14 @@ public class OrderModifyService implements OrderPlacer, OrderManager {
 
         events.publishEvent(new OrderShipped(orderId, order.getMemberId(), clock.instant()));
     }
+
+    @Override
+    @Transactional
+    public void deliver(long orderId) {
+        var order = orderFinder.find(orderId);
+
+        order.deliver();
+
+        orderRepository.update(order);
+    }
 }

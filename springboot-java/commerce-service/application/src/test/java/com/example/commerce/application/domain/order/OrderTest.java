@@ -125,4 +125,32 @@ class OrderTest {
         assertThatThrownBy(order::ship).isInstanceOf(OrderStatusNotAllowedException.class);
         assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPING);
     }
+
+    @Test
+    @DisplayName("배송 중인 주문을 배송 완료하면 배송 완료 상태로 바뀐다")
+    void deliversShippingOrder() {
+        var order = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+        order.ship();
+
+        order.deliver();
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+    }
+
+    @Test
+    @DisplayName("발송 전이거나 이미 배송 완료한 주문은 배송 완료할 수 없다")
+    void rejectsDeliveringNonShippingOrder() {
+        var order = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+
+        assertThatThrownBy(order::deliver).isInstanceOf(OrderStatusNotAllowedException.class);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.ORDERED);
+
+        order.ship();
+        order.deliver();
+
+        assertThatThrownBy(order::deliver).isInstanceOf(OrderStatusNotAllowedException.class);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+    }
 }
