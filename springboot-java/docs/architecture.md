@@ -138,7 +138,7 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 
 주문과 주문항목은 각각 식별자를 가지며, 주문 저장소가 두 엔티티를 함께 저장한다. 주문항목에는 상품 ID, 주문 시점의 단가, 수량을 저장한다. 입력 순서는 저장하지 않으며, 주문항목은 항목 ID 오름차순으로 일정하게 반환한다. 주문을 다시 읽을 때 총액은 저장한 단가와 수량으로 계산한다. 주문 변경은 `Order`가 상태 전이 규칙을 검사하며 스스로 바꾸고, 서비스는 바뀐 주문을 `OrderRepository.update(order)`로 저장한다. 서비스가 상태 값을 꺼내 저장소에 전달하지 않는다. 주문항목은 생성 후 바뀌지 않고 주문 상태만 여러 번 바뀌므로, [애그리거트 저장](coding-conventions.md#애그리거트-저장) 규칙에 따라 `save` 대신 `OrderJdbcRepository.updateStatus`(`@Modifying @Query`)로 주문 행만 갱신한다. `orders.version`으로 낙관적 잠금을 적용하며, 조회한 버전과 다르면 `ORDER_CONCURRENT_MODIFICATION`(409)으로 거절한다.
 
-도메인 이벤트는 해당 도메인의 `event` 패키지에 `record`로 정의한다. 공통 인터페이스 `domain.shared.event.DomainEvent`는 발생 시각을 `Instant occurredAt()`으로 제공한다. 예를 들어 `domain.order.event.OrderPlaced`는 주문 ID, 주문자 ID, 주문 시각을 담는다. 애플리케이션 서비스가 발행을 맡으며, 휴대폰 번호처럼 후속 처리에 필요한 값은 애플리케이션 이벤트에 함께 전달한다.
+도메인 이벤트는 해당 도메인의 `event` 패키지에 `record`로 정의한다. 공통 인터페이스 `domain.shared.event.DomainEvent`는 발생 시각을 `Instant occurredAt()`으로 제공한다. 예를 들어 `domain.order.event.OrderPlaced`는 주문 ID, 주문자 ID, 주문 시각을 담는다. 이벤트 record는 발생 시각을 받는 생성자와 받지 않는 생성자를 함께 둔다. 시각을 받지 않으면 생성 시점의 `Instant.now()`를 발생 시각으로 쓰고, `OrderPlaced`처럼 저장한 업무 시각이 있으면 그 값을 넘긴다. 애플리케이션 서비스가 발행을 맡으며, 휴대폰 번호처럼 후속 처리에 필요한 값은 애플리케이션 이벤트에 함께 전달한다.
 
 신규 주문은 DB가 ID를 발급하므로 서비스가 저장 결과로 `OrderPlaced`를 만든다. 취소·발송처럼 이벤트에 필요한 값이 이미 있는 상태 전이는 도메인에서 이벤트를 기록하고, 서비스가 저장 후 발행할 수 있다.
 

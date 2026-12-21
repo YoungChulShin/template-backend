@@ -105,6 +105,10 @@ Assert.notNull(value, "휴대폰 번호는 필수입니다.");
 - 참조 타입은 애그리거트 안에만 둔다. 필드 getter는 숨기고 ID 값을 반환하는 getter(`getProductId()`)를 제공한다. 명령, 포트, HTTP DTO는 ID 값을 쓴다. 그래야 진입 어댑터와 서비스가 Spring Data JDBC 타입을 알 필요가 없다.
 - 다른 서비스의 애그리거트(주문의 회원 등)는 참조할 클래스가 없으므로 ID 값(`long memberId`)으로 둔다.
 
+## 현재 시각
+
+`Clock` 빈을 두지 않는다. 서비스가 `Instant.now()`로 현재 시각을 구해 도메인에 인자로 넘긴다(예: `Order.place(command, Instant.now())`). 도메인은 현재 시각을 직접 구하지 않고 인자로 받으므로, 도메인과 저장소 테스트는 고정 시각을 넘겨 검증한다. 서비스 테스트에서 현재 시각은 호출 전후 시각 사이에 있는지로 검증한다. 시각에 따라 결과가 달라지는 규칙(만료, 기한 등)을 서비스나 HTTP 테스트에서 고정해야 할 때 `Clock` 주입을 다시 검토한다.
+
 ## enum 문서화
 
 운영 코드(`src/main/java/`)의 각 enum 상수에는 값의 의미를 설명하는 Javadoc을 작성한다. 중첩 enum에도 적용한다. Claude Code와 Codex의 `Stop` 훅에서 누락을 검사한다.

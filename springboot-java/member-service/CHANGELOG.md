@@ -1,5 +1,9 @@
 ## 변경 이력
 
+### v0.1.2 (2026-12-21)
+
+- `Clock` 빈을 제거하고 가입 시각을 `Instant.now()`로 구한다. API와 DB 스키마는 바뀌지 않았다.
+
 ### v0.1.1 (2026-12-20)
 
 - 회원 조회 응답의 OpenAPI 스키마 이름을 `GetMemberResponse`에서 `FindMemberResponse`로 바꿨다. 응답 JSON 본문은 바뀌지 않았다.

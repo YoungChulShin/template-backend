@@ -17,7 +17,7 @@ import com.example.commerce.application.port.out.member.MemberClient;
 import com.example.commerce.application.port.out.order.OrderRepository;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.service.support.TransactionRunner;
-import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.TreeMap;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +36,6 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
     private final OrderRepository orderRepository;
     private final TransactionRunner transactionRunner;
     private final ApplicationEventPublisher events;
-    private final Clock clock;
 
     @Override
     public Order place(OrderPlacementCommand command) {
@@ -57,7 +56,7 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
             orderItems.add(new PlaceOrderCommand.Item(product.getId(), product.getPrice(), item.quantity()));
         }
 
-        var order = Order.place(new PlaceOrderCommand(command.memberId(), orderItems), clock.instant());
+        var order = Order.place(new PlaceOrderCommand(command.memberId(), orderItems), Instant.now());
         products.values().forEach(productRepository::update);
 
         var saved = orderRepository.save(order);
@@ -76,7 +75,7 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
 
         orderRepository.update(order);
 
-        events.publishEvent(new OrderShipped(orderId, order.getMemberId(), clock.instant()));
+        events.publishEvent(new OrderShipped(orderId, order.getMemberId()));
     }
 
     @Override
@@ -101,7 +100,7 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
 
         restoreStock(order);
 
-        events.publishEvent(new OrderCanceled(orderId, memberId, clock.instant()));
+        events.publishEvent(new OrderCanceled(orderId, memberId));
     }
 
     /** 같은 상품의 항목은 합쳐서, 주문하기와 같은 상품 ID 순서로 복원한다. */
