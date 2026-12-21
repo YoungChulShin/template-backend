@@ -5,4 +5,6 @@ public interface OrderNotificationSender {
     void sendOrderPlaced(long orderId, String phoneNumber);
 
     void sendOrderShipped(long orderId, String phoneNumber);
+
+    void sendOrderCanceled(long orderId, String phoneNumber);
 }

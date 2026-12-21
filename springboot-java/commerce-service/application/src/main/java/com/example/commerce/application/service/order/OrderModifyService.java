@@ -3,9 +3,11 @@ package com.example.commerce.application.service.order;
 import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.OrderMemberNotFoundException;
 import com.example.commerce.application.domain.order.PlaceOrderCommand;
+import com.example.commerce.application.domain.order.event.OrderCanceled;
 import com.example.commerce.application.domain.order.event.OrderPlaced;
 import com.example.commerce.application.domain.order.event.OrderShipped;
 import com.example.commerce.application.domain.product.Product;
+import com.example.commerce.application.port.in.order.OrderCanceler;
 import com.example.commerce.application.port.in.order.OrderFinder;
 import com.example.commerce.application.port.in.order.OrderManager;
 import com.example.commerce.application.port.in.order.OrderPlacementCommand;
@@ -26,7 +28,7 @@ import org.springframework.util.Assert;
 
 @Service
 @RequiredArgsConstructor
-public class OrderModifyService implements OrderPlacer, OrderManager {
+public class OrderModifyService implements OrderPlacer, OrderManager, OrderCanceler {
     private final MemberClient memberClient;
     private final ProductFinder productFinder;
     private final OrderFinder orderFinder;
@@ -85,5 +87,33 @@ public class OrderModifyService implements OrderPlacer, OrderManager {
         order.deliver();
 
         orderRepository.update(order);
+    }
+
+    @Override
+    @Transactional
+    public void cancel(long orderId, long memberId) {
+        var order = orderFinder.find(orderId, memberId);
+
+        order.cancel();
+
+        // 같은 주문을 동시에 취소하면 버전 검사에서 한 요청만 통과하므로, 재고는 한 번만 복원된다.
+        orderRepository.update(order);
+
+        restoreStock(order);
+
+        events.publishEvent(new OrderCanceled(orderId, memberId, clock.instant()));
+    }
+
+    /** 같은 상품의 항목은 합쳐서, 주문하기와 같은 상품 ID 순서로 복원한다. */
+    private void restoreStock(Order order) {
+        var quantities = new TreeMap<Long, Integer>();
+        order.getItems().forEach(item -> quantities.merge(item.getProductId(), item.getQuantity(), Integer::sum));
+
+        quantities.forEach((productId, quantity) -> {
+            var product = productFinder.find(productId);
+            product.increaseStock(quantity);
+
+            productRepository.update(product);
+        });
     }
 }

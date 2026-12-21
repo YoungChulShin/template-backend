@@ -195,5 +195,8 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
         public void sendOrderShipped(long orderId, String phoneNumber) {
             shipped.add(new Shipped(orderId, phoneNumber));
         }
+
+        @Override
+        public void sendOrderCanceled(long orderId, String phoneNumber) {}
     }
 }

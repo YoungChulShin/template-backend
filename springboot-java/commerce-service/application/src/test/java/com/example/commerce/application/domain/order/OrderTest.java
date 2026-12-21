@@ -153,4 +153,37 @@ class OrderTest {
         assertThatThrownBy(order::deliver).isInstanceOf(OrderStatusNotAllowedException.class);
         assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
     }
+
+    @Test
+    @DisplayName("주문 완료 상태의 주문을 취소하면 취소 상태로 바뀐다")
+    void cancelsOrderedOrder() {
+        var order = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+
+        order.cancel();
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELED);
+    }
+
+    @Test
+    @DisplayName("배송 중, 배송 완료, 이미 취소한 주문은 취소할 수 없다")
+    void rejectsCancelingNonOrderedOrder() {
+        var shipping = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+        shipping.ship();
+        var delivered = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+        delivered.ship();
+        delivered.deliver();
+        var canceled = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+        canceled.cancel();
+
+        for (var order : List.of(shipping, delivered, canceled)) {
+            var status = order.getStatus();
+
+            assertThatThrownBy(order::cancel).isInstanceOf(OrderStatusNotAllowedException.class);
+            assertThat(order.getStatus()).isEqualTo(status);
+        }
+    }
 }

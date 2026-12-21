@@ -70,6 +70,13 @@ public final class Product {
         stockQuantity -= quantity;
     }
 
+    /** 취소된 주문의 수량만큼 재고를 되돌린다. 판매 중지 상품도 복원한다. */
+    public void increaseStock(int quantity) {
+        Assert.isTrue(quantity > 0, "복원 수량은 1 이상이어야 합니다.");
+
+        stockQuantity = Math.addExact(stockQuantity, quantity);
+    }
+
     private Product withId(Long id) {
         return new Product(id, name, price, stockQuantity, saleStatus);
     }

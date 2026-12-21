@@ -7,6 +7,7 @@ import com.example.commerce.adapter.in.web.api.order.dto.PlaceOrderRequest;
 import com.example.commerce.adapter.in.web.api.order.dto.PlaceOrderResponse;
 import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderStatus;
+import com.example.commerce.application.port.in.order.OrderCanceler;
 import com.example.commerce.application.port.in.order.OrderFinder;
 import com.example.commerce.application.port.in.order.OrderManager;
 import com.example.commerce.application.port.in.order.OrderPlacer;
@@ -46,6 +47,7 @@ public class OrderController {
     private final OrderPlacer orderPlacer;
     private final OrderFinder orderFinder;
     private final OrderManager orderManager;
+    private final OrderCanceler orderCanceler;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -293,5 +295,60 @@ public class OrderController {
                     @PathVariable("orderId")
                     long orderId) {
         orderManager.deliver(orderId);
+    }
+
+    @PostMapping("/{orderId}/cancel")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(
+            summary = "주문 취소",
+            operationId = "cancelOrder",
+            description =
+                    "요청한 회원의 주문 완료 상태 주문을 취소하고 재고를 복원한다. 다른 회원의 주문은 없는 주문과 같게 404를 반환한다. 커밋 후 주문자에게 취소 문자를 보내며, 알림 실패는 처리 결과에 영향을 주지 않는다.")
+    @ApiResponse(responseCode = "204", description = "주문 취소 성공")
+    @ApiResponse(
+            responseCode = "400",
+            description = "주문 ID 또는 요청 회원 ID가 없거나 유효하지 않음",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                            {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
+                            """)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "주문이 없거나 요청한 회원의 주문이 아님",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = @ExampleObject(value = """
+                            {"status":404,"code":"ORDER_NOT_FOUND","detail":"주문을 찾을 수 없습니다."}
+                            """)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "주문 완료 상태가 아니거나 다른 요청이 주문을 먼저 변경함",
+            content =
+                    @Content(
+                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            examples = {
+                                @ExampleObject(name = "처리할 수 없는 상태", value = """
+                                {"status":409,"code":"ORDER_STATUS_NOT_ALLOWED","detail":"현재 주문 상태에서는 처리할 수 없습니다."}
+                                """),
+                                @ExampleObject(name = "동시 변경", value = """
+                                {"status":409,"code":"ORDER_CONCURRENT_MODIFICATION","detail":"다른 요청이 주문을 먼저 변경했습니다. 다시 시도해 주세요."}
+                                """)
+                            }))
+    void cancel(
+            @Parameter(description = "주문 ID", example = "86")
+                    @Min(value = 1, message = "주문 ID는 1 이상이어야 합니다.")
+                    @PathVariable("orderId")
+                    long orderId,
+            @Parameter(in = ParameterIn.HEADER, description = "요청 회원 ID", example = "42")
+                    @Min(value = 1, message = "요청 회원 ID는 1 이상이어야 합니다.")
+                    @RequestHeader(MEMBER_ID_HEADER)
+                    long memberId) {
+        orderCanceler.cancel(orderId, memberId);
     }
 }

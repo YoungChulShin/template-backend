@@ -182,4 +182,25 @@ class ProductTest {
         assertThat(product.getName()).isEqualTo("텀블러");
         assertThat(product.getPrice()).isEqualTo(originalPrice);
     }
+
+    @ParameterizedTest
+    @CsvSource({"ON_SALE", "STOPPED"})
+    @DisplayName("취소 수량만큼 재고를 복원하며 판매 중지 상품도 복원한다")
+    void increasesStock(SaleStatus saleStatus) {
+        var product = Product.of(42L, "텀블러", Money.of(BigDecimal.TEN), 5, saleStatus);
+
+        product.increaseStock(3);
+
+        assertThat(product.getStockQuantity()).isEqualTo(8);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1})
+    @DisplayName("복원 수량이 1보다 작으면 재고를 바꾸지 않는다")
+    void rejectsNonPositiveStockIncrease(int quantity) {
+        var product = Product.of(42L, "텀블러", Money.of(BigDecimal.TEN), 5, SaleStatus.ON_SALE);
+
+        assertThatIllegalArgumentException().isThrownBy(() -> product.increaseStock(quantity));
+        assertThat(product.getStockQuantity()).isEqualTo(5);
+    }
 }

@@ -350,6 +350,9 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
 
         @Override
         public void sendOrderShipped(long orderId, String phoneNumber) {}
+
+        @Override
+        public void sendOrderCanceled(long orderId, String phoneNumber) {}
     }
 
     static final class ForcedOrderFailure extends RuntimeException {

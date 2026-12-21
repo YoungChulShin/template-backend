@@ -1,9 +1,11 @@
 package com.example.commerce.application.service.order;
 
+import com.example.commerce.application.domain.order.event.OrderCanceled;
 import com.example.commerce.application.domain.order.event.OrderShipped;
 import com.example.commerce.application.port.out.member.Member;
 import com.example.commerce.application.port.out.member.MemberClient;
 import com.example.commerce.application.port.out.notification.OrderNotificationSender;
+import java.util.function.BiConsumer;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -32,15 +34,25 @@ public class OrderNotificationService {
 
     @TransactionalEventListener
     void sendOrderShipped(OrderShipped event) {
+        sendToMember(event.orderId(), event.memberId(), "발송 알림", sender::sendOrderShipped);
+    }
+
+    @TransactionalEventListener
+    void sendOrderCanceled(OrderCanceled event) {
+        sendToMember(event.orderId(), event.memberId(), "취소 문자", sender::sendOrderCanceled);
+    }
+
+    /** 주문자 휴대폰 번호를 조회해 보낸다. 운영자 처리처럼 주문 시점에 번호를 받아 두지 않은 알림에 사용한다. */
+    private void sendToMember(long orderId, long memberId, String notification, BiConsumer<Long, String> send) {
         try {
             memberClient
-                    .find(event.memberId())
+                    .find(memberId)
                     .map(Member::phoneNumber)
                     .ifPresentOrElse(
-                            phoneNumber -> sender.sendOrderShipped(event.orderId(), phoneNumber),
-                            () -> log.warn("주문자를 찾지 못해 발송 알림을 보내지 못했습니다. 주문 ID " + event.orderId()));
+                            phoneNumber -> send.accept(orderId, phoneNumber),
+                            () -> log.warn("주문자를 찾지 못해 " + notification + "을 보내지 못했습니다. 주문 ID " + orderId));
         } catch (RuntimeException exception) {
-            log.warn("발송 알림을 보내지 못했습니다. 주문 ID " + event.orderId(), exception);
+            log.warn(notification + "을 보내지 못했습니다. 주문 ID " + orderId, exception);
         }
     }
 }

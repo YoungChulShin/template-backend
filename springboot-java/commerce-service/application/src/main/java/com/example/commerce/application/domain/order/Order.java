@@ -87,6 +87,15 @@ public final class Order {
         status = OrderStatus.DELIVERED;
     }
 
+    /** 주문 완료 상태에서만 취소할 수 있다. 취소 상태로 바꾼다. 재고 복원은 상품 애그리거트가 맡는다. */
+    public void cancel() {
+        if (status != OrderStatus.ORDERED) {
+            throw new OrderStatusNotAllowedException();
+        }
+
+        status = OrderStatus.CANCELED;
+    }
+
     public List<OrderItem> getItems() {
         return List.copyOf(items);
     }
