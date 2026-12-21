@@ -12,6 +12,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Transient;
+import org.springframework.data.jdbc.core.mapping.AggregateReference;
 import org.springframework.data.relational.core.mapping.MappedCollection;
 import org.springframework.data.relational.core.mapping.Table;
 import org.springframework.util.Assert;
@@ -63,7 +64,8 @@ public final class Order {
         validateItems(command.items());
 
         var items = command.items().stream()
-                .map(item -> new OrderItem(null, item.productId(), item.orderPrice(), item.quantity()))
+                .map(item -> new OrderItem(
+                        null, AggregateReference.to(item.productId()), item.orderPrice(), item.quantity()))
                 .toList();
 
         return new Order(null, command.memberId(), items, OrderStatus.ORDERED, orderedAt, 0);

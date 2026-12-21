@@ -71,7 +71,7 @@ springboot-java/
 
 ArchUnit으로 다음 의존성 경계를 검증한다.
 
-- 도메인은 도메인 자체에 의존한다. 포트는 도메인, 포트, 공통 페이징 타입에 의존할 수 있다. 두 계층에서 Java 표준 라이브러리, Lombok, Spring Core의 `org.springframework.util`을 공통 도구로 허용한다. 도메인에는 매핑 메타데이터인 `org.springframework.data.annotation`과 `org.springframework.data.relational.core.mapping`만 추가로 허용하며, Spring Data 리포지토리·페이징 API와 JDBC 접근 API는 허용하지 않는다.
+- 도메인은 도메인 자체에 의존한다. 포트는 도메인, 포트, 공통 페이징 타입에 의존할 수 있다. 두 계층에서 Java 표준 라이브러리, Lombok, Spring Core의 `org.springframework.util`을 공통 도구로 허용한다. 도메인에는 매핑 메타데이터인 `org.springframework.data.annotation`과 `org.springframework.data.relational.core.mapping`, 다른 애그리거트 참조 타입인 Spring Data JDBC의 `AggregateReference`만 추가로 허용하며, Spring Data 리포지토리·페이징 API와 JDBC 접근 API는 허용하지 않는다. 상품·주문 서비스의 `application` 모듈은 `AggregateReference` 때문에 `spring-data-jdbc`에 의존하므로, 그 밖의 JDBC 타입 사용은 ArchUnit이 막는다.
 - 애플리케이션은 어댑터와 실행점에 의존하지 않는다.
 - 어댑터는 애플리케이션 서비스 구현체, 실행점, 다른 어댑터를 직접 참조하지 않는다.
 - 진입 어댑터는 외부 연동 포트를 직접 참조하지 않는다. 예를 들어 회원 가입 컨트롤러는 `MemberRegister`를 호출하고, 저장 포트인 `MemberRepository`는 유스케이스에서 호출한다.
