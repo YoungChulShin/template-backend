@@ -6,11 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 
 import com.example.commerce.adapter.out.jdbc.JdbcConversionsConfiguration;
 import com.example.commerce.application.domain.product.Product;
-import com.example.commerce.application.domain.product.ProductNotFoundException;
 import com.example.commerce.application.domain.product.ProductSearch;
 import com.example.commerce.application.domain.product.RegisterProductCommand;
 import com.example.commerce.application.domain.product.SaleStatus;
 import com.example.commerce.application.domain.product.UpdateProductCommand;
+import com.example.commerce.application.domain.product.exception.ProductNotFoundException;
 import com.example.commerce.application.domain.shared.Money;
 import com.example.commerce.application.port.in.product.ProductManager;
 import com.example.commerce.application.port.out.product.ProductRepository;

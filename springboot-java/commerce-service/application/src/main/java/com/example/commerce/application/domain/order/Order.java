@@ -1,5 +1,6 @@
 package com.example.commerce.application.domain.order;
 
+import com.example.commerce.application.domain.order.exception.OrderStatusNotAllowedException;
 import com.example.commerce.application.domain.shared.Money;
 import java.time.Instant;
 import java.util.Collection;

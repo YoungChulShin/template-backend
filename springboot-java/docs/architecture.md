@@ -89,7 +89,7 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 공통 페이징 타입은 `application.support.page`에 둔다. `OffsetLimit`은 건너뛸 행 수와 최대 조회 건수를 담는다. 전체 건수를 포함하는 조회 결과는 `Page<T>`, 항목과 다음 묶음의 존재 여부를 제공하는 결과는 `Slice<T>`로 표현한다. Spring Data의 페이징 타입은 영속성 어댑터에서 변환한다.
 
-업무 규칙 위반과 유스케이스가 클라이언트에 알려야 하는 실패를 나타내는 예외는 해당 도메인 패키지에 둔다. 예를 들어 회원 등록 서비스는 이미 가입된 휴대폰 번호를 발견하면 `domain.member.DuplicatePhoneNumberException`을 던진다. 영속성 어댑터도 휴대폰 번호 유일 제약 위반을 같은 예외로 변환한다. 회원 서비스 조회에 실패하면 HTTP 어댑터가 `domain.order.OrderMemberLookupException`을 던진다.
+업무 규칙 위반과 유스케이스가 클라이언트에 알려야 하는 실패를 나타내는 예외는 해당 도메인의 `exception` 패키지에 둔다. 예를 들어 회원 등록 서비스는 이미 가입된 휴대폰 번호를 발견하면 `domain.member.exception.DuplicatePhoneNumberException`을 던진다. 영속성 어댑터도 휴대폰 번호 유일 제약 위반을 같은 예외로 변환한다. 회원 서비스 조회에 실패하면 HTTP 어댑터가 `domain.order.exception.OrderMemberLookupException`을 던진다.
 
 서비스별 `application.support.error.ErrorCode` enum에 클라이언트가 사용하는 오류 코드 문자열과 한글 메시지를 정의한다. Web API의 공통 `@RestControllerAdvice`가 도메인 예외에 대응하는 HTTP 상태를 정하고 `ProblemDetail`을 반환한다. 확장 필드 `code`에는 오류 코드 문자열을, `detail`에는 사용자에게 보여줄 메시지를 담는다.
 

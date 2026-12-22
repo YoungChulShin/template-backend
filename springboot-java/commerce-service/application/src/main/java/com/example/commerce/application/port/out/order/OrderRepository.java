@@ -1,9 +1,9 @@
 package com.example.commerce.application.port.out.order;
 
 import com.example.commerce.application.domain.order.Order;
-import com.example.commerce.application.domain.order.OrderConcurrentModificationException;
 import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderSummary;
+import com.example.commerce.application.domain.order.exception.OrderConcurrentModificationException;
 import com.example.commerce.application.support.page.Page;
 import java.util.Optional;
 

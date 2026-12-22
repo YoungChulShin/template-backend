@@ -1,11 +1,11 @@
 package com.example.commerce.application.service.order;
 
 import com.example.commerce.application.domain.order.Order;
-import com.example.commerce.application.domain.order.OrderMemberNotFoundException;
 import com.example.commerce.application.domain.order.PlaceOrderCommand;
 import com.example.commerce.application.domain.order.event.OrderCanceled;
 import com.example.commerce.application.domain.order.event.OrderPlaced;
 import com.example.commerce.application.domain.order.event.OrderShipped;
+import com.example.commerce.application.domain.order.exception.OrderMemberNotFoundException;
 import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.user.User;
 import com.example.commerce.application.port.in.order.OrderCanceler;

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import com.example.commerce.application.domain.product.exception.InsufficientStockException;
+import com.example.commerce.application.domain.product.exception.ProductNotOnSaleException;
 import com.example.commerce.application.domain.shared.Money;
 import com.example.commerce.application.support.error.ErrorCode;
 import java.math.BigDecimal;

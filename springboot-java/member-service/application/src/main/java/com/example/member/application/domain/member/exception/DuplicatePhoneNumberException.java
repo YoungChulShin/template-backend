@@ -1,4 +1,4 @@
-package com.example.member.application.domain.member;
+package com.example.member.application.domain.member.exception;
 
 import com.example.member.application.support.error.ErrorCode;
 

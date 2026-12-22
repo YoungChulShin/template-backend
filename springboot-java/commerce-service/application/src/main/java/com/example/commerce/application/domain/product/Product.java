@@ -1,5 +1,7 @@
 package com.example.commerce.application.domain.product;
 
+import com.example.commerce.application.domain.product.exception.InsufficientStockException;
+import com.example.commerce.application.domain.product.exception.ProductNotOnSaleException;
 import com.example.commerce.application.domain.shared.Money;
 import lombok.Getter;
 import org.springframework.data.annotation.Id;

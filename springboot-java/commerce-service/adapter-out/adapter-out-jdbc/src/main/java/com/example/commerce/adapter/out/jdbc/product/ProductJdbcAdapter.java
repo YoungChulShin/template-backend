@@ -2,8 +2,8 @@ package com.example.commerce.adapter.out.jdbc.product;
 
 import com.example.commerce.adapter.out.jdbc.StoredMoney;
 import com.example.commerce.application.domain.product.Product;
-import com.example.commerce.application.domain.product.ProductNotFoundException;
 import com.example.commerce.application.domain.product.ProductSearch;
+import com.example.commerce.application.domain.product.exception.ProductNotFoundException;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.support.page.Page;
 import java.util.Optional;

@@ -1,4 +1,4 @@
-package com.example.commerce.application.domain.product;
+package com.example.commerce.application.domain.product.exception;
 
 import com.example.commerce.application.support.error.ErrorCode;
 

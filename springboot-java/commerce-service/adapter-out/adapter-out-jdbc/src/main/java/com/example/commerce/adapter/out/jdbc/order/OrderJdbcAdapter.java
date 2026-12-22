@@ -2,10 +2,10 @@ package com.example.commerce.adapter.out.jdbc.order;
 
 import com.example.commerce.adapter.out.jdbc.StoredMoney;
 import com.example.commerce.application.domain.order.Order;
-import com.example.commerce.application.domain.order.OrderConcurrentModificationException;
 import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderStatus;
 import com.example.commerce.application.domain.order.OrderSummary;
+import com.example.commerce.application.domain.order.exception.OrderConcurrentModificationException;
 import com.example.commerce.application.domain.shared.Money;
 import com.example.commerce.application.port.out.order.OrderRepository;
 import com.example.commerce.application.support.page.Page;

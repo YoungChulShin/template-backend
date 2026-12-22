@@ -1,9 +1,9 @@
 package com.example.member.application.service.member;
 
-import com.example.member.application.domain.member.DuplicatePhoneNumberException;
 import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.PhoneNumber;
 import com.example.member.application.domain.member.RegisterMemberCommand;
+import com.example.member.application.domain.member.exception.DuplicatePhoneNumberException;
 import com.example.member.application.port.in.member.MemberRegister;
 import com.example.member.application.port.out.member.MemberRepository;
 import java.time.Instant;

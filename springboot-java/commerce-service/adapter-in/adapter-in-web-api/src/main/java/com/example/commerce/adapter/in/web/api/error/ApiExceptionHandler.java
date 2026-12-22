@@ -1,14 +1,14 @@
 package com.example.commerce.adapter.in.web.api.error;
 
 import com.example.commerce.adapter.in.web.api.auth.InvalidUserHeaderException;
-import com.example.commerce.application.domain.order.OrderConcurrentModificationException;
-import com.example.commerce.application.domain.order.OrderMemberLookupException;
-import com.example.commerce.application.domain.order.OrderMemberNotFoundException;
-import com.example.commerce.application.domain.order.OrderNotFoundException;
-import com.example.commerce.application.domain.order.OrderStatusNotAllowedException;
-import com.example.commerce.application.domain.product.InsufficientStockException;
-import com.example.commerce.application.domain.product.ProductNotFoundException;
-import com.example.commerce.application.domain.product.ProductNotOnSaleException;
+import com.example.commerce.application.domain.order.exception.OrderConcurrentModificationException;
+import com.example.commerce.application.domain.order.exception.OrderMemberLookupException;
+import com.example.commerce.application.domain.order.exception.OrderMemberNotFoundException;
+import com.example.commerce.application.domain.order.exception.OrderNotFoundException;
+import com.example.commerce.application.domain.order.exception.OrderStatusNotAllowedException;
+import com.example.commerce.application.domain.product.exception.InsufficientStockException;
+import com.example.commerce.application.domain.product.exception.ProductNotFoundException;
+import com.example.commerce.application.domain.product.exception.ProductNotOnSaleException;
 import com.example.commerce.application.support.error.ErrorCode;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;

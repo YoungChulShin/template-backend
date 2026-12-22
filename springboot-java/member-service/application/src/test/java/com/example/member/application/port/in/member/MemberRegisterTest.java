@@ -3,8 +3,8 @@ package com.example.member.application.port.in.member;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-import com.example.member.application.domain.member.DuplicatePhoneNumberException;
 import com.example.member.application.domain.member.MemberFixture;
+import com.example.member.application.domain.member.exception.DuplicatePhoneNumberException;
 import com.example.member.application.port.out.member.FakeMemberRepository;
 import com.example.member.application.service.member.MemberModifyService;
 import java.time.Instant;

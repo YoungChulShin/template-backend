@@ -1,8 +1,8 @@
 package com.example.member.adapter.out.jdbc.member;
 
-import com.example.member.application.domain.member.DuplicatePhoneNumberException;
 import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.PhoneNumber;
+import com.example.member.application.domain.member.exception.DuplicatePhoneNumberException;
 import com.example.member.application.port.out.member.MemberRepository;
 import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;

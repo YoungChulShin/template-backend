@@ -1,9 +1,9 @@
 package com.example.commerce.application.service.order;
 
 import com.example.commerce.application.domain.order.Order;
-import com.example.commerce.application.domain.order.OrderNotFoundException;
 import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderSummary;
+import com.example.commerce.application.domain.order.exception.OrderNotFoundException;
 import com.example.commerce.application.domain.user.User;
 import com.example.commerce.application.port.in.order.OrderFinder;
 import com.example.commerce.application.port.out.order.OrderRepository;
