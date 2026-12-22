@@ -1,6 +1,6 @@
 package com.example.commerce.application.domain.product;
 
-import com.example.commerce.application.domain.error.ErrorCode;
+import com.example.commerce.application.support.error.ErrorCode;
 
 public class ProductNotOnSaleException extends RuntimeException {
     private static final ErrorCode ERROR_CODE = ErrorCode.PRODUCT_NOT_ON_SALE;

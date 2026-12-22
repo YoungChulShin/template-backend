@@ -1,4 +1,4 @@
-package com.example.member.application.domain.error;
+package com.example.member.application.support.error;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

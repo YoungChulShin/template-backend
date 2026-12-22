@@ -1,6 +1,6 @@
 package com.example.commerce.adapter.out.http.member;
 
-import com.example.commerce.application.error.OrderMemberLookupException;
+import com.example.commerce.application.domain.order.OrderMemberLookupException;
 import com.example.commerce.application.port.out.member.Member;
 import com.example.commerce.application.port.out.member.MemberClient;
 import java.util.Optional;

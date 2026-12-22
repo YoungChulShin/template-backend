@@ -1,15 +1,15 @@
 package com.example.commerce.adapter.in.web.api.error;
 
 import com.example.commerce.adapter.in.web.api.auth.InvalidUserHeaderException;
-import com.example.commerce.application.domain.error.ErrorCode;
 import com.example.commerce.application.domain.order.OrderConcurrentModificationException;
+import com.example.commerce.application.domain.order.OrderMemberLookupException;
 import com.example.commerce.application.domain.order.OrderMemberNotFoundException;
 import com.example.commerce.application.domain.order.OrderNotFoundException;
 import com.example.commerce.application.domain.order.OrderStatusNotAllowedException;
 import com.example.commerce.application.domain.product.InsufficientStockException;
 import com.example.commerce.application.domain.product.ProductNotFoundException;
 import com.example.commerce.application.domain.product.ProductNotOnSaleException;
-import com.example.commerce.application.error.OrderMemberLookupException;
+import com.example.commerce.application.support.error.ErrorCode;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;

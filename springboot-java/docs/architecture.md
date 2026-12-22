@@ -55,7 +55,9 @@ springboot-java/
 │   ├── product/               ProductModifyService, ProductQueryService
 │   └── order/                 OrderModifyService, OrderNotificationService
 ├── support/
-│   └── page/                  OffsetLimit, Page, Slice
+│   ├── error/                 ErrorCode
+│   ├── page/                  OffsetLimit, Page, Slice
+│   └── transaction/           TransactionRunner
 └── port/
     ├── in/
     │   ├── product/           ProductManager
@@ -67,11 +69,19 @@ springboot-java/
         └── notification/      OrderNotificationSender
 ```
 
-회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
+회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
+
+`application` 바로 아래의 패키지는 다음 네 가지다.
+
+- `domain`: 도메인 모델과 업무 규칙, 도메인 예외
+- `port`: 진입 포트(`in`)와 외부 연동 포트(`out`)
+- `service`: 진입 포트를 구현하는 유스케이스
+- `support`: 오류 코드, 페이징, 트랜잭션 실행처럼 `application`에서 함께 쓰는 공통 코드. `error`, `page`, `transaction`처럼 용도별 패키지로 나눈다.
 
 ArchUnit으로 다음 의존성 경계를 검증한다.
 
-- 도메인은 도메인 자체에 의존한다. 포트는 도메인, 포트, 공통 페이징 타입에 의존할 수 있다. 두 계층에서 Java 표준 라이브러리, Lombok, Spring Core의 `org.springframework.util`을 공통 도구로 허용한다. 도메인에는 매핑 메타데이터인 `org.springframework.data.annotation`과 `org.springframework.data.relational.core.mapping`, 다른 애그리거트 참조 타입인 Spring Data JDBC의 `AggregateReference`만 추가로 허용하며, Spring Data 리포지토리·페이징 API와 JDBC 접근 API는 허용하지 않는다. 상품·주문 서비스의 `application` 모듈은 `AggregateReference` 때문에 `spring-data-jdbc`에 의존하므로, 그 밖의 JDBC 타입 사용은 ArchUnit이 막는다.
+- 도메인은 도메인 자체와 `support.error`의 `ErrorCode`에 의존할 수 있다. 포트는 도메인, 포트, 공통 페이징 타입에 의존할 수 있다. 두 계층에서 Java 표준 라이브러리, Lombok, Spring Core의 `org.springframework.util`을 공통 도구로 허용한다. 도메인에는 매핑 메타데이터인 `org.springframework.data.annotation`과 `org.springframework.data.relational.core.mapping`, 다른 애그리거트 참조 타입인 Spring Data JDBC의 `AggregateReference`만 추가로 허용하며, Spring Data 리포지토리·페이징 API와 JDBC 접근 API는 허용하지 않는다. 상품·주문 서비스의 `application` 모듈은 `AggregateReference` 때문에 `spring-data-jdbc`에 의존하므로, 그 밖의 JDBC 타입 사용은 ArchUnit이 막는다.
+- `application` 바로 아래에는 `domain`, `port`, `service`, `support` 패키지만 둔다.
 - 애플리케이션은 어댑터와 실행점에 의존하지 않는다.
 - 어댑터는 애플리케이션 서비스 구현체, 실행점, 다른 어댑터를 직접 참조하지 않는다.
 - 진입 어댑터는 외부 연동 포트를 직접 참조하지 않는다. 예를 들어 회원 가입 컨트롤러는 `MemberRegister`를 호출하고, 저장 포트인 `MemberRepository`는 유스케이스에서 호출한다.
@@ -79,9 +89,9 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 공통 페이징 타입은 `application.support.page`에 둔다. `OffsetLimit`은 건너뛸 행 수와 최대 조회 건수를 담는다. 전체 건수를 포함하는 조회 결과는 `Page<T>`, 항목과 다음 묶음의 존재 여부를 제공하는 결과는 `Slice<T>`로 표현한다. Spring Data의 페이징 타입은 영속성 어댑터에서 변환한다.
 
-업무 규칙 위반을 나타내는 예외는 해당 도메인 패키지에 둔다. 예를 들어 회원 등록 서비스는 이미 가입된 휴대폰 번호를 발견하면 `domain.member.DuplicatePhoneNumberException`을 던진다. 영속성 어댑터도 휴대폰 번호 유일 제약 위반을 같은 예외로 변환한다.
+업무 규칙 위반과 유스케이스가 클라이언트에 알려야 하는 실패를 나타내는 예외는 해당 도메인 패키지에 둔다. 예를 들어 회원 등록 서비스는 이미 가입된 휴대폰 번호를 발견하면 `domain.member.DuplicatePhoneNumberException`을 던진다. 영속성 어댑터도 휴대폰 번호 유일 제약 위반을 같은 예외로 변환한다. 회원 서비스 조회에 실패하면 HTTP 어댑터가 `domain.order.OrderMemberLookupException`을 던진다.
 
-서비스별 `application.domain.error.ErrorCode` enum에 클라이언트가 사용하는 오류 코드 문자열과 한글 메시지를 정의한다. Web API의 공통 `@RestControllerAdvice`가 도메인 예외에 대응하는 HTTP 상태를 정하고 `ProblemDetail`을 반환한다. 확장 필드 `code`에는 오류 코드 문자열을, `detail`에는 사용자에게 보여줄 메시지를 담는다.
+서비스별 `application.support.error.ErrorCode` enum에 클라이언트가 사용하는 오류 코드 문자열과 한글 메시지를 정의한다. Web API의 공통 `@RestControllerAdvice`가 도메인 예외에 대응하는 HTTP 상태를 정하고 `ProblemDetail`을 반환한다. 확장 필드 `code`에는 오류 코드 문자열을, `detail`에는 사용자에게 보여줄 메시지를 담는다.
 
 ## 포트 네이밍
 
@@ -122,7 +132,7 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 ## 트랜잭션 경계 정의
 
 - 애플리케이션 서비스 메서드 전체가 트랜잭션 단위면 `@Transactional`을 사용한다. 읽기 전용 메서드에는 `@Transactional(readOnly = true)`를 사용한다.
-- 메서드 안의 일부 구간만 트랜잭션으로 묶을 때는 `application.service.support`의 `TransactionRunner.run(() -> ...)`을 사용한다. 재고처럼 조회 결과가 쓰기 결정을 좌우하면 조회와 쓰기를 같은 구간에 둔다.
+- 메서드 안의 일부 구간만 트랜잭션으로 묶을 때는 `application.support.transaction`의 `TransactionRunner.run(() -> ...)`을 사용한다. 재고처럼 조회 결과가 쓰기 결정을 좌우하면 조회와 쓰기를 같은 구간에 둔다.
 
 `TransactionRunner`는 기본 전파 방식인 `REQUIRED`를 사용한다. 주문하기처럼 외부 호출을 트랜잭션 밖에서 해야 하는 진입점은 활성 트랜잭션이 없는 상태에서 호출한다.
 

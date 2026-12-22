@@ -1,6 +1,6 @@
 package com.example.commerce.application.domain.order;
 
-import com.example.commerce.application.domain.error.ErrorCode;
+import com.example.commerce.application.support.error.ErrorCode;
 
 public class OrderNotFoundException extends RuntimeException {
     private static final ErrorCode ERROR_CODE = ErrorCode.ORDER_NOT_FOUND;

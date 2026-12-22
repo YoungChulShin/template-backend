@@ -18,6 +18,7 @@ class CommerceArchitectureTest {
     private static final String BASE_PACKAGE = "com.example.commerce";
     private static final String APPLICATION = BASE_PACKAGE + ".application..";
     private static final String DOMAIN = BASE_PACKAGE + ".application.domain..";
+    private static final String ERROR_SUPPORT = BASE_PACKAGE + ".application.support.error..";
     private static final String PORT = BASE_PACKAGE + ".application.port..";
     private static final String PAGE_SUPPORT = BASE_PACKAGE + ".application.support.page..";
     private static final DescribedPredicate<JavaClass> SPRING_DATA_MAPPING_ANNOTATIONS = resideInAnyPackage(
@@ -37,15 +38,27 @@ class CommerceArchitectureTest {
             .importPackages(BASE_PACKAGE);
 
     @Test
-    @DisplayName("도메인은 도메인, 허용된 공통 도구, Spring Data 매핑 애너테이션과 AggregateReference에만 의존한다")
+    @DisplayName("애플리케이션의 최상위 패키지는 domain, port, service, support뿐이다")
+    void applicationHasOnlyAllowedTopLevelPackages() {
+        classes()
+                .that()
+                .resideInAPackage(APPLICATION)
+                .should()
+                .resideInAnyPackage(DOMAIN, PORT, SERVICE, BASE_PACKAGE + ".application.support..")
+                .check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    @DisplayName("도메인은 도메인, 오류 코드, 허용된 공통 도구, Spring Data 매핑 애너테이션과 AggregateReference에만 의존한다")
     void domainDependsOnlyOnDomainAndCommonUtilities() {
         classes()
                 .that()
                 .resideInAPackage(DOMAIN)
                 .should()
-                .onlyDependOnClassesThat(resideInAnyPackage(DOMAIN, "java..", "lombok..", "org.springframework.util..")
-                        .or(SPRING_DATA_MAPPING_ANNOTATIONS)
-                        .or(AGGREGATE_REFERENCE))
+                .onlyDependOnClassesThat(
+                        resideInAnyPackage(DOMAIN, ERROR_SUPPORT, "java..", "lombok..", "org.springframework.util..")
+                                .or(SPRING_DATA_MAPPING_ANNOTATIONS)
+                                .or(AGGREGATE_REFERENCE))
                 .check(PRODUCTION_CLASSES);
     }
 

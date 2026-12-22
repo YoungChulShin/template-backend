@@ -1,6 +1,6 @@
 package com.example.member.application.domain.member;
 
-import com.example.member.application.domain.error.ErrorCode;
+import com.example.member.application.support.error.ErrorCode;
 
 public class DuplicatePhoneNumberException extends RuntimeException {
     private static final ErrorCode ERROR_CODE = ErrorCode.DUPLICATE_PHONE_NUMBER;
