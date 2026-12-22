@@ -7,6 +7,7 @@ import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderSummary;
 import com.example.commerce.application.domain.order.event.OrderPlaced;
+import com.example.commerce.application.domain.user.User;
 import com.example.commerce.application.port.in.order.OrderPlacementCommand;
 import com.example.commerce.application.port.in.order.OrderPlacer;
 import com.example.commerce.application.port.out.member.MemberClient;
@@ -48,6 +49,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Import(OrderPlacerIntegrationTest.TestAdapters.class)
 @DisplayName("주문하기 통합 테스트")
 class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
+    private static final String VALID_REQUEST = """
+            {"items":[{"productId":1,"quantity":1}]}
+            """;
+
     private static final HttpServer memberServer = startMemberServer();
 
     @Autowired
@@ -80,8 +85,8 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     void placesOrderAndNotifiesAfterCommit() {
         var productId = registerProduct();
 
-        var response = placeOrder("""
-                {"memberId":42,"items":[{"productId":%d,"quantity":2},{"productId":%d,"quantity":3}]}
+        var response = placeOrder("42", """
+                {"items":[{"productId":%d,"quantity":2},{"productId":%d,"quantity":3}]}
                 """.formatted(productId, productId)).returnResult(PlacedOrderResponse.class);
 
         assertThat(RestTestClientResponse.from(response))
@@ -111,15 +116,15 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "{\"items\":[{\"productId\":1,\"quantity\":1}]}",
-                "{\"memberId\":42,\"items\":[]}",
-                "{\"memberId\":42,\"items\":[null]}",
-                "{\"memberId\":42,\"items\":[{\"productId\":0,\"quantity\":1}]}",
-                "{\"memberId\":42,\"items\":[{\"productId\":1,\"quantity\":0}]}"
+                "{}",
+                "{\"items\":[]}",
+                "{\"items\":[null]}",
+                "{\"items\":[{\"productId\":0,\"quantity\":1}]}",
+                "{\"items\":[{\"productId\":1,\"quantity\":0}]}"
             })
     @DisplayName("잘못된 주문 입력은 400을 반환한다")
     void rejectsInvalidOrder(String request) {
-        assertProblem(placeOrder(request), HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+        assertProblem(placeOrder("42", request), HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
     }
 
     @Test
@@ -154,6 +159,27 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     }
 
     @Test
+    @DisplayName("사용자 헤더가 없으면 본문에 회원 ID를 보내도 400을 반환한다")
+    void rejectsMissingUserHeaders() {
+        var result = client.post()
+                .uri("/api/v1/orders")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""
+                        {"memberId":42,"items":[{"productId":1,"quantity":1}]}
+                        """)
+                .exchange();
+
+        assertProblem(result, HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"0", "-1", "abc"})
+    @DisplayName("유효하지 않은 사용자 ID는 400과 입력 오류 코드를 반환한다")
+    void rejectsInvalidUserId(String userId) {
+        assertProblem(placeOrder(userId, VALID_REQUEST), HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+    }
+
+    @Test
     @DisplayName("OpenAPI에 주문하기 입력과 주문항목 스키마, 성공·실패 응답을 명시한다")
     void documentsOrderPlacement() {
         var response = client.get().uri("/v3/api-docs").exchange();
@@ -165,6 +191,8 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         document.extractingPath("$.components.schemas.PlaceOrderRequest.properties.items.items['$ref']")
                 .isEqualTo("#/components/schemas/PlaceOrderRequestItem");
         document.hasPath("$.components.schemas.PlaceOrderRequestItem.properties.quantity");
+        document.doesNotHavePath("$.components.schemas.PlaceOrderRequest.properties.memberId");
+        document.extractingPath(operation + ".parameters[*].name").asArray().containsExactly("X-User-Id");
         document.hasPath(operation + ".requestBody.content['application/json'].schema");
         document.hasPath(operation + ".responses['201'].content['application/json'].schema");
         for (var status : List.of("400", "404", "409", "503")) {
@@ -177,7 +205,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     void rollsBackStockAndOrderWithoutNotifying() {
         var productId = registerProduct();
 
-        var failure = catchThrowable(() -> orderPlacer.place(command(43L, productId, 3)));
+        var failure = catchThrowable(() -> orderPlacer.place(new User(43L), command(productId, 3)));
 
         assertThat(failure).isInstanceOfSatisfying(ForcedOrderFailure.class, exception -> {
             assertThat(orders.findById(exception.orderId)).isEmpty();
@@ -199,14 +227,15 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     }
 
     private RestTestClient.ResponseSpec placeOrder(long memberId, long productId, int quantity) {
-        return placeOrder("""
-                {"memberId":%d,"items":[{"productId":%d,"quantity":%d}]}
-                """.formatted(memberId, productId, quantity));
+        return placeOrder(String.valueOf(memberId), """
+                {"items":[{"productId":%d,"quantity":%d}]}
+                """.formatted(productId, quantity));
     }
 
-    private RestTestClient.ResponseSpec placeOrder(String request) {
+    private RestTestClient.ResponseSpec placeOrder(String userId, String request) {
         return client.post()
                 .uri("/api/v1/orders")
+                .header("X-User-Id", userId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
                 .exchange();
@@ -223,8 +252,8 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
 
     private record PlacedOrderResponse(long orderId) {}
 
-    private static OrderPlacementCommand command(long memberId, long productId, int quantity) {
-        return new OrderPlacementCommand(memberId, List.of(new OrderPlacementCommand.Item(productId, quantity)));
+    private static OrderPlacementCommand command(long productId, int quantity) {
+        return new OrderPlacementCommand(List.of(new OrderPlacementCommand.Item(productId, quantity)));
     }
 
     private static HttpServer startMemberServer() {
@@ -314,8 +343,8 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
                 }
 
                 @Override
-                public Page<OrderSummary> findAll(OrderSearch search) {
-                    return delegate.findAll(search);
+                public Page<OrderSummary> findAll(long memberId, OrderSearch search) {
+                    return delegate.findAll(memberId, search);
                 }
             };
         }

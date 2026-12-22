@@ -1,5 +1,6 @@
 package com.example.commerce.adapter.in.web.api.error;
 
+import com.example.commerce.adapter.in.web.api.auth.InvalidUserHeaderException;
 import com.example.commerce.application.domain.error.ErrorCode;
 import com.example.commerce.application.domain.order.OrderConcurrentModificationException;
 import com.example.commerce.application.domain.order.OrderMemberNotFoundException;
@@ -24,7 +25,8 @@ public class ApiExceptionHandler {
         MethodArgumentNotValidException.class,
         HttpMessageNotReadableException.class,
         MethodArgumentTypeMismatchException.class,
-        MissingRequestHeaderException.class
+        MissingRequestHeaderException.class,
+        InvalidUserHeaderException.class
     })
     ApiProblemDetail handleInvalidRequest() {
         return new ApiProblemDetail(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_REQUEST);

@@ -7,6 +7,7 @@ import com.example.commerce.application.domain.order.event.OrderCanceled;
 import com.example.commerce.application.domain.order.event.OrderPlaced;
 import com.example.commerce.application.domain.order.event.OrderShipped;
 import com.example.commerce.application.domain.product.Product;
+import com.example.commerce.application.domain.user.User;
 import com.example.commerce.application.port.in.order.OrderCanceler;
 import com.example.commerce.application.port.in.order.OrderFinder;
 import com.example.commerce.application.port.in.order.OrderManager;
@@ -38,15 +39,15 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
     private final ApplicationEventPublisher events;
 
     @Override
-    public Order place(OrderPlacementCommand command) {
+    public Order place(User user, OrderPlacementCommand command) {
         Assert.notNull(command, "주문 명령은 필수입니다.");
 
-        var member = memberClient.find(command.memberId()).orElseThrow(OrderMemberNotFoundException::new);
+        var member = memberClient.find(user.id()).orElseThrow(OrderMemberNotFoundException::new);
 
-        return transactionRunner.run(() -> placeAndReserveStock(command, member.phoneNumber()));
+        return transactionRunner.run(() -> placeAndReserveStock(user.id(), command, member.phoneNumber()));
     }
 
-    private Order placeAndReserveStock(OrderPlacementCommand command, String phoneNumber) {
+    private Order placeAndReserveStock(long memberId, OrderPlacementCommand command, String phoneNumber) {
         var products = new TreeMap<Long, Product>();
         var orderItems = new ArrayList<PlaceOrderCommand.Item>();
         for (var item : command.items()) {
@@ -56,7 +57,7 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
             orderItems.add(new PlaceOrderCommand.Item(product.getId(), product.getPrice(), item.quantity()));
         }
 
-        var order = Order.place(new PlaceOrderCommand(command.memberId(), orderItems), Instant.now());
+        var order = Order.place(new PlaceOrderCommand(memberId, orderItems), Instant.now());
         products.values().forEach(productRepository::update);
 
         var saved = orderRepository.save(order);
@@ -90,8 +91,8 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
 
     @Override
     @Transactional
-    public void cancel(long orderId, long memberId) {
-        var order = orderFinder.find(orderId, memberId);
+    public void cancel(User user, long orderId) {
+        var order = orderFinder.find(user, orderId);
 
         order.cancel();
 
@@ -100,7 +101,7 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
 
         restoreStock(order);
 
-        events.publishEvent(new OrderCanceled(orderId, memberId));
+        events.publishEvent(new OrderCanceled(orderId, order.getMemberId()));
     }
 
     /** 같은 상품의 항목은 합쳐서, 주문하기와 같은 상품 ID 순서로 복원한다. */

@@ -21,5 +21,5 @@ public interface OrderRepository {
     void update(Order order);
 
     /** 주문자의 주문 요약을 최신순(ID 내림차순)으로 반환한다. */
-    Page<OrderSummary> findAll(OrderSearch search);
+    Page<OrderSummary> findAll(long memberId, OrderSearch search);
 }

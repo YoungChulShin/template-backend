@@ -9,11 +9,6 @@ import jakarta.validation.constraints.Positive;
 import java.util.List;
 
 public record PlaceOrderRequest(
-        @NotNull(message = "주문자 ID는 필수입니다.")
-        @Positive(message = "주문자 ID는 0보다 커야 합니다.")
-        @Schema(description = "주문자 회원 ID", example = "42", minimum = "1")
-        Long memberId,
-
         @NotEmpty(message = "주문항목은 한 개 이상이어야 합니다.") @Schema(description = "주문할 상품과 수량")
         List<@NotNull(message = "주문항목은 필수입니다.") @Valid Item> items) {
     public OrderPlacementCommand toCommand() {
@@ -21,7 +16,7 @@ public record PlaceOrderRequest(
                 .map(item -> new OrderPlacementCommand.Item(item.productId(), item.quantity()))
                 .toList();
 
-        return new OrderPlacementCommand(memberId, orderItems);
+        return new OrderPlacementCommand(orderItems);
     }
 
     @Schema(name = "PlaceOrderRequestItem", description = "주문할 상품과 수량")

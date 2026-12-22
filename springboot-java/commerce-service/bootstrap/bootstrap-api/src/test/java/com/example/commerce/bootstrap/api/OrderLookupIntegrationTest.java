@@ -65,21 +65,21 @@ class OrderLookupIntegrationTest extends OrderHttpIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "-1", "abc"})
-    @DisplayName("유효하지 않은 요청 회원 ID는 400과 입력 오류 코드를 반환한다")
-    void rejectsInvalidMemberId(String memberId) {
-        assertProblem(findOrder(1L, memberId), HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+    @DisplayName("유효하지 않은 사용자 ID는 400과 입력 오류 코드를 반환한다")
+    void rejectsInvalidUserId(String userId) {
+        assertProblem(findOrder(1L, userId), HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
     }
 
     @Test
-    @DisplayName("요청 회원 ID 헤더가 없으면 400과 입력 오류 코드를 반환한다")
-    void rejectsMissingMemberId() {
+    @DisplayName("사용자 헤더가 없으면 400과 입력 오류 코드를 반환한다")
+    void rejectsMissingUserHeaders() {
         var result = client.get().uri("/api/v1/orders/{orderId}", 1L).exchange();
 
         assertProblem(result, HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
     }
 
     @Test
-    @DisplayName("OpenAPI에 주문 상세 조회의 요청 회원 헤더와 성공·오류 응답을 문서화한다")
+    @DisplayName("OpenAPI에 주문 상세 조회의 사용자 헤더와 성공·오류 응답을 문서화한다")
     void documentsOrderLookup() {
         var response = client.get().uri("/v3/api-docs").exchange();
         var document =
@@ -92,7 +92,7 @@ class OrderLookupIntegrationTest extends OrderHttpIntegrationTest {
         document.hasPath("$.components.schemas.FindOrderResponseItem.properties.itemAmount");
         document.extractingPath(operation + ".parameters[?(@.in == 'header')].name")
                 .asArray()
-                .containsExactly("X-Member-Id");
+                .containsExactly("X-User-Id");
         document.hasPath(operation + ".responses['200'].content['application/json'].schema");
         for (var status : List.of("400", "404")) {
             document.hasPath(operation + ".responses['" + status + "'].content['application/problem+json'].schema");
@@ -102,7 +102,7 @@ class OrderLookupIntegrationTest extends OrderHttpIntegrationTest {
     private RestTestClient.ResponseSpec findOrder(Object orderId, String memberId) {
         return client.get()
                 .uri("/api/v1/orders/{orderId}", orderId)
-                .header("X-Member-Id", memberId)
+                .header("X-User-Id", memberId)
                 .exchange();
     }
 

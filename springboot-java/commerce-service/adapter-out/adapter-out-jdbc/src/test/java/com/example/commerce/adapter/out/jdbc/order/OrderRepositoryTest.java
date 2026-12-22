@@ -147,8 +147,8 @@ class OrderRepositoryTest extends MySqlContainerTest {
         var third = placeOrder(1001L, productId);
         placeOrder(1002L, productId);
 
-        var firstPage = orderRepository.findAll(new OrderSearch(1001L, Optional.empty(), 0, 2));
-        var secondPage = orderRepository.findAll(new OrderSearch(1001L, Optional.empty(), 1, 2));
+        var firstPage = orderRepository.findAll(1001L, new OrderSearch(Optional.empty(), 0, 2));
+        var secondPage = orderRepository.findAll(1001L, new OrderSearch(Optional.empty(), 1, 2));
 
         assertThat(firstPage.items()).extracting(OrderSummary::orderId).containsExactly(third, second);
         assertThat(secondPage.items()).extracting(OrderSummary::orderId).containsExactly(first);
@@ -170,7 +170,7 @@ class OrderRepositoryTest extends MySqlContainerTest {
         var saved = orderRepository.save(Order.place(command, Instant.parse("2026-12-20T01:23:45.123456789Z")));
 
         var summary = orderRepository
-                .findAll(new OrderSearch(1004L, Optional.empty(), 0, 20))
+                .findAll(1004L, new OrderSearch(Optional.empty(), 0, 20))
                 .items()
                 .getFirst();
 
@@ -193,7 +193,7 @@ class OrderRepositoryTest extends MySqlContainerTest {
                 .param(canceled)
                 .update();
 
-        var result = orderRepository.findAll(new OrderSearch(1003L, Optional.of(OrderStatus.CANCELED), 0, 20));
+        var result = orderRepository.findAll(1003L, new OrderSearch(Optional.of(OrderStatus.CANCELED), 0, 20));
 
         assertThat(result.items())
                 .extracting(OrderSummary::orderId)

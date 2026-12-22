@@ -91,7 +91,7 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 같은 역할에서 함께 사용하는 유스케이스는 한 포트에 둘 수 있다. 예를 들어 `ProductManager`는 운영자의 상품 등록과 정보 수정을 제공하며, 판매 중지와 재개도 구현 시 같은 포트에 둔다. 목록과 상세 조회는 `ProductFinder`가 맡는다. 주문과 취소에 따른 재고 변경은 각 주문 유스케이스에서 처리한다.
 
-메서드 이름은 용어사전의 도메인 동사를 사용한다. 상품 등록은 `ProductManager.register(command)`, 상품 정보 수정은 `ProductManager.updateInfo(productId, command)`, 주문하기는 `OrderPlacer.place(command)`, 주문 상세 조회는 `OrderFinder.find(orderId, memberId)`로 표현한다.
+메서드 이름은 용어사전의 도메인 동사를 사용한다. 상품 등록은 `ProductManager.register(command)`, 상품 정보 수정은 `ProductManager.updateInfo(productId, command)`, 주문하기는 `OrderPlacer.place(user, command)`, 주문 상세 조회는 `OrderFinder.find(user, orderId)`로 표현한다.
 
 Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 변환한다. 서비스와 도메인이 같은 명령을 사용하면 `RegisterMemberCommand`처럼 명령을 도메인 패키지에 두고 그대로 전달한다.
 

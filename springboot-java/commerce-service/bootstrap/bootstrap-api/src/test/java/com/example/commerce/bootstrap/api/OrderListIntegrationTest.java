@@ -73,19 +73,19 @@ class OrderListIntegrationTest extends OrderHttpIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "-1", "abc"})
-    @DisplayName("유효하지 않은 요청 회원 ID는 400과 입력 오류 코드를 반환한다")
-    void rejectsInvalidMemberId(String memberId) {
-        assertProblem(request(memberId, ""), HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+    @DisplayName("유효하지 않은 사용자 ID는 400과 입력 오류 코드를 반환한다")
+    void rejectsInvalidUserId(String userId) {
+        assertProblem(request(userId, ""), HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
     }
 
     @Test
-    @DisplayName("요청 회원 ID 헤더가 없으면 400과 입력 오류 코드를 반환한다")
-    void rejectsMissingMemberId() {
+    @DisplayName("사용자 헤더가 없으면 400과 입력 오류 코드를 반환한다")
+    void rejectsMissingUserHeaders() {
         assertProblem(client.get().uri("/api/v1/orders").exchange(), HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
     }
 
     @Test
-    @DisplayName("OpenAPI에 내 주문 목록 조회의 요청 회원 헤더, 검색 조건, 목록 항목 스키마와 성공·오류 응답을 문서화한다")
+    @DisplayName("OpenAPI에 내 주문 목록 조회의 사용자 헤더, 검색 조건, 목록 항목 스키마와 성공·오류 응답을 문서화한다")
     void documentsOrderList() {
         var response = client.get().uri("/v3/api-docs").exchange();
         var document =
@@ -95,7 +95,7 @@ class OrderListIntegrationTest extends OrderHttpIntegrationTest {
         document.extractingPath(operation + ".operationId").isEqualTo("listOrders");
         document.extractingPath(operation + ".parameters[?(@.in == 'header')].name")
                 .asArray()
-                .containsExactly("X-Member-Id");
+                .containsExactly("X-User-Id");
         for (var parameter : List.of("status", "page", "size")) {
             document.hasPath(operation + ".parameters[?(@.name == '" + parameter + "')]");
         }
@@ -120,7 +120,7 @@ class OrderListIntegrationTest extends OrderHttpIntegrationTest {
     private RestTestClient.ResponseSpec request(String memberId, String query) {
         return client.get()
                 .uri("/api/v1/orders" + query)
-                .header("X-Member-Id", memberId)
+                .header("X-User-Id", memberId)
                 .exchange();
     }
 

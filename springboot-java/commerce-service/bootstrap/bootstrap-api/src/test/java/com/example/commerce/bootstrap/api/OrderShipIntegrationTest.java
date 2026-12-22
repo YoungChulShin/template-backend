@@ -144,7 +144,7 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
     private String status(long orderId, long memberId) {
         var result = client.get()
                 .uri("/api/v1/orders/{orderId}", orderId)
-                .header("X-Member-Id", String.valueOf(memberId))
+                .header("X-User-Id", String.valueOf(memberId))
                 .exchange();
 
         var response = result.returnResult(OrderStatusOnly.class);

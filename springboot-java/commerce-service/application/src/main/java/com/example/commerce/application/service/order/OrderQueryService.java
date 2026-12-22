@@ -4,6 +4,7 @@ import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.OrderNotFoundException;
 import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderSummary;
+import com.example.commerce.application.domain.user.User;
 import com.example.commerce.application.port.in.order.OrderFinder;
 import com.example.commerce.application.port.out.order.OrderRepository;
 import com.example.commerce.application.support.page.Page;
@@ -24,16 +25,16 @@ public class OrderQueryService implements OrderFinder {
 
     @Override
     @Transactional(readOnly = true)
-    public Order find(long orderId, long memberId) {
+    public Order find(User user, long orderId) {
         return orderRepository
                 .findById(orderId)
-                .filter(order -> order.getMemberId() == memberId)
+                .filter(order -> order.getMemberId() == user.id())
                 .orElseThrow(OrderNotFoundException::new);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<OrderSummary> findAll(OrderSearch search) {
-        return orderRepository.findAll(search);
+    public Page<OrderSummary> findAll(User user, OrderSearch search) {
+        return orderRepository.findAll(user.id(), search);
     }
 }

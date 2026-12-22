@@ -142,22 +142,22 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"0", "-1", "abc"})
-    @DisplayName("유효하지 않은 주문 ID 또는 요청 회원 ID는 400과 입력 오류 코드를 반환한다")
+    @DisplayName("유효하지 않은 주문 ID 또는 사용자 ID는 400과 입력 오류 코드를 반환한다")
     void rejectsInvalidIds(String id) {
         assertProblem(cancel(id, "42"), HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
         assertProblem(cancel(1L, id), HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
     }
 
     @Test
-    @DisplayName("요청 회원 ID 헤더가 없으면 400과 입력 오류 코드를 반환한다")
-    void rejectsMissingMemberId() {
+    @DisplayName("사용자 헤더가 없으면 400과 입력 오류 코드를 반환한다")
+    void rejectsMissingUserHeaders() {
         var result = client.post().uri("/api/v1/orders/{orderId}/cancel", 1L).exchange();
 
         assertProblem(result, HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
     }
 
     @Test
-    @DisplayName("OpenAPI에 주문 취소의 요청 회원 헤더와 성공·오류 응답을 문서화한다")
+    @DisplayName("OpenAPI에 주문 취소의 사용자 헤더와 성공·오류 응답을 문서화한다")
     void documentsOrderCancel() {
         var response = client.get().uri("/v3/api-docs").exchange();
         var document =
@@ -167,7 +167,7 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
         document.extractingPath(operation + ".operationId").isEqualTo("cancelOrder");
         document.extractingPath(operation + ".parameters[?(@.in == 'header')].name")
                 .asArray()
-                .containsExactly("X-Member-Id");
+                .containsExactly("X-User-Id");
         document.hasPath(operation + ".responses['204']");
         for (var status : List.of("400", "404", "409")) {
             document.hasPath(operation + ".responses['" + status + "'].content['application/problem+json'].schema");
@@ -178,9 +178,10 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
     private long placeOrder(long productId) {
         var result = client.post()
                 .uri("/api/v1/orders")
+                .header("X-User-Id", "42")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
-                        {"memberId":42,"items":[{"productId":%d,"quantity":2},{"productId":%d,"quantity":3}]}
+                        {"items":[{"productId":%d,"quantity":2},{"productId":%d,"quantity":3}]}
                         """.formatted(productId, productId))
                 .exchange()
                 .returnResult(PlacedOrder.class);
@@ -192,14 +193,14 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
     private RestTestClient.ResponseSpec cancel(Object orderId, String memberId) {
         return client.post()
                 .uri("/api/v1/orders/{orderId}/cancel", orderId)
-                .header("X-Member-Id", memberId)
+                .header("X-User-Id", memberId)
                 .exchange();
     }
 
     private String status(long orderId) {
         var response = client.get()
                 .uri("/api/v1/orders/{orderId}", orderId)
-                .header("X-Member-Id", "42")
+                .header("X-User-Id", "42")
                 .exchange()
                 .returnResult(OrderStatusOnly.class);
 

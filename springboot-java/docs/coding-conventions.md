@@ -32,9 +32,16 @@ HTTP 요청·응답 DTO는 엔드포인트의 `operationId`를 PascalCase로 바
 
 엔드포인트마다 별도의 DTO를 둔다. 목록 항목이나 하위 항목처럼 응답 안에 반복되는 구조는 다른 엔드포인트의 DTO를 재사용하지 않고 `ListProductsResponse.Item`처럼 해당 DTO 안의 중첩 `record`로 선언한다. springdoc은 중첩 `record`의 스키마 이름을 단순 클래스명으로 정해 같은 이름의 스키마를 하나로 덮어쓰므로, 중첩 `record`에는 `@Schema(name = "ListProductsResponseItem")`처럼 바깥 DTO 이름을 붙인 스키마 이름을 지정한다.
 
-## 요청 회원 식별
+## 요청 사용자 식별
 
-인증을 붙이기 전까지 "주문자 본인만" 같은 규칙이 필요한 API는 게이트웨이가 인증한 회원 ID를 `X-Member-Id` 헤더로 받는다고 가정한다. 컨트롤러는 헤더 값을 1 이상으로 검증해 유스케이스에 전달하고, 헤더가 없거나 유효하지 않으면 입력 오류를 반환한다. 다른 회원의 자원을 요청하면 존재를 드러내지 않도록 없는 자원과 같은 404를 반환한다. 예를 들어 `OrderFinder.find(orderId, memberId)`는 다른 회원의 주문에 `ORDER_NOT_FOUND`를 반환한다.
+`User`는 API를 호출한 사용자다. 지금은 사용자가 회원뿐이므로 `User.id`를 회원 ID로 쓴다. 운영자 권한을 도입하면 사용자 유형을 추가하고, 운영자 ID를 회원 ID로 쓰지 않도록 구분한다.
+
+인증을 붙이기 전까지 게이트웨이가 인증을 마치고 `X-User-Id` 헤더를 채운다고 가정한다. 사용자를 알아야 하는 API는 컨트롤러 메서드에서 `User`를 파라미터로 받고, 헤더를 직접 읽거나 요청 본문으로 회원 ID를 받지 않는다. `UserArgumentResolver`가 헤더를 `User`로 바꾸고, `UserHeaderDocumentation`이 OpenAPI에 헤더를 추가한다.
+
+- `User`는 `domain.user`에 두고, 헤더를 읽는 코드는 진입 어댑터의 `auth` 패키지에 둔다. 컨트롤러는 `User`를 그대로 진입 포트에 넘긴다(예: `OrderCanceler.cancel(user, orderId)`). 외부 연동 포트와 애그리거트는 `User` 대신 회원 ID를 받는다.
+- 컨트롤러, 진입 포트, 서비스에서 `User`를 받는 메서드는 `User`를 항상 첫 번째 파라미터로 둔다.
+- 헤더가 없거나 유효하지 않으면 `400 INVALID_REQUEST`를 반환한다.
+- 다른 회원의 자원을 요청하면 존재를 드러내지 않도록 없는 자원과 같은 404를 반환한다. 예를 들어 `OrderFinder.find(user, orderId)`는 다른 회원의 주문에 `ORDER_NOT_FOUND`를 반환한다.
 
 ## HTTP API 문서화
 

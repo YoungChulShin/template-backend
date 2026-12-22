@@ -7,13 +7,13 @@ import com.example.commerce.adapter.in.web.api.order.dto.PlaceOrderRequest;
 import com.example.commerce.adapter.in.web.api.order.dto.PlaceOrderResponse;
 import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderStatus;
+import com.example.commerce.application.domain.user.User;
 import com.example.commerce.application.port.in.order.OrderCanceler;
 import com.example.commerce.application.port.in.order.OrderFinder;
 import com.example.commerce.application.port.in.order.OrderManager;
 import com.example.commerce.application.port.in.order.OrderPlacer;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -30,7 +30,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -41,9 +40,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 @Tag(name = "주문")
 public class OrderController {
-    /** 게이트웨이가 인증한 회원 ID를 전달하는 헤더. 인증을 붙이기 전까지 요청자를 식별하는 데 쓴다. */
-    static final String MEMBER_ID_HEADER = "X-Member-Id";
-
     private final OrderPlacer orderPlacer;
     private final OrderFinder orderFinder;
     private final OrderManager orderManager;
@@ -61,7 +57,7 @@ public class OrderController {
                             schema = @Schema(implementation = PlaceOrderResponse.class)))
     @ApiResponse(
             responseCode = "400",
-            description = "주문 입력이 유효하지 않음",
+            description = "사용자 헤더 또는 주문 입력이 없거나 유효하지 않음",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -109,8 +105,8 @@ public class OrderController {
                             examples = @ExampleObject(value = """
                             {"status":503,"code":"ORDER_MEMBER_LOOKUP_UNAVAILABLE","detail":"주문자 정보를 확인할 수 없습니다."}
                             """)))
-    PlaceOrderResponse place(@Valid @RequestBody PlaceOrderRequest request) {
-        var order = orderPlacer.place(request.toCommand());
+    PlaceOrderResponse place(User user, @Valid @RequestBody PlaceOrderRequest request) {
+        var order = orderPlacer.place(user, request.toCommand());
 
         return PlaceOrderResponse.from(order);
     }
@@ -129,7 +125,7 @@ public class OrderController {
                             schema = @Schema(implementation = FindOrderResponse.class)))
     @ApiResponse(
             responseCode = "400",
-            description = "주문 ID 또는 요청 회원 ID가 없거나 유효하지 않음",
+            description = "주문 ID 또는 사용자 헤더가 없거나 유효하지 않음",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -148,15 +144,12 @@ public class OrderController {
                             {"status":404,"code":"ORDER_NOT_FOUND","detail":"주문을 찾을 수 없습니다."}
                             """)))
     FindOrderResponse find(
+            User user,
             @Parameter(description = "주문 ID", example = "86")
                     @Min(value = 1, message = "주문 ID는 1 이상이어야 합니다.")
                     @PathVariable("orderId")
-                    long orderId,
-            @Parameter(in = ParameterIn.HEADER, description = "요청 회원 ID", example = "42")
-                    @Min(value = 1, message = "요청 회원 ID는 1 이상이어야 합니다.")
-                    @RequestHeader(MEMBER_ID_HEADER)
-                    long memberId) {
-        return FindOrderResponse.from(orderFinder.find(orderId, memberId));
+                    long orderId) {
+        return FindOrderResponse.from(orderFinder.find(user, orderId));
     }
 
     @GetMapping
@@ -170,7 +163,7 @@ public class OrderController {
                             schema = @Schema(implementation = ListOrdersResponse.class)))
     @ApiResponse(
             responseCode = "400",
-            description = "요청 회원 ID, 주문 상태 또는 페이지 값이 없거나 유효하지 않음",
+            description = "사용자 헤더, 주문 상태 또는 페이지 값이 없거나 유효하지 않음",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -179,10 +172,7 @@ public class OrderController {
                             {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
                             """)))
     ListOrdersResponse list(
-            @Parameter(in = ParameterIn.HEADER, description = "요청 회원 ID", example = "42")
-                    @Min(value = 1, message = "요청 회원 ID는 1 이상이어야 합니다.")
-                    @RequestHeader(MEMBER_ID_HEADER)
-                    long memberId,
+            User user,
             @Parameter(description = "주문 상태를 지정하면 해당 상태만 조회한다") @RequestParam(name = "status", required = false)
                     OrderStatus status,
             @Parameter(description = "0부터 시작하는 페이지 번호")
@@ -195,9 +185,9 @@ public class OrderController {
                     @Min(value = 1, message = "페이지 크기는 1 이상이어야 합니다.")
                     @Max(value = OrderSearch.MAX_SIZE, message = "페이지 크기는 100 이하여야 합니다.")
                     int size) {
-        var search = new OrderSearch(memberId, Optional.ofNullable(status), page, size);
+        var search = new OrderSearch(Optional.ofNullable(status), page, size);
 
-        return ListOrdersResponse.from(orderFinder.findAll(search));
+        return ListOrdersResponse.from(orderFinder.findAll(user, search));
     }
 
     @PostMapping("/{orderId}/ship")
@@ -307,7 +297,7 @@ public class OrderController {
     @ApiResponse(responseCode = "204", description = "주문 취소 성공")
     @ApiResponse(
             responseCode = "400",
-            description = "주문 ID 또는 요청 회원 ID가 없거나 유효하지 않음",
+            description = "주문 ID 또는 사용자 헤더가 없거나 유효하지 않음",
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
@@ -341,14 +331,11 @@ public class OrderController {
                                 """)
                             }))
     void cancel(
+            User user,
             @Parameter(description = "주문 ID", example = "86")
                     @Min(value = 1, message = "주문 ID는 1 이상이어야 합니다.")
                     @PathVariable("orderId")
-                    long orderId,
-            @Parameter(in = ParameterIn.HEADER, description = "요청 회원 ID", example = "42")
-                    @Min(value = 1, message = "요청 회원 ID는 1 이상이어야 합니다.")
-                    @RequestHeader(MEMBER_ID_HEADER)
-                    long memberId) {
-        orderCanceler.cancel(orderId, memberId);
+                    long orderId) {
+        orderCanceler.cancel(user, orderId);
     }
 }

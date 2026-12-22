@@ -52,7 +52,7 @@ class OrderJdbcAdapter implements OrderRepository {
 
     /** 목록에는 주문항목이 필요 없으므로 애그리거트 대신 총액을 집계한 요약을 읽는다. 총액은 {@link Order#getTotalAmount()}와 같은 규칙이다. */
     @Override
-    public Page<OrderSummary> findAll(OrderSearch search) {
+    public Page<OrderSummary> findAll(long memberId, OrderSearch search) {
         var statusCondition = search.status().isPresent() ? "AND o.status = :status" : "";
         var status = search.status().map(OrderStatus::name).orElse(null);
 
@@ -66,7 +66,7 @@ class OrderJdbcAdapter implements OrderRepository {
                         ORDER BY o.id DESC
                         LIMIT :size OFFSET :offset
                         """.formatted(statusCondition))
-                .param("memberId", search.memberId())
+                .param("memberId", memberId)
                 .param("status", status)
                 .param("size", search.size())
                 .param("offset", (long) search.page() * search.size())
@@ -74,7 +74,7 @@ class OrderJdbcAdapter implements OrderRepository {
                 .list();
         var total = jdbcClient
                 .sql("SELECT COUNT(*) FROM orders o WHERE o.member_id = :memberId " + statusCondition)
-                .param("memberId", search.memberId())
+                .param("memberId", memberId)
                 .param("status", status)
                 .query(Long.class)
                 .single();
