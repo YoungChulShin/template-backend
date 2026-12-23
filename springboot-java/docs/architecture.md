@@ -97,6 +97,13 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 서비스별 `application.support.error.ErrorCode` enum에 클라이언트가 사용하는 오류 코드 문자열과 한글 메시지를 정의한다. Web API의 공통 `@RestControllerAdvice`가 도메인 예외에 대응하는 HTTP 상태를 정하고 `ProblemDetail`을 반환한다. 확장 필드 `code`에는 오류 코드 문자열을, `detail`에는 사용자에게 보여줄 메시지를 담는다.
 
+따로 처리하지 않은 예외도 `ApiExceptionHandler.handleException`이 같은 형식으로 응답한다.
+
+- 없는 주소, 지원하지 않는 메서드처럼 Spring MVC가 거절한 요청은 원래의 4xx 상태와 헤더를 유지하고 공통 오류 코드를 담는다.
+- 그 밖의 예외는 `500 INTERNAL_ERROR`로 응답한다. 응답에는 예외 메시지를 담지 않고, 예외 전체를 trace ID와 함께 `ERROR` 로그로 남긴다.
+- 클라이언트가 구분해 처리해야 하는 오류는 이 공통 처리에 맡기지 않고 도메인 예외와 오류 코드를 정의한다.
+- 필터에서 발생한 예외는 컨트롤러 밖이어서 이 처리를 거치지 않고 Spring Boot 기본 형식으로 응답한다.
+
 ## 포트 네이밍
 
 ### 진입 포트 (Provider)

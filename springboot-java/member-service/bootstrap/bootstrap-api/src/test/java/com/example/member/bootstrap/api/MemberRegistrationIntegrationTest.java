@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -164,6 +165,30 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
         assertThat(response.getResponseHeaders().getFirst("X-Trace-Id")).isEqualTo(traceId);
     }
 
+    @Test
+    @DisplayName("컨트롤러에 도달하지 못한 요청의 오류도 오류 코드와 함께 같은 형식으로 반환한다")
+    void returnsProblemForRequestsRejectedBeforeController() {
+        assertProblem(client.get().uri("/api/v1/unknown").exchange(), HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
+
+        var notAllowed = client.delete().uri("/api/v1/members").exchange();
+        assertProblem(notAllowed, HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED");
+        assertThat(notAllowed.returnResult(String.class).getResponseHeaders().getAllow())
+                .containsExactly(HttpMethod.POST);
+
+        var unsupported = client.post()
+                .uri("/api/v1/members")
+                .contentType(MediaType.TEXT_PLAIN)
+                .body("회원")
+                .exchange();
+        assertProblem(unsupported, HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE");
+
+        var notAcceptable = client.get()
+                .uri("/api/v1/members/{memberId}", 1L)
+                .accept(MediaType.APPLICATION_XML)
+                .exchange();
+        assertProblem(notAcceptable, HttpStatus.NOT_ACCEPTABLE, "INVALID_REQUEST");
+    }
+
     @ParameterizedTest(name = "잘못된 회원 ID {0}")
     @ValueSource(strings = {"0", "-1", "abc"})
     @DisplayName("회원 ID가 양의 정수가 아니면 400과 입력 오류 코드를 반환한다")
@@ -229,6 +254,15 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
         assertThat(member.phoneNumber()).isEqualTo(phoneNumber);
         assertThat(member.gender()).isEqualTo("FEMALE");
         assertThat(member.registeredAt()).isNotNull();
+    }
+
+    private void assertProblem(RestTestClient.ResponseSpec result, HttpStatus status, String code) {
+        assertThat(RestTestClientResponse.from(result))
+                .hasStatus(status)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .bodyJson()
+                .extractingPath("$.code")
+                .isEqualTo(code);
     }
 
     private void assertInvalidRequest(RestTestClient.ResponseSpec result) {

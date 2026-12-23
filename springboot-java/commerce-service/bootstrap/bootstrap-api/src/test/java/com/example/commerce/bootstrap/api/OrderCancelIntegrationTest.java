@@ -92,8 +92,9 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
     @Test
     @DisplayName("없는 주소나 지원하지 않는 메서드로 요청해도 요청과 응답을 로그에 남긴다")
     void logsUnmappedRequests(CapturedOutput output) {
-        client.get().uri("/api/v1/unknown").exchange().expectStatus().isNotFound();
-        client.delete().uri("/api/v1/orders").exchange().expectStatus().isEqualTo(405);
+        assertProblem(client.get().uri("/api/v1/unknown").exchange(), HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND");
+        assertProblem(
+                client.delete().uri("/api/v1/orders").exchange(), HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED");
 
         for (var uri : List.of("/api/v1/unknown", "/api/v1/orders")) {
             await().untilAsserted(() -> assertThat(logs(output, uri, true)).hasSize(1));
@@ -184,7 +185,14 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
 
         var result = cancel(orderId, "42").returnResult(String.class);
 
-        assertThat(result.getStatus().is5xxServerError()).isTrue();
+        assertThat(result.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(result.getResponseBody()).contains("INTERNAL_ERROR").doesNotContain("테스트 재고 저장 실패");
+        var traceId = result.getResponseHeaders().getFirst("X-Trace-Id");
+        assertThat(output.getOut().lines())
+                .filteredOn(line -> line.contains("예상하지 못한 오류가 발생했습니다."))
+                .singleElement()
+                .asString()
+                .contains("\"trace_id\":\"" + traceId + "\"", "테스트 재고 저장 실패");
         await().untilAsserted(() -> assertThat(logs(output, "/api/v1/orders/" + orderId + "/cancel", true))
                 .singleElement()
                 .satisfies(log -> {

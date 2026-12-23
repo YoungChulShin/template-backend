@@ -1,5 +1,13 @@
 ## 변경 이력
 
+### v0.15.0 (2026-12-23)
+
+- 모든 오류를 `code`와 `detail`이 있는 `application/problem+json` 형식으로 응답한다. 지금까지 형식이 달랐던 오류에 다음 코드를 추가했다. HTTP 상태는 바뀌지 않았다.
+  - 없는 주소: `404 RESOURCE_NOT_FOUND`
+  - 지원하지 않는 HTTP 메서드: `405 METHOD_NOT_ALLOWED`
+  - 지원하지 않는 요청 본문 형식: `415 UNSUPPORTED_MEDIA_TYPE`
+  - 예상하지 못한 서버 오류: `500 INTERNAL_ERROR`
+
 ### v0.14.0 (2026-12-23)
 
 - 모든 API 응답의 `X-Trace-Id` 헤더에 요청의 trace ID를 담는다. 요청에 W3C `traceparent` 헤더가 있으면 그 trace ID를 이어받는다. 문의할 때 이 값을 알려 주면 해당 요청의 로그를 찾을 수 있다.
