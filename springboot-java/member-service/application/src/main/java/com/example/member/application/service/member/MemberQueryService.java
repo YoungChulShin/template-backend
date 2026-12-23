@@ -1,7 +1,7 @@
 package com.example.member.application.service.member;
 
 import com.example.member.application.domain.member.Member;
-import com.example.member.application.domain.member.MemberNotFoundException;
+import com.example.member.application.domain.member.exception.MemberNotFoundException;
 import com.example.member.application.port.in.member.MemberFinder;
 import com.example.member.application.port.out.member.MemberRepository;
 import lombok.RequiredArgsConstructor;

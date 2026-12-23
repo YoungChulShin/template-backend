@@ -3,12 +3,12 @@ package com.example.member.application.port.in.member;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-import com.example.member.application.domain.error.ErrorCode;
 import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.MemberFixture;
-import com.example.member.application.domain.member.MemberNotFoundException;
+import com.example.member.application.domain.member.exception.MemberNotFoundException;
 import com.example.member.application.port.out.member.FakeMemberRepository;
 import com.example.member.application.service.member.MemberQueryService;
+import com.example.member.application.support.error.ErrorCode;
 import java.time.Instant;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

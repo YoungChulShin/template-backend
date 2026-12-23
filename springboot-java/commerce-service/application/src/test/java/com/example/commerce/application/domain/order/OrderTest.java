@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.commerce.application.domain.order.exception.OrderStatusNotAllowedException;
 import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.product.SaleStatus;
 import com.example.commerce.application.domain.product.UpdateProductCommand;
@@ -102,5 +103,88 @@ class OrderTest {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> Order.place(new PlaceOrderCommand(1L, items), ORDERED_AT))
                 .withMessage("주문 수량은 1 이상이어야 합니다.");
+    }
+
+    @Test
+    @DisplayName("주문 완료 상태의 주문을 발송하면 배송 중 상태로 바뀐다")
+    void shipsOrderedOrder() {
+        var order = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+
+        order.ship();
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPING);
+    }
+
+    @Test
+    @DisplayName("주문 완료 상태가 아닌 주문은 발송할 수 없다")
+    void rejectsShippingNonOrderedOrder() {
+        var order = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+        order.ship();
+
+        assertThatThrownBy(order::ship).isInstanceOf(OrderStatusNotAllowedException.class);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.SHIPPING);
+    }
+
+    @Test
+    @DisplayName("배송 중인 주문을 배송 완료하면 배송 완료 상태로 바뀐다")
+    void deliversShippingOrder() {
+        var order = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+        order.ship();
+
+        order.deliver();
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+    }
+
+    @Test
+    @DisplayName("발송 전이거나 이미 배송 완료한 주문은 배송 완료할 수 없다")
+    void rejectsDeliveringNonShippingOrder() {
+        var order = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+
+        assertThatThrownBy(order::deliver).isInstanceOf(OrderStatusNotAllowedException.class);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.ORDERED);
+
+        order.ship();
+        order.deliver();
+
+        assertThatThrownBy(order::deliver).isInstanceOf(OrderStatusNotAllowedException.class);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.DELIVERED);
+    }
+
+    @Test
+    @DisplayName("주문 완료 상태의 주문을 취소하면 취소 상태로 바뀐다")
+    void cancelsOrderedOrder() {
+        var order = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+
+        order.cancel();
+
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.CANCELED);
+    }
+
+    @Test
+    @DisplayName("배송 중, 배송 완료, 이미 취소한 주문은 취소할 수 없다")
+    void rejectsCancelingNonOrderedOrder() {
+        var shipping = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+        shipping.ship();
+        var delivered = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+        delivered.ship();
+        delivered.deliver();
+        var canceled = Order.place(
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+        canceled.cancel();
+
+        for (var order : List.of(shipping, delivered, canceled)) {
+            var status = order.getStatus();
+
+            assertThatThrownBy(order::cancel).isInstanceOf(OrderStatusNotAllowedException.class);
+            assertThat(order.getStatus()).isEqualTo(status);
+        }
     }
 }

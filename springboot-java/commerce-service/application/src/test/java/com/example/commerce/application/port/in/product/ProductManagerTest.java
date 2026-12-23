@@ -3,16 +3,16 @@ package com.example.commerce.application.port.in.product;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-import com.example.commerce.application.domain.error.ErrorCode;
 import com.example.commerce.application.domain.product.Product;
-import com.example.commerce.application.domain.product.ProductNotFoundException;
 import com.example.commerce.application.domain.product.RegisterProductCommand;
 import com.example.commerce.application.domain.product.SaleStatus;
 import com.example.commerce.application.domain.product.UpdateProductCommand;
+import com.example.commerce.application.domain.product.exception.ProductNotFoundException;
 import com.example.commerce.application.domain.shared.Money;
 import com.example.commerce.application.port.out.product.FakeProductRepository;
 import com.example.commerce.application.service.product.ProductModifyService;
 import com.example.commerce.application.service.product.ProductQueryService;
+import com.example.commerce.application.support.error.ErrorCode;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

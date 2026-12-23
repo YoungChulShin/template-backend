@@ -3,10 +3,8 @@ package com.example.commerce.application.port.in.order;
 import java.util.List;
 import org.springframework.util.Assert;
 
-public record OrderPlacementCommand(long memberId, List<Item> items) {
+public record OrderPlacementCommand(List<Item> items) {
     public OrderPlacementCommand {
-        Assert.isTrue(memberId > 0, "주문자 ID는 0보다 커야 합니다.");
-
         Assert.notEmpty(items, "주문항목은 한 개 이상이어야 합니다.");
         Assert.noNullElements(items, "주문항목은 필수입니다.");
 

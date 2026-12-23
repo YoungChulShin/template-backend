@@ -18,11 +18,17 @@ class CommerceArchitectureTest {
     private static final String BASE_PACKAGE = "com.example.commerce";
     private static final String APPLICATION = BASE_PACKAGE + ".application..";
     private static final String DOMAIN = BASE_PACKAGE + ".application.domain..";
+    private static final String ERROR_SUPPORT = BASE_PACKAGE + ".application.support.error..";
     private static final String PORT = BASE_PACKAGE + ".application.port..";
     private static final String PAGE_SUPPORT = BASE_PACKAGE + ".application.support.page..";
     private static final DescribedPredicate<JavaClass> SPRING_DATA_MAPPING_ANNOTATIONS = resideInAnyPackage(
                     "org.springframework.data.annotation..", "org.springframework.data.relational.core.mapping..")
             .and(DescribedPredicate.describe("are annotations", JavaClass::isAnnotation));
+    /** 다른 애그리거트를 ID로 참조하는 타입. Spring Data JDBC에서 도메인이 쓸 수 있는 유일한 타입이다. */
+    private static final DescribedPredicate<JavaClass> AGGREGATE_REFERENCE = DescribedPredicate.describe(
+            "AggregateReference",
+            javaClass -> javaClass.getName().equals("org.springframework.data.jdbc.core.mapping.AggregateReference"));
+
     private static final String SERVICE = BASE_PACKAGE + ".application.service..";
     private static final String ADAPTER = BASE_PACKAGE + ".adapter..";
     private static final String BOOTSTRAP = BASE_PACKAGE + ".bootstrap..";
@@ -32,30 +38,43 @@ class CommerceArchitectureTest {
             .importPackages(BASE_PACKAGE);
 
     @Test
-    @DisplayName("도메인은 도메인, 허용된 공통 도구와 Spring Data 매핑 애너테이션에만 의존한다")
+    @DisplayName("애플리케이션의 최상위 패키지는 domain, port, service, support뿐이다")
+    void applicationHasOnlyAllowedTopLevelPackages() {
+        classes()
+                .that()
+                .resideInAPackage(APPLICATION)
+                .should()
+                .resideInAnyPackage(DOMAIN, PORT, SERVICE, BASE_PACKAGE + ".application.support..")
+                .check(PRODUCTION_CLASSES);
+    }
+
+    @Test
+    @DisplayName("도메인은 도메인, 오류 코드, 허용된 공통 도구, Spring Data 매핑 애너테이션과 AggregateReference에만 의존한다")
     void domainDependsOnlyOnDomainAndCommonUtilities() {
         classes()
                 .that()
                 .resideInAPackage(DOMAIN)
                 .should()
-                .onlyDependOnClassesThat(resideInAnyPackage(DOMAIN, "java..", "lombok..", "org.springframework.util..")
-                        .or(SPRING_DATA_MAPPING_ANNOTATIONS))
+                .onlyDependOnClassesThat(
+                        resideInAnyPackage(DOMAIN, ERROR_SUPPORT, "java..", "lombok..", "org.springframework.util..")
+                                .or(SPRING_DATA_MAPPING_ANNOTATIONS)
+                                .or(AGGREGATE_REFERENCE))
                 .check(PRODUCTION_CLASSES);
     }
 
     @Test
-    @DisplayName("애플리케이션은 Spring Data 리포지토리·페이징 API와 JDBC 접근 API에 의존하지 않는다")
+    @DisplayName("애플리케이션은 AggregateReference 외의 Spring Data 리포지토리·페이징 API와 JDBC 접근 API에 의존하지 않는다")
     void applicationDoesNotDependOnDataAccessApis() {
         noClasses()
                 .that()
                 .resideInAPackage(APPLICATION)
                 .should()
-                .dependOnClassesThat()
-                .resideInAnyPackage(
-                        "org.springframework.data.domain..",
-                        "org.springframework.data.repository..",
-                        "org.springframework.data.jdbc..",
-                        "org.springframework.jdbc..")
+                .dependOnClassesThat(resideInAnyPackage(
+                                "org.springframework.data.domain..",
+                                "org.springframework.data.repository..",
+                                "org.springframework.data.jdbc..",
+                                "org.springframework.jdbc..")
+                        .and(DescribedPredicate.not(AGGREGATE_REFERENCE)))
                 .check(PRODUCTION_CLASSES);
     }
 

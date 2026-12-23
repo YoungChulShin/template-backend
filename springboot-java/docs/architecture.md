@@ -55,7 +55,10 @@ springboot-java/
 │   ├── product/               ProductModifyService, ProductQueryService
 │   └── order/                 OrderModifyService, OrderNotificationService
 ├── support/
-│   └── page/                  OffsetLimit, Page, Slice
+│   ├── async/                 AsyncConfiguration
+│   ├── error/                 ErrorCode
+│   ├── page/                  OffsetLimit, Page, Slice
+│   └── transaction/           TransactionRunner
 └── port/
     ├── in/
     │   ├── product/           ProductManager
@@ -67,11 +70,19 @@ springboot-java/
         └── notification/      OrderNotificationSender
 ```
 
-회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
+회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
+
+`application` 바로 아래의 패키지는 다음 네 가지다.
+
+- `domain`: 도메인 모델과 업무 규칙, 도메인 예외
+- `port`: 진입 포트(`in`)와 외부 연동 포트(`out`)
+- `service`: 진입 포트를 구현하는 유스케이스
+- `support`: 오류 코드, 페이징, 비동기·트랜잭션 실행처럼 `application`에서 함께 쓰는 공통 코드. `async`, `error`, `page`, `transaction`처럼 용도별 패키지로 나눈다.
 
 ArchUnit으로 다음 의존성 경계를 검증한다.
 
-- 도메인은 도메인 자체에 의존한다. 포트는 도메인, 포트, 공통 페이징 타입에 의존할 수 있다. 두 계층에서 Java 표준 라이브러리, Lombok, Spring Core의 `org.springframework.util`을 공통 도구로 허용한다. 도메인에는 매핑 메타데이터인 `org.springframework.data.annotation`과 `org.springframework.data.relational.core.mapping`만 추가로 허용하며, Spring Data 리포지토리·페이징 API와 JDBC 접근 API는 허용하지 않는다.
+- 도메인은 도메인 자체와 `support.error`의 `ErrorCode`에 의존할 수 있다. 포트는 도메인, 포트, 공통 페이징 타입에 의존할 수 있다. 두 계층에서 Java 표준 라이브러리, Lombok, Spring Core의 `org.springframework.util`을 공통 도구로 허용한다. 도메인에는 매핑 메타데이터인 `org.springframework.data.annotation`과 `org.springframework.data.relational.core.mapping`, 다른 애그리거트 참조 타입인 Spring Data JDBC의 `AggregateReference`만 추가로 허용하며, Spring Data 리포지토리·페이징 API와 JDBC 접근 API는 허용하지 않는다. 상품·주문 서비스의 `application` 모듈은 `AggregateReference` 때문에 `spring-data-jdbc`에 의존하므로, 그 밖의 JDBC 타입 사용은 ArchUnit이 막는다.
+- `application` 바로 아래에는 `domain`, `port`, `service`, `support` 패키지만 둔다.
 - 애플리케이션은 어댑터와 실행점에 의존하지 않는다.
 - 어댑터는 애플리케이션 서비스 구현체, 실행점, 다른 어댑터를 직접 참조하지 않는다.
 - 진입 어댑터는 외부 연동 포트를 직접 참조하지 않는다. 예를 들어 회원 가입 컨트롤러는 `MemberRegister`를 호출하고, 저장 포트인 `MemberRepository`는 유스케이스에서 호출한다.
@@ -79,9 +90,9 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 공통 페이징 타입은 `application.support.page`에 둔다. `OffsetLimit`은 건너뛸 행 수와 최대 조회 건수를 담는다. 전체 건수를 포함하는 조회 결과는 `Page<T>`, 항목과 다음 묶음의 존재 여부를 제공하는 결과는 `Slice<T>`로 표현한다. Spring Data의 페이징 타입은 영속성 어댑터에서 변환한다.
 
-업무 규칙 위반을 나타내는 예외는 해당 도메인 패키지에 둔다. 예를 들어 회원 등록 서비스는 이미 가입된 휴대폰 번호를 발견하면 `domain.member.DuplicatePhoneNumberException`을 던진다. 영속성 어댑터도 휴대폰 번호 유일 제약 위반을 같은 예외로 변환한다.
+업무 규칙 위반과 유스케이스가 클라이언트에 알려야 하는 실패를 나타내는 예외는 해당 도메인의 `exception` 패키지에 둔다. 예를 들어 회원 등록 서비스는 이미 가입된 휴대폰 번호를 발견하면 `domain.member.exception.DuplicatePhoneNumberException`을 던진다. 영속성 어댑터도 휴대폰 번호 유일 제약 위반을 같은 예외로 변환한다. 회원 서비스 조회에 실패하면 HTTP 어댑터가 `domain.order.exception.OrderMemberLookupException`을 던진다.
 
-서비스별 `application.domain.error.ErrorCode` enum에 클라이언트가 사용하는 오류 코드 문자열과 한글 메시지를 정의한다. Web API의 공통 `@RestControllerAdvice`가 도메인 예외에 대응하는 HTTP 상태를 정하고 `ProblemDetail`을 반환한다. 확장 필드 `code`에는 오류 코드 문자열을, `detail`에는 사용자에게 보여줄 메시지를 담는다.
+서비스별 `application.support.error.ErrorCode` enum에 클라이언트가 사용하는 오류 코드 문자열과 한글 메시지를 정의한다. Web API의 공통 `@RestControllerAdvice`가 도메인 예외에 대응하는 HTTP 상태를 정하고 `ProblemDetail`을 반환한다. 확장 필드 `code`에는 오류 코드 문자열을, `detail`에는 사용자에게 보여줄 메시지를 담는다.
 
 ## 포트 네이밍
 
@@ -91,11 +102,11 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 같은 역할에서 함께 사용하는 유스케이스는 한 포트에 둘 수 있다. 예를 들어 `ProductManager`는 운영자의 상품 등록과 정보 수정을 제공하며, 판매 중지와 재개도 구현 시 같은 포트에 둔다. 목록과 상세 조회는 `ProductFinder`가 맡는다. 주문과 취소에 따른 재고 변경은 각 주문 유스케이스에서 처리한다.
 
-메서드 이름은 용어사전의 도메인 동사를 사용한다. 상품 등록은 `ProductManager.register(command)`, 상품 정보 수정은 `ProductManager.updateInfo(productId, command)`, 주문하기는 `OrderPlacer.place(command)`로 표현한다.
+메서드 이름은 용어사전의 도메인 동사를 사용한다. 상품 등록은 `ProductManager.register(command)`, 상품 정보 수정은 `ProductManager.updateInfo(productId, command)`, 주문하기는 `OrderPlacer.place(user, command)`, 주문 상세 조회는 `OrderFinder.find(user, orderId)`로 표현한다.
 
 Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 변환한다. 서비스와 도메인이 같은 명령을 사용하면 `RegisterMemberCommand`처럼 명령을 도메인 패키지에 두고 그대로 전달한다.
 
-상품의 단건 조회와 미존재 처리는 `ProductFinder`에 둔다. 상품을 수정할 때는 같은 쓰기 트랜잭션 안에서 `find`로 조회하고 변경한 `Product`를 `ProductRepository.update`에 전달한다.
+상품의 단건 조회와 미존재 처리는 `ProductFinder`에 둔다. 상품을 수정할 때는 같은 쓰기 트랜잭션 안에서 `find`로 조회하고 변경한 `Product`를 `ProductRepository.update`에 전달한다. 주문도 같은 규칙을 따른다. 주문을 변경하는 유스케이스는 `OrderFinder.find(orderId)`로 조회하며, 저장소의 `findById`와 미존재 예외를 직접 다루지 않는다.
 
 등록 포트는 저장된 도메인 객체를 반환한다. HTTP 응답에 공개할 필드는 컨트롤러의 응답 모델에서 선택한다.
 
@@ -119,23 +130,39 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 | `{Domain}ModifyService` | 등록·정보 수정·상태 변경 등 일반 변경 | `MemberModifyService`, `ProductModifyService`, `OrderModifyService` |
 | `{Domain}{UseCase}Service` | 독립적인 책임을 가진 기능 | `OrderNotificationService` |
 
+## 커밋 후 비동기 처리
+
+알림처럼 결과가 응답에 영향을 주지 않는 부가 작업은 `@TransactionalEventListener`로 커밋된 뒤에 받고, `@Async`로 별도 스레드에서 실행한다. `@Async`는 클래스가 아니라 비동기로 실행할 메서드마다 붙인다. 롤백되면 실행하지 않으며, 응답은 작업을 기다리지 않는다.
+
+- 가상 스레드를 사용하므로 스레드 풀을 만들지 않는다. 대신 외부 서비스에 요청이 한꺼번에 몰리지 않도록 실행기마다 동시 실행 수를 제한한다. 상한에 닿으면 작업을 맡기는 요청이 자리가 날 때까지 기다린다.
+- 실행기는 `application.support.async.AsyncConfiguration`에 보호할 대상별로 등록하고, `@Async(AsyncConfiguration.NOTIFICATION_EXECUTOR)`처럼 상수로 이름을 지정한다. 같은 외부 서비스를 호출하는 작업은 한 실행기를 함께 쓴다. 상한은 `commerce.async.{개념}.concurrency-limit` 설정으로 조정한다.
+- 이름을 지정하지 않은 작업은 기본 실행기에서 실행된다. 직접 등록한 실행기가 있어도 기본 실행기를 만들도록 `spring.task.execution.mode`를 `force`로 두고, `spring.task.execution.simple.concurrency-limit`으로 상한을 정한다.
+- 비동기 작업의 예외는 호출한 쪽에 전달되지 않으므로 작업 안에서 처리하고 로그를 남긴다.
+- 종료할 때는 `spring.task.execution.shutdown` 설정에 따라 진행 중인 작업을 기다린다. 서버가 비정상 종료되면 아직 끝나지 않은 작업은 유실된다. 유실되면 안 되는 작업은 보낼 내용을 같은 트랜잭션에서 DB에 저장하는 방식(아웃박스)을 검토한다.
+
 ## 트랜잭션 경계 정의
 
 - 애플리케이션 서비스 메서드 전체가 트랜잭션 단위면 `@Transactional`을 사용한다. 읽기 전용 메서드에는 `@Transactional(readOnly = true)`를 사용한다.
-- 메서드 안의 일부 구간만 트랜잭션으로 묶을 때는 `application.service.support`의 `TransactionRunner.run(() -> ...)`을 사용한다. 재고처럼 조회 결과가 쓰기 결정을 좌우하면 조회와 쓰기를 같은 구간에 둔다.
+- 메서드 안의 일부 구간만 트랜잭션으로 묶을 때는 `application.support.transaction`의 `TransactionRunner.run(() -> ...)`을 사용한다. 재고처럼 조회 결과가 쓰기 결정을 좌우하면 조회와 쓰기를 같은 구간에 둔다.
 
 `TransactionRunner`는 기본 전파 방식인 `REQUIRED`를 사용한다. 주문하기처럼 외부 호출을 트랜잭션 밖에서 해야 하는 진입점은 활성 트랜잭션이 없는 상태에서 호출한다.
+
+## 목록 조회 모델
+
+자식 컬렉션을 가진 애그리거트의 목록은 애그리거트로 읽지 않는다. Spring Data JDBC는 페이지의 루트마다 자식 행을 따로 조회하고(N+1), 자식을 한 번에 읽는 Single Query Loading은 정렬·페이징 조회에 적용되지 않는다. 목록에 필요한 값만 담은 조회 모델을 도메인 패키지에 `record`로 두고, 영속성 어댑터가 `JdbcClient` SQL로 집계해 읽는다. 예를 들어 내 주문 목록은 `OrderSummary`를 반환하며, 총액은 `SUM(order_price * quantity)`로 계산한다.
+
+조회 모델의 계산 규칙이 도메인 규칙과 같아야 하면, 저장소 테스트에서 같은 데이터를 애그리거트로 읽은 값과 비교한다. 동적 조건이 많은 조회가 늘어나면 SQL 문자열 대신 jOOQ 도입을 검토한다.
 
 ## 주문과 재고의 트랜잭션 경계
 
 상품과 주문은 별도 애그리거트다. 상품이 판매 상태와 재고 변경 규칙을 소유하고, 주문은 주문항목과 주문 상태 전이 규칙을 소유한다. 두 애그리거트가 같은 서비스와 스키마에 있으므로 유스케이스가 변경 전체를 하나의 DB 트랜잭션으로 묶는다.
 
-주문과 주문항목은 각각 식별자를 가지며, 주문 저장소가 두 엔티티를 함께 저장한다. 주문항목에는 상품 ID, 주문 시점의 단가, 수량을 저장한다. 입력 순서는 저장하지 않으며, 주문항목은 항목 ID 오름차순으로 일정하게 반환한다. 주문을 다시 읽을 때 총액은 저장한 단가와 수량으로 계산한다. Spring Data JDBC는 애그리거트를 다시 `save`하면 자식 행을 삭제 후 재삽입하므로, 주문 상태 변경처럼 일부만 바꾸는 저장은 별도 UPDATE로 구현한다.
+주문과 주문항목은 각각 식별자를 가지며, 주문 저장소가 두 엔티티를 함께 저장한다. 주문항목에는 상품 ID, 주문 시점의 단가, 수량을 저장한다. 입력 순서는 저장하지 않으며, 주문항목은 항목 ID 오름차순으로 일정하게 반환한다. 주문을 다시 읽을 때 총액은 저장한 단가와 수량으로 계산한다. 주문 변경은 `Order`가 상태 전이 규칙을 검사하며 스스로 바꾸고, 서비스는 바뀐 주문을 `OrderRepository.update(order)`로 저장한다. 서비스가 상태 값을 꺼내 저장소에 전달하지 않는다. 주문항목은 생성 후 바뀌지 않고 주문 상태만 여러 번 바뀌므로, [애그리거트 저장](coding-conventions.md#애그리거트-저장) 규칙에 따라 `save` 대신 `OrderJdbcRepository.updateStatus`(`@Modifying @Query`)로 주문 행만 갱신한다. `orders.version`으로 낙관적 잠금을 적용하며, 조회한 버전과 다르면 `ORDER_CONCURRENT_MODIFICATION`(409)으로 거절한다.
 
-도메인 이벤트는 해당 도메인의 `event` 패키지에 `record`로 정의한다. 공통 인터페이스 `domain.shared.event.DomainEvent`는 발생 시각을 `Instant occurredAt()`으로 제공한다. 예를 들어 `domain.order.event.OrderPlaced`는 주문 ID, 주문자 ID, 주문 시각을 담는다. 애플리케이션 서비스가 발행을 맡으며, 휴대폰 번호처럼 후속 처리에 필요한 값은 애플리케이션 이벤트에 함께 전달한다.
+도메인 이벤트는 해당 도메인의 `event` 패키지에 `record`로 정의한다. 공통 인터페이스 `domain.shared.event.DomainEvent`는 발생 시각을 `Instant occurredAt()`으로 제공한다. 예를 들어 `domain.order.event.OrderPlaced`는 주문 ID, 주문자 ID, 주문 시각을 담는다. 이벤트 record는 발생 시각을 받는 생성자와 받지 않는 생성자를 함께 둔다. 시각을 받지 않으면 생성 시점의 `Instant.now()`를 발생 시각으로 쓰고, `OrderPlaced`처럼 저장한 업무 시각이 있으면 그 값을 넘긴다. 애플리케이션 서비스가 발행을 맡는다. 이벤트에는 ID와 발생 시각처럼 일어난 사실만 담고, 휴대폰 번호처럼 후속 처리에 필요한 값은 이벤트를 받는 쪽에서 조회한다.
 
 신규 주문은 DB가 ID를 발급하므로 서비스가 저장 결과로 `OrderPlaced`를 만든다. 취소·발송처럼 이벤트에 필요한 값이 이미 있는 상태 전이는 도메인에서 이벤트를 기록하고, 서비스가 저장 후 발행할 수 있다.
 
 - **주문하기** — 필요한 회원 조회를 마친 뒤, 판매 상태·가격·재고를 MySQL 기준으로 확인한다. 유스케이스는 확인한 상품 가격과 주문 수량을 `PlaceOrderCommand`에 담아 `Order.place(command, orderedAt)`를 호출한다. 모든 상품의 재고 차감과 주문 저장을 함께 커밋한다. 한 항목이라도 실패하면 전체를 롤백한다. 같은 상품에 주문이 겹치면 여러 요청이 동일한 재고를 기준으로 주문을 확정할 수 있다.
-- **주문 취소** — 주문자와 주문 상태를 확인하고, 취소 상태 변경과 재고 복원을 함께 커밋한다. 동시에 같은 주문을 취소해도 재고는 한 번만 복원되어야 한다.
-- **알림** — `OrderNotificationService`는 주문 완료가 커밋되면 `OrderNotificationSender`에 알림톡 발송을 요청한다. 더미 어댑터는 주문 ID만 로그에 기록한다. 발송에 실패하면 주문은 커밋된 상태로 남고 오류를 로그에 기록한다. 주문 취소와 발송 알림도 해당 주문 변경이 커밋된 뒤 처리한다.
+- **주문 취소** — 요청 회원의 주문을 조회하고 `Order.cancel()`로 주문 완료 상태를 확인해 취소한 뒤, 주문을 먼저 저장하고 재고를 복원한다. 주문 저장의 버전 검사에서 동시 취소 중 한 요청만 통과하므로 재고는 한 번만 복원된다. 같은 상품의 항목은 합쳐서 상품 ID 순서로 `Product.increaseStock`을 호출하며, 판매 중지 상품도 복원한다. 취소 상태 변경과 재고 복원은 하나의 트랜잭션으로 커밋한다.
+- **알림** — `OrderNotificationService`는 [커밋 후 비동기 처리](#커밋-후-비동기-처리) 규칙에 따라 주문 완료가 커밋되면 별도 스레드에서 `OrderNotificationSender`에 알림톡 발송을 요청한다. 더미 어댑터는 주문 ID만 로그에 기록한다. 발송에 실패하면 주문은 커밋된 상태로 남고 오류를 로그에 기록한다. 주문 취소와 발송 알림도 해당 주문 변경이 커밋된 뒤 처리한다. 주문자 휴대폰 번호는 알림 단계에서 `MemberClient`로 조회하며, 회원 조회에 실패해도 주문 변경은 커밋된 상태로 남는다.

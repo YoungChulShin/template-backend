@@ -1,6 +1,6 @@
 package com.example.commerce.adapter.in.web.api.error;
 
-import com.example.commerce.application.domain.error.ErrorCode;
+import com.example.commerce.application.support.error.ErrorCode;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;

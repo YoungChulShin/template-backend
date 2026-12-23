@@ -1,7 +1,7 @@
 package com.example.member.adapter.in.web.api.member;
 
 import com.example.member.adapter.in.web.api.error.ApiProblemDetail;
-import com.example.member.adapter.in.web.api.member.dto.GetMemberResponse;
+import com.example.member.adapter.in.web.api.member.dto.FindMemberResponse;
 import com.example.member.adapter.in.web.api.member.dto.RegisterMemberRequest;
 import com.example.member.adapter.in.web.api.member.dto.RegisterMemberResponse;
 import com.example.member.application.port.in.member.MemberFinder;
@@ -78,7 +78,7 @@ public class MemberController {
             content =
                     @Content(
                             mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = GetMemberResponse.class)))
+                            schema = @Schema(implementation = FindMemberResponse.class)))
     @ApiResponse(
             responseCode = "400",
             description = "회원 ID가 유효한 양의 정수가 아님",
@@ -99,13 +99,13 @@ public class MemberController {
                             examples = @ExampleObject(value = """
                     {"status":404,"code":"MEMBER_NOT_FOUND","detail":"회원을 찾을 수 없습니다."}
                     """)))
-    GetMemberResponse find(
+    FindMemberResponse find(
             @Parameter(description = "회원 ID", example = "42")
                     @Min(value = 1, message = "회원 ID는 1 이상이어야 합니다.")
                     @PathVariable("memberId")
                     long memberId) {
         var member = memberFinder.find(memberId);
 
-        return GetMemberResponse.from(member);
+        return FindMemberResponse.from(member);
     }
 }

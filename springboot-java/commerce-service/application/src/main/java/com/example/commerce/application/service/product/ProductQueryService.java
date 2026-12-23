@@ -1,8 +1,8 @@
 package com.example.commerce.application.service.product;
 
 import com.example.commerce.application.domain.product.Product;
-import com.example.commerce.application.domain.product.ProductNotFoundException;
 import com.example.commerce.application.domain.product.ProductSearch;
+import com.example.commerce.application.domain.product.exception.ProductNotFoundException;
 import com.example.commerce.application.port.in.product.ProductFinder;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.support.page.Page;

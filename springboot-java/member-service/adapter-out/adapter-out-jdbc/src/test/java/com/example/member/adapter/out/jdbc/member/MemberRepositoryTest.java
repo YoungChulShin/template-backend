@@ -4,10 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.example.member.adapter.out.jdbc.JdbcConversionsConfiguration;
-import com.example.member.application.domain.member.DuplicatePhoneNumberException;
 import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.MemberFixture;
 import com.example.member.application.domain.member.RegisterMemberCommand;
+import com.example.member.application.domain.member.exception.DuplicatePhoneNumberException;
 import com.example.member.application.port.out.member.MemberRepository;
 import com.example.member.testsupport.MySqlContainerTest;
 import java.time.Instant;

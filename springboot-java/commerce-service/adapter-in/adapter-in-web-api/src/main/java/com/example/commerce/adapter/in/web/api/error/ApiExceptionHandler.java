@@ -1,14 +1,19 @@
 package com.example.commerce.adapter.in.web.api.error;
 
-import com.example.commerce.application.domain.error.ErrorCode;
-import com.example.commerce.application.domain.order.OrderMemberNotFoundException;
-import com.example.commerce.application.domain.product.InsufficientStockException;
-import com.example.commerce.application.domain.product.ProductNotFoundException;
-import com.example.commerce.application.domain.product.ProductNotOnSaleException;
-import com.example.commerce.application.error.OrderMemberLookupException;
+import com.example.commerce.adapter.in.web.api.auth.InvalidUserHeaderException;
+import com.example.commerce.application.domain.order.exception.OrderConcurrentModificationException;
+import com.example.commerce.application.domain.order.exception.OrderMemberLookupException;
+import com.example.commerce.application.domain.order.exception.OrderMemberNotFoundException;
+import com.example.commerce.application.domain.order.exception.OrderNotFoundException;
+import com.example.commerce.application.domain.order.exception.OrderStatusNotAllowedException;
+import com.example.commerce.application.domain.product.exception.InsufficientStockException;
+import com.example.commerce.application.domain.product.exception.ProductNotFoundException;
+import com.example.commerce.application.domain.product.exception.ProductNotOnSaleException;
+import com.example.commerce.application.support.error.ErrorCode;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -19,7 +24,9 @@ public class ApiExceptionHandler {
     @ExceptionHandler({
         MethodArgumentNotValidException.class,
         HttpMessageNotReadableException.class,
-        MethodArgumentTypeMismatchException.class
+        MethodArgumentTypeMismatchException.class,
+        MissingRequestHeaderException.class,
+        InvalidUserHeaderException.class
     })
     ApiProblemDetail handleInvalidRequest() {
         return new ApiProblemDetail(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_REQUEST);
@@ -37,6 +44,21 @@ public class ApiExceptionHandler {
     @ExceptionHandler(ProductNotFoundException.class)
     ApiProblemDetail handleProductNotFound(ProductNotFoundException exception) {
         return new ApiProblemDetail(HttpStatus.NOT_FOUND, exception.getErrorCode());
+    }
+
+    @ExceptionHandler(OrderNotFoundException.class)
+    ApiProblemDetail handleOrderNotFound(OrderNotFoundException exception) {
+        return new ApiProblemDetail(HttpStatus.NOT_FOUND, exception.getErrorCode());
+    }
+
+    @ExceptionHandler(OrderStatusNotAllowedException.class)
+    ApiProblemDetail handleOrderStatusNotAllowed(OrderStatusNotAllowedException exception) {
+        return new ApiProblemDetail(HttpStatus.CONFLICT, exception.getErrorCode());
+    }
+
+    @ExceptionHandler(OrderConcurrentModificationException.class)
+    ApiProblemDetail handleOrderConcurrentModification(OrderConcurrentModificationException exception) {
+        return new ApiProblemDetail(HttpStatus.CONFLICT, exception.getErrorCode());
     }
 
     @ExceptionHandler(OrderMemberNotFoundException.class)

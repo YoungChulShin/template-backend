@@ -31,6 +31,7 @@ JUnit 테스트의 검증문에는 AssertJ를 사용한다. 값은 `assertThat(�
 - 실행 모듈에서 `@SpringBootTest`의 임의 포트로 서비스를 띄우고 실제 HTTP 요청으로 검증한다. 서버 기동, MySQL Testcontainers 연결, HTTP 클라이언트 준비는 `HttpIntegrationTest` 같은 상위 클래스에서 관리한다.
 - 쓰기 요청의 결과를 조회할 수 있는 API가 있으면 반환된 식별자로 그 API를 호출해 검증한다. 조회 API가 아직 없거나 저장된 행 수처럼 API에서 관찰할 수 없는 결과를 확인해야 할 때는 DB를 조회할 수 있다.
 - 중복 생성 방지, 멱등성, 재고 차감처럼 동시 요청에도 지켜야 할 규칙이 있으면 실제 HTTP 요청을 동시에 보내 각 응답과 최종 저장 상태를 검증한다.
+- 비동기 작업의 결과는 Awaitility의 `await().untilAsserted(...)`로 기다려 검증한다. 실행되지 않아야 하는 작업은 늦은 실행을 놓치지 않도록 `during(...)`으로 일정 시간 지켜본다.
 
 ## 외부 HTTP 어댑터 테스트
 

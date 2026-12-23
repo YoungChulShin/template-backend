@@ -1,5 +1,50 @@
 ## 변경 이력
 
+### v0.13.1 (2026-12-22)
+
+- 주문 완료·발송·취소 알림을 비동기로 보낸다. 주문하기, 발송 처리, 주문 취소는 알림 발송을 기다리지 않고 응답한다. 요청과 응답 형식은 바뀌지 않았다.
+
+### v0.13.0 (2026-12-22)
+
+- 요청 사용자를 `X-User-Id` 헤더로 받는다. 주문 상세 조회, 내 주문 목록 조회, 주문 취소가 받던 `X-Member-Id` 헤더는 더 이상 쓰지 않는다.
+- 주문하기 `POST /api/v1/orders`의 요청 본문에서 `memberId`를 제거했다. 주문자는 사용자 헤더로 정한다.
+- 위 네 API는 사용자 헤더가 없거나 유효하지 않으면 `400`을 반환한다.
+
+### v0.12.2 (2026-12-21)
+
+- `Clock` 빈을 제거하고 현재 시각을 `Instant.now()`로 구한다. 도메인 이벤트는 발생 시각을 받지 않으면 생성 시점을 발생 시각으로 쓴다. API와 DB 스키마는 바뀌지 않았다.
+
+### v0.12.1 (2026-12-21)
+
+- 주문항목의 상품 참조를 Spring Data JDBC `AggregateReference<Product, Long>`으로 바꿨다. 애그리거트 밖에는 지금처럼 상품 ID 값을 내보내며, API와 DB 스키마는 바뀌지 않았다.
+
+### v0.12.0 (2026-12-21)
+
+- 주문 취소 API `POST /api/v1/orders/{orderId}/cancel`을 추가했다. 요청 회원 ID를 `X-Member-Id` 헤더로 받아, 그 회원의 주문 완료 상태 주문을 취소하고 재고를 복원한 뒤 `204`를 반환한다. 처리가 커밋되면 주문자에게 취소 문자를 보내며, 알림 실패는 응답에 영향을 주지 않는다.
+- 주문 ID나 요청 회원 ID가 없거나 유효하지 않으면 `400`, 주문이 없거나 다른 회원의 주문이면 `404 ORDER_NOT_FOUND`, 주문 완료 상태가 아니면 `409 ORDER_STATUS_NOT_ALLOWED`, 동시에 들어온 다른 요청이 주문을 먼저 변경했으면 `409 ORDER_CONCURRENT_MODIFICATION`을 반환한다.
+
+### v0.11.0 (2026-12-21)
+
+- 주문 배송 완료 처리 API `POST /api/v1/orders/{orderId}/deliver`를 추가했다. 배송 중 상태의 주문을 배송 완료로 바꾸고 `204`를 반환한다.
+- 주문 ID가 유효하지 않으면 `400`, 주문이 없으면 `404 ORDER_NOT_FOUND`, 배송 중 상태가 아니면 `409 ORDER_STATUS_NOT_ALLOWED`, 동시에 들어온 다른 요청이 주문을 먼저 변경했으면 `409 ORDER_CONCURRENT_MODIFICATION`을 반환한다.
+
+### v0.10.0 (2026-12-20)
+
+- 주문 발송 처리 API `POST /api/v1/orders/{orderId}/ship`를 추가했다. 주문 완료 상태의 주문을 배송 중으로 바꾸고 `204`를 반환한다. 처리가 커밋되면 주문자에게 발송 알림톡을 보내며, 알림 실패는 응답에 영향을 주지 않는다.
+- 주문 ID가 유효하지 않으면 `400`, 주문이 없으면 `404 ORDER_NOT_FOUND`, 주문 완료 상태가 아니면 `409 ORDER_STATUS_NOT_ALLOWED`, 동시에 들어온 다른 요청이 주문을 먼저 변경했으면 `409 ORDER_CONCURRENT_MODIFICATION`을 반환한다.
+
+### v0.9.0 (2026-12-20)
+
+- 내 주문 목록 조회 API `GET /api/v1/orders`를 추가했다. 요청 회원 ID를 `X-Member-Id` 헤더로 받아 그 회원의 주문을 최신순으로 반환한다. 항목마다 주문 ID, 상태, 총액, 주문일시를 담는다.
+- `status`로 필터링할 수 있고, `page`와 `size`의 기본값은 각각 0과 20이다. 요청 회원 ID, 주문 상태, 페이지 값이 없거나 유효하지 않으면 `400`을 반환한다.
+
+### v0.8.0 (2026-12-20)
+
+- 주문 상세 조회 API `GET /api/v1/orders/{orderId}`를 추가했다. 요청 회원 ID를 `X-Member-Id` 헤더로 받고, 주문 상태·총액·주문일시와 주문항목(상품 ID, 주문 가격, 수량, 항목 금액)을 반환한다.
+- 주문 ID나 요청 회원 ID가 없거나 유효하지 않으면 `400`, 주문이 없거나 다른 회원의 주문이면 `404 ORDER_NOT_FOUND`를 반환한다.
+- OpenAPI 스키마 이름을 `operationId` 기준으로 바꿨다. `ProductResponse` → `FindProductResponse`, `ProductPageResponse` → `ListProductsResponse`(목록 항목은 `ListProductsResponse.Item`), `UpdateProductRequest`·`UpdateProductResponse` → `UpdateProductInfoRequest`·`UpdateProductInfoResponse`. 요청·응답 JSON 본문은 바뀌지 않았다.
+- 중첩 항목 스키마 이름이 모두 `Item`이라 하나로 덮어써지던 문제를 고쳤다. 주문하기 요청 항목은 `PlaceOrderRequestItem`, 주문 상세 항목은 `FindOrderResponseItem`, 상품 목록 항목은 `ListProductsResponseItem`이다.
+
 ### v0.7.0 (2026-12-18)
 
 - 상품 수정·판매 상태 변경과 주문하기 API에서 상품 동시 변경 오류 `PRODUCT_CONCURRENT_MODIFICATION`을 제거했다. 주문하기 API는 판매 중지와 재고 부족에 대해 `409`를 반환한다.

@@ -8,8 +8,11 @@ import com.example.commerce.adapter.out.jdbc.JdbcConversionsConfiguration;
 import com.example.commerce.adapter.out.jdbc.product.ProductJdbcConfiguration;
 import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.OrderItem;
+import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderStatus;
+import com.example.commerce.application.domain.order.OrderSummary;
 import com.example.commerce.application.domain.order.PlaceOrderCommand;
+import com.example.commerce.application.domain.order.exception.OrderConcurrentModificationException;
 import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.product.RegisterProductCommand;
 import com.example.commerce.application.domain.shared.Money;
@@ -20,6 +23,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -77,6 +81,7 @@ class OrderRepositoryTest extends MySqlContainerTest {
         assertThat(reloaded.getId()).isEqualTo(saved.getId());
         assertThat(reloaded.getMemberId()).isEqualTo(42L);
         assertThat(reloaded.getStatus()).isEqualTo(OrderStatus.ORDERED);
+        assertThat(reloaded.getVersion()).isZero();
         assertThat(reloaded.getOrderedAt()).isEqualTo(Instant.parse("2026-12-17T09:30:00.123456Z"));
         assertThat(reloaded.getItems()).extracting(OrderItem::getId).containsExactlyElementsOf(savedItemIds);
         assertThat(savedItemIds).isSorted();
@@ -130,5 +135,121 @@ class OrderRepositoryTest extends MySqlContainerTest {
 
         assertThatExceptionOfType(DataIntegrityViolationException.class).isThrownBy(() -> orderRepository.save(order));
         assertThat(orderJdbcRepository.count()).isEqualTo(countBefore);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("주문 목록은 주문자의 주문 요약만 최신순으로 나누어 반환하고 전체 건수를 함께 반환한다")
+    void findsMemberOrderSummariesNewestFirst() {
+        var productId = saveProduct();
+        var first = placeOrder(1001L, productId);
+        var second = placeOrder(1001L, productId);
+        var third = placeOrder(1001L, productId);
+        placeOrder(1002L, productId);
+
+        var firstPage = orderRepository.findAll(1001L, new OrderSearch(Optional.empty(), 0, 2));
+        var secondPage = orderRepository.findAll(1001L, new OrderSearch(Optional.empty(), 1, 2));
+
+        assertThat(firstPage.items()).extracting(OrderSummary::orderId).containsExactly(third, second);
+        assertThat(secondPage.items()).extracting(OrderSummary::orderId).containsExactly(first);
+        assertThat(firstPage.totalElements()).isEqualTo(3);
+        assertThat(secondPage.totalElements()).isEqualTo(3);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("주문 요약의 상태, 총액, 주문일시는 같은 주문을 애그리거트로 읽은 값과 같다")
+    void summaryMatchesAggregate() {
+        var first = saveProduct();
+        var second = saveProduct();
+        var command = new PlaceOrderCommand(
+                1004L,
+                List.of(
+                        new PlaceOrderCommand.Item(first, Money.of(new BigDecimal("12500.50")), 2),
+                        new PlaceOrderCommand.Item(second, Money.of(new BigDecimal("300.25")), 3)));
+        var saved = orderRepository.save(Order.place(command, Instant.parse("2026-12-20T01:23:45.123456789Z")));
+
+        var summary = orderRepository
+                .findAll(1004L, new OrderSearch(Optional.empty(), 0, 20))
+                .items()
+                .getFirst();
+
+        var order = orderRepository.findById(saved.getId()).orElseThrow();
+        assertThat(summary)
+                .isEqualTo(new OrderSummary(
+                        order.getId(), order.getStatus(), order.getTotalAmount(), order.getOrderedAt()));
+        assertThat(summary.totalAmount()).isEqualTo(Money.of(new BigDecimal("25901.75")));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("주문 상태를 지정하면 주문자의 해당 상태 주문만 반환하고 전체 건수도 그 상태 기준으로 센다")
+    void filtersMemberOrdersByStatus() {
+        var productId = saveProduct();
+        var ordered = placeOrder(1003L, productId);
+        var canceled = placeOrder(1003L, productId);
+        jdbcClient
+                .sql("UPDATE orders SET status = 'CANCELED' WHERE id = ?")
+                .param(canceled)
+                .update();
+
+        var result = orderRepository.findAll(1003L, new OrderSearch(Optional.of(OrderStatus.CANCELED), 0, 20));
+
+        assertThat(result.items())
+                .extracting(OrderSummary::orderId)
+                .containsExactly(canceled)
+                .doesNotContain(ordered);
+        assertThat(result.items()).extracting(OrderSummary::status).containsExactly(OrderStatus.CANCELED);
+        assertThat(result.totalElements()).isEqualTo(1);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("주문 변경을 저장하면 상태가 바뀌고 버전이 1 오르며 주문항목은 다시 저장하지 않는다")
+    void updatesOrderAndIncrementsVersion() {
+        var orderId = placeOrder(1005L, saveProduct());
+        var order = orderRepository.findById(orderId).orElseThrow();
+        var itemIds = order.getItems().stream().map(OrderItem::getId).toList();
+
+        order.ship();
+        orderRepository.update(order);
+
+        var reloaded = orderRepository.findById(orderId).orElseThrow();
+        assertThat(order.getVersion()).isZero();
+        assertThat(reloaded.getStatus()).isEqualTo(OrderStatus.SHIPPING);
+        assertThat(reloaded.getVersion()).isEqualTo(1);
+        assertThat(reloaded.getItems()).extracting(OrderItem::getId).containsExactlyElementsOf(itemIds);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("조회 이후 다른 요청이 먼저 변경한 주문은 저장하지 않고 동시 변경 오류를 반환한다")
+    void rejectsStaleOrder() {
+        var orderId = placeOrder(1006L, saveProduct());
+        var first = orderRepository.findById(orderId).orElseThrow();
+        var stale = orderRepository.findById(orderId).orElseThrow();
+        first.ship();
+        orderRepository.update(first);
+
+        stale.ship();
+
+        assertThatExceptionOfType(OrderConcurrentModificationException.class)
+                .isThrownBy(() -> orderRepository.update(stale));
+        assertThat(orderRepository.findById(orderId).orElseThrow().getVersion()).isEqualTo(1);
+    }
+
+    private long saveProduct() {
+        return productRepository
+                .save(Product.register(new RegisterProductCommand("텀블러", Money.ZERO, 5)))
+                .getId();
+    }
+
+    private long placeOrder(long memberId, long productId) {
+        var price = Money.of(new BigDecimal("1000.00"));
+        var command = new PlaceOrderCommand(memberId, List.of(new PlaceOrderCommand.Item(productId, price, 2)));
+
+        return orderRepository
+                .save(Order.place(command, Instant.parse("2026-12-20T00:00:00Z")))
+                .getId();
     }
 }

@@ -76,6 +76,9 @@ class ProductListIntegrationTest extends ProductHttpIntegrationTest {
         var operation = "$.paths['/api/v1/products'].get";
 
         document.extractingPath(operation + ".operationId").isEqualTo("listProducts");
+        document.extractingPath("$.components.schemas.ListProductsResponse.properties.items.items['$ref']")
+                .isEqualTo("#/components/schemas/ListProductsResponseItem");
+        document.hasPath("$.components.schemas.ListProductsResponseItem.properties.stockQuantity");
         document.hasPath(operation + ".responses['200'].content['application/json'].schema");
         document.hasPath(operation + ".responses['400'].content['application/problem+json'].schema");
         document.hasPath(operation + ".parameters[?(@.name == 'saleStatus')]");

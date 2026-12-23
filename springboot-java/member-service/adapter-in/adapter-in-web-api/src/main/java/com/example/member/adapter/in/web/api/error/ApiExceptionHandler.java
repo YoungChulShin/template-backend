@@ -1,8 +1,8 @@
 package com.example.member.adapter.in.web.api.error;
 
-import com.example.member.application.domain.error.ErrorCode;
-import com.example.member.application.domain.member.DuplicatePhoneNumberException;
-import com.example.member.application.domain.member.MemberNotFoundException;
+import com.example.member.application.domain.member.exception.DuplicatePhoneNumberException;
+import com.example.member.application.domain.member.exception.MemberNotFoundException;
+import com.example.member.application.support.error.ErrorCode;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;

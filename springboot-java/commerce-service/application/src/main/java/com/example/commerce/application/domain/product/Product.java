@@ -1,5 +1,7 @@
 package com.example.commerce.application.domain.product;
 
+import com.example.commerce.application.domain.product.exception.InsufficientStockException;
+import com.example.commerce.application.domain.product.exception.ProductNotOnSaleException;
 import com.example.commerce.application.domain.shared.Money;
 import lombok.Getter;
 import org.springframework.data.annotation.Id;
@@ -68,6 +70,13 @@ public final class Product {
         }
 
         stockQuantity -= quantity;
+    }
+
+    /** 취소된 주문의 수량만큼 재고를 되돌린다. 판매 중지 상품도 복원한다. */
+    public void increaseStock(int quantity) {
+        Assert.isTrue(quantity > 0, "복원 수량은 1 이상이어야 합니다.");
+
+        stockQuantity = Math.addExact(stockQuantity, quantity);
     }
 
     private Product withId(Long id) {
