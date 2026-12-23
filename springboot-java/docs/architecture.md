@@ -70,7 +70,7 @@ springboot-java/
         └── notification/      OrderNotificationSender
 ```
 
-회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
+회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. Web API 어댑터는 `order`, `product`처럼 도메인별 패키지에 컨트롤러와 DTO를 두고, 여러 컨트롤러가 함께 쓰는 코드는 `support` 아래에 `auth`(요청 사용자), `error`(오류 응답), `trace`(추적 헤더)처럼 용도별로 둔다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
 
 `application` 바로 아래의 패키지는 다음 네 가지다.
 

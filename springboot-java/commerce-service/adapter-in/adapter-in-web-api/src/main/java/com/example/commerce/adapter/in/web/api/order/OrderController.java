@@ -1,10 +1,10 @@
 package com.example.commerce.adapter.in.web.api.order;
 
-import com.example.commerce.adapter.in.web.api.error.ApiProblemDetail;
 import com.example.commerce.adapter.in.web.api.order.dto.FindOrderResponse;
 import com.example.commerce.adapter.in.web.api.order.dto.ListOrdersResponse;
 import com.example.commerce.adapter.in.web.api.order.dto.PlaceOrderRequest;
 import com.example.commerce.adapter.in.web.api.order.dto.PlaceOrderResponse;
+import com.example.commerce.adapter.in.web.api.support.error.ApiProblemDetail;
 import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderStatus;
 import com.example.commerce.application.domain.user.User;

@@ -1,11 +1,11 @@
 package com.example.commerce.adapter.in.web.api;
 
-import com.example.commerce.adapter.in.web.api.auth.UserArgumentResolver;
-import com.example.commerce.adapter.in.web.api.auth.UserHeaderDocumentation;
-import com.example.commerce.adapter.in.web.api.error.ApiExceptionHandler;
 import com.example.commerce.adapter.in.web.api.order.OrderController;
 import com.example.commerce.adapter.in.web.api.product.ProductController;
-import com.example.commerce.adapter.in.web.api.trace.TraceIdHeaderFilter;
+import com.example.commerce.adapter.in.web.api.support.auth.UserArgumentResolver;
+import com.example.commerce.adapter.in.web.api.support.auth.UserHeaderDocumentation;
+import com.example.commerce.adapter.in.web.api.support.error.ApiExceptionHandler;
+import com.example.commerce.adapter.in.web.api.support.trace.TraceIdHeaderFilter;
 import io.micrometer.tracing.Tracer;
 import java.util.List;
 import org.springframework.beans.factory.ObjectProvider;

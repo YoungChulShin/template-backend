@@ -1,6 +1,6 @@
-package com.example.commerce.adapter.in.web.api.error;
+package com.example.commerce.adapter.in.web.api.support.error;
 
-import com.example.commerce.adapter.in.web.api.auth.InvalidUserHeaderException;
+import com.example.commerce.adapter.in.web.api.support.auth.InvalidUserHeaderException;
 import com.example.commerce.application.domain.order.exception.OrderConcurrentModificationException;
 import com.example.commerce.application.domain.order.exception.OrderMemberLookupException;
 import com.example.commerce.application.domain.order.exception.OrderMemberNotFoundException;

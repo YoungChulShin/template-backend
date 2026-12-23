@@ -1,8 +1,8 @@
 package com.example.member.adapter.in.web.api;
 
-import com.example.member.adapter.in.web.api.error.ApiExceptionHandler;
 import com.example.member.adapter.in.web.api.member.MemberController;
-import com.example.member.adapter.in.web.api.trace.TraceIdHeaderFilter;
+import com.example.member.adapter.in.web.api.support.error.ApiExceptionHandler;
+import com.example.member.adapter.in.web.api.support.trace.TraceIdHeaderFilter;
 import io.micrometer.tracing.Tracer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;

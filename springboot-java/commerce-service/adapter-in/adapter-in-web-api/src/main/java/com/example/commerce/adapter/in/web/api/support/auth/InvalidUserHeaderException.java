@@ -1,4 +1,4 @@
-package com.example.commerce.adapter.in.web.api.auth;
+package com.example.commerce.adapter.in.web.api.support.auth;
 
 /** 사용자 헤더가 없거나 유효하지 않은 경우 */
 public class InvalidUserHeaderException extends RuntimeException {

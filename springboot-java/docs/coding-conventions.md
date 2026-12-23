@@ -38,7 +38,7 @@ HTTP 요청·응답 DTO는 엔드포인트의 `operationId`를 PascalCase로 바
 
 인증을 붙이기 전까지 게이트웨이가 인증을 마치고 `X-User-Id` 헤더를 채운다고 가정한다. 사용자를 알아야 하는 API는 컨트롤러 메서드에서 `User`를 파라미터로 받고, 헤더를 직접 읽거나 요청 본문으로 회원 ID를 받지 않는다. `UserArgumentResolver`가 헤더를 `User`로 바꾸고, `UserHeaderDocumentation`이 OpenAPI에 헤더를 추가한다.
 
-- `User`는 `domain.user`에 두고, 헤더를 읽는 코드는 진입 어댑터의 `auth` 패키지에 둔다. 컨트롤러는 `User`를 그대로 진입 포트에 넘긴다(예: `OrderCanceler.cancel(user, orderId)`). 외부 연동 포트와 애그리거트는 `User` 대신 회원 ID를 받는다.
+- `User`는 `domain.user`에 두고, 헤더를 읽는 코드는 진입 어댑터의 `support.auth` 패키지에 둔다. 컨트롤러는 `User`를 그대로 진입 포트에 넘긴다(예: `OrderCanceler.cancel(user, orderId)`). 외부 연동 포트와 애그리거트는 `User` 대신 회원 ID를 받는다.
 - 컨트롤러, 진입 포트, 서비스에서 `User`를 받는 메서드는 `User`를 항상 첫 번째 파라미터로 둔다.
 - 헤더가 없거나 유효하지 않으면 `400 INVALID_REQUEST`를 반환한다.
 - 다른 회원의 자원을 요청하면 존재를 드러내지 않도록 없는 자원과 같은 404를 반환한다. 예를 들어 `OrderFinder.find(user, orderId)`는 다른 회원의 주문에 `ORDER_NOT_FOUND`를 반환한다.

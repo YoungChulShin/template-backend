@@ -1,4 +1,4 @@
-package com.example.commerce.adapter.in.web.api.auth;
+package com.example.commerce.adapter.in.web.api.support.auth;
 
 import com.example.commerce.application.domain.user.User;
 import org.springframework.core.MethodParameter;

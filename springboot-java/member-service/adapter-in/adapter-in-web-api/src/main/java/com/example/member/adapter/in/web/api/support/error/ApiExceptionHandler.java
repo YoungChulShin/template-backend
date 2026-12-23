@@ -1,4 +1,4 @@
-package com.example.member.adapter.in.web.api.error;
+package com.example.member.adapter.in.web.api.support.error;
 
 import com.example.member.application.domain.member.exception.DuplicatePhoneNumberException;
 import com.example.member.application.domain.member.exception.MemberNotFoundException;

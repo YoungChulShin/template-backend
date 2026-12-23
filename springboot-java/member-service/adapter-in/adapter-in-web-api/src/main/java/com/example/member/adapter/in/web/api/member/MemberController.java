@@ -1,9 +1,9 @@
 package com.example.member.adapter.in.web.api.member;
 
-import com.example.member.adapter.in.web.api.error.ApiProblemDetail;
 import com.example.member.adapter.in.web.api.member.dto.FindMemberResponse;
 import com.example.member.adapter.in.web.api.member.dto.RegisterMemberRequest;
 import com.example.member.adapter.in.web.api.member.dto.RegisterMemberResponse;
+import com.example.member.adapter.in.web.api.support.error.ApiProblemDetail;
 import com.example.member.application.port.in.member.MemberFinder;
 import com.example.member.application.port.in.member.MemberRegister;
 import io.swagger.v3.oas.annotations.Operation;

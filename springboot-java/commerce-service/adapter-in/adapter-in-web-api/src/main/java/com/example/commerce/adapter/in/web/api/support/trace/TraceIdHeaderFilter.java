@@ -1,4 +1,4 @@
-package com.example.commerce.adapter.in.web.api.trace;
+package com.example.commerce.adapter.in.web.api.support.trace;
 
 import io.micrometer.tracing.Tracer;
 import jakarta.servlet.FilterChain;
