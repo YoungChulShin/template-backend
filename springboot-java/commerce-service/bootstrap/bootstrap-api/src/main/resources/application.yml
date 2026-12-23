@@ -27,6 +27,9 @@ spring:
       enabled: true
 
 commerce:
+  http-logging:
+    # 요청·응답 로그에서 값을 가릴 JSON 필드. 쉼표로 구분하며, 본문에 개인정보를 추가하면 여기에도 추가한다.
+    masked-fields: ""
   async:
     notification:
       # 동시에 보내는 주문 알림 수. 상한에 닿으면 호출한 쪽이 기다린다.

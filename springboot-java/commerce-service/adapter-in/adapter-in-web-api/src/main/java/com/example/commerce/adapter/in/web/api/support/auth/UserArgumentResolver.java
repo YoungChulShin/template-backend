@@ -9,7 +9,7 @@ import org.springframework.web.method.support.ModelAndViewContainer;
 
 /** 사용자 헤더를 {@link User}로 바꾼다. 게이트웨이가 인증을 마치고 헤더를 채운다고 가정하므로 인증은 하지 않는다. */
 public class UserArgumentResolver implements HandlerMethodArgumentResolver {
-    static final String USER_ID_HEADER = "X-User-Id";
+    public static final String USER_ID_HEADER = "X-User-Id";
 
     @Override
     public boolean supportsParameter(MethodParameter parameter) {

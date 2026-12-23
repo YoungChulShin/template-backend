@@ -15,6 +15,7 @@ docker compose up --wait mysql
 export SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:${COMMERCE_MYSQL_PORT:-13307}/commerce"
 export SPRING_DATASOURCE_USERNAME=commerce
 export SPRING_DATASOURCE_PASSWORD=commerce-local
+export SPRING_PROFILES_ACTIVE=local
 java -jar bootstrap/bootstrap-api/build/libs/bootstrap-api.jar --server.port=18082
 ```
 

@@ -23,21 +23,24 @@ springboot-java/
 │   ├── bootstrap/bootstrap-api/
 │   ├── application/
 │   ├── adapter-in/adapter-in-web-api/
-│   └── adapter-out/adapter-out-jdbc/
+│   ├── adapter-out/adapter-out-jdbc/
+│   └── support/support-logging/
 └── commerce-service/
     ├── bootstrap/bootstrap-api/
     ├── application/
     ├── adapter-in/adapter-in-web-api/
-    └── adapter-out/
-        ├── adapter-out-jdbc/
-        ├── adapter-out-msa-http/             # 회원 서비스 조회
-        └── adapter-out-notification-dummy/   # 알림톡·문자 더미 발송
+    ├── adapter-out/
+    │   ├── adapter-out-jdbc/
+    │   ├── adapter-out-msa-http/             # 회원 서비스 조회
+    │   └── adapter-out-notification-dummy/   # 알림톡·문자 더미 발송
+    └── support/support-logging/              # 로그 형식
 ```
 
 - `application`은 도메인 모델, 유스케이스 구현, 포트 인터페이스를 소유한다. 도메인 값 검증에는 Spring Core의 `Assert` 같은 유틸리티를 사용할 수 있다. 서비스에서 트랜잭션 경계를 선언한다.
 - `adapter-in-web-api`는 HTTP 입력을 유스케이스의 입력 모델로 변환하고 진입 포트를 호출한다. `MemberController`는 `adapter.in.web.api.member`에 두고 요청·응답 모델은 하위 `dto` 패키지에 둔다. 내부 조회 API는 `adapter.in.web.api.internal`에 둔다.
 - `adapter-out-*`은 외부 연동 포트를 구현한다. 영속성 어댑터는 Spring Data JDBC로 도메인 모델을 직접 저장하고, 리포지토리 위임, 저장 전 컬럼 범위 검증, 저장 후 재조회, 페이징 타입 변환, DB 오류의 도메인 예외 변환을 맡는다. `Money`, `PhoneNumber`, `Instant`처럼 컬럼 값과 모양이 다른 값은 어댑터의 변환기로 매핑한다. 어댑터는 `application`에 의존하며, 어댑터 간 직접 참조는 금지한다.
 - `bootstrap-api`는 실행점이다. `application`은 컴파일 의존성으로, 선택한 어댑터는 `runtimeOnly`로 포함한다. 실행점에서 애플리케이션 서비스의 빈 등록 범위를 명시하고, 각 어댑터는 Spring Boot 자동 구성으로 자신의 빈을 등록한다. JDBC 리포지토리의 스캔 범위와 변환기 등록은 영속성 어댑터가 지정한다. 변환기는 서비스마다 `adapter.out.jdbc.JdbcConversionsConfiguration` 한 곳에서 등록하고, 리포지토리와 포트 구현체는 도메인별 설정(`MemberJdbcConfiguration` 등)에서 등록한다.
+- `support-*`는 업무와 관계없이 여러 실행점이 함께 쓰는 설정을 담는다. 서비스를 독립적으로 빌드하도록 두 서비스가 모듈을 공유하지 않고 각자 둔다.
 
 ## 애플리케이션 패키지
 
@@ -70,7 +73,7 @@ springboot-java/
         └── notification/      OrderNotificationSender
 ```
 
-회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. Web API 어댑터는 `order`, `product`처럼 도메인별 패키지에 컨트롤러와 DTO를 두고, 여러 컨트롤러가 함께 쓰는 코드는 `support` 아래에 `auth`(요청 사용자), `error`(오류 응답), `trace`(추적 헤더)처럼 용도별로 둔다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
+회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. Web API 어댑터는 `order`, `product`처럼 도메인별 패키지에 컨트롤러와 DTO를 두고, 여러 컨트롤러가 함께 쓰는 코드는 `support` 아래에 `auth`(요청 사용자), `error`(오류 응답), `logging`(요청 로그), `trace`(추적 헤더)처럼 용도별로 둔다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
 
 `application` 바로 아래의 패키지는 다음 네 가지다.
 
@@ -144,7 +147,7 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 
 요청마다 trace ID를 부여하고, 서비스 사이의 호출과 비동기 작업까지 같은 ID를 이어 준다. Spring Boot의 `spring-boot-starter-opentelemetry`를 사용하며, 추적 코드를 직접 작성하지 않는다.
 
-- 요청에 W3C `traceparent` 헤더가 있으면 그 trace ID를 이어받고, 없으면 새로 만든다. 모든 로그에 서비스 이름과 trace ID가 함께 찍힌다.
+- 요청에 W3C `traceparent` 헤더가 있으면 그 trace ID를 이어받고, 없으면 새로 만든다. 요청을 처리하는 로그에 trace ID가 함께 찍힌다.
 - 다른 서비스는 Spring Boot가 구성한 HTTP Service Client로 호출한다. `RestClient.create()`처럼 직접 만든 클라이언트는 `traceparent`를 보내지 않아 추적이 끊긴다.
 - 비동기 작업에는 `spring.task.execution.propagate-context` 설정으로 trace ID를 이어 준다. 실행기는 `SimpleAsyncTaskExecutorBuilder`로 만든다. 직접 생성한 실행기나 스레드에는 이 설정이 적용되지 않는다.
 - 스케줄 작업은 `@Scheduled`로 실행한다. 실행할 때마다 새 trace ID가 시작되고, 그 안의 로그와 비동기 작업이 같은 ID를 갖는다. 여러 건을 처리하는 작업은 건마다 구분할 수 있도록 로그에 주문 ID 같은 업무 ID를 함께 남긴다.
@@ -152,6 +155,29 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 - 실행점을 추가할 때는 `spring-boot-starter-opentelemetry` 의존성과 `spring.application.name`을 넣고, 비동기 작업이 있으면 `propagate-context` 설정도 함께 넣는다.
 - 진입 어댑터의 `TraceIdHeaderFilter`가 성공과 오류 응답 모두에 `X-Trace-Id` 헤더를 담는다.
 - 추적 정보를 수집 서버로 보내지는 않는다. 수집 서버를 두면 `management.opentelemetry.tracing.export.otlp.endpoint`에 주소를 설정한다. 기본 표본 비율은 10%이며, 수집하지 않는 요청의 로그에도 trace ID는 찍힌다.
+
+## 로그
+
+로그 형식은 서비스마다 `support-logging` 모듈의 `logback-spring.xml`에서 관리한다. `local` 프로필에서는 읽기 쉬운 글자로, 그 밖의 환경에서는 `logstash-logback-encoder`로 한 줄에 JSON 하나씩 출력한다. JSON에는 서비스 이름(`service`)과 추적 번호(`trace_id`, `span_id`)가 들어간다.
+
+- 검색하거나 집계할 값은 메시지에 이어 붙이지 않고 SLF4J의 `addKeyValue`로 넘긴다. JSON에서 각각의 필드가 된다. `logback-spring.xml`에 따로 등록하지 않아도 된다. 필드 이름은 `elapsed_ms`처럼 소문자와 밑줄로 쓴다.
+- Java 코드는 SLF4J만 사용하고 `logstash-logback-encoder`의 API를 직접 부르지 않는다.
+- 실행점은 `support-logging`을 `runtimeOnly`로 포함한다.
+
+### 요청 로그
+
+진입 어댑터의 `HttpLoggingFilter`가 `/api/`로 시작하는 요청마다 요청 로그와 응답 로그를 하나씩 남긴다. 두 로그는 `trace_id`로 잇는다. 요청 로그만 있고 응답 로그가 없으면 처리를 끝내지 못한 요청이다.
+
+| 로그 | 필드 |
+|---|---|
+| 요청 | `http_method`, `url_path`, `url_pattern`, `user_id`(사용자 헤더가 있을 때), `request_body` |
+| 응답 | `http_method`, `url_path`, `url_pattern`, `user_id`, `http_status`, `elapsed_ms`, `response_body` |
+
+- API별로 집계할 때는 ID가 섞이지 않은 `url_pattern`(예: `/api/v1/orders/{orderId}`)을 사용한다. 처리할 컨트롤러가 없는 요청에는 이 필드가 없다.
+- 응답 로그는 5xx면 `ERROR`, 그 밖에는 `INFO`로 남긴다. 응답하지 못한 요청도 본문을 확인할 수 있도록, 요청 본문은 처리하기 전에 읽어 요청 로그에 남긴다.
+- 본문은 JSON만 2,000자까지 남긴다. `{서비스}.http-logging.masked-fields`에 적은 필드는 값을 `***`로 가린다. 요청이나 응답에 개인정보 필드를 추가하면 이 설정에도 추가한다. 설정이 없으면 서비스가 시작되지 않는다.
+- 해석할 수 없는 JSON과 10KB를 넘는 요청 본문은 가릴 수 없으므로 원문을 남기지 않는다. 쿼리 문자열은 개인정보가 섞일 수 있으므로 남기지 않는다.
+- 필터가 응답 본문을 메모리에 모아 두므로, 파일 다운로드처럼 큰 응답이나 스트리밍 API를 추가하면 필터 대상에서 제외한다.
 
 ## 트랜잭션 경계 정의
 

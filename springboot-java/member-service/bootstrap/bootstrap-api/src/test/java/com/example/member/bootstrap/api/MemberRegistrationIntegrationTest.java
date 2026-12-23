@@ -1,6 +1,7 @@
 package com.example.member.bootstrap.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.example.member.bootstrap.api.testsupport.HttpIntegrationTest;
 import java.time.Instant;
@@ -10,15 +11,21 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.test.web.servlet.client.assertj.RestTestClientResponse;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
+@ExtendWith(OutputCaptureExtension.class)
 @DisplayName("회원 가입 HTTP 통합 테스트")
 class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
     @Autowired
@@ -91,6 +98,56 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
                 .bodyJson()
                 .extractingPath("$.code")
                 .isEqualTo("MEMBER_NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("요청과 응답 본문을 로그에 남기되 이름과 휴대폰 번호는 가리고, 클라이언트에는 원래 값을 반환한다")
+    void masksPersonalDataInLogs(CapturedOutput output) {
+        var id = register("로그확인", "010-2222-3333")
+                .returnResult(RegistrationResponse.class)
+                .getResponseBody()
+                .id();
+
+        assertMemberDetails(id, "로그확인", "01022223333");
+
+        await().untilAsserted(() -> {
+            assertThat(logs(output, "/api/v1/members", false))
+                    .singleElement()
+                    .satisfies(log -> assertThat(log.path("request_body").asString())
+                            .isEqualTo("{\"name\":\"***\",\"phoneNumber\":\"***\",\"gender\":\"FEMALE\"}"));
+            assertThat(logs(output, "/api/v1/members/" + id, true))
+                    .singleElement()
+                    .satisfies(log -> assertThat(log.path("response_body").asString())
+                            .contains("\"id\":" + id, "\"name\":\"***\"", "\"phoneNumber\":\"***\""));
+        });
+        assertThat(output).doesNotContain("2222-3333", "22223333", "로그확인");
+    }
+
+    @Test
+    @DisplayName("해석할 수 없는 요청 본문은 원문을 로그에 남기지 않는다")
+    void doesNotLogMalformedBody(CapturedOutput output) {
+        assertInvalidRequest(postRegistration("{\"name\":\"로그확인\",\"phoneNumber\":\"010-2222-3333\""));
+
+        await().untilAsserted(() -> assertThat(logs(output, "/api/v1/members", false))
+                .singleElement()
+                .satisfies(
+                        log -> assertThat(log.path("request_body").asString()).startsWith("(해석할 수 없는 JSON")));
+        assertThat(output).doesNotContain("2222-3333", "로그확인");
+    }
+
+    @Test
+    @DisplayName("로그에 남길 수 없을 만큼 긴 요청 본문도 그대로 처리한다")
+    void processesRequestBodyTooLongToLog(CapturedOutput output) {
+        var request = " ".repeat(20_000) + """
+                {"name":"김회원","phoneNumber":"010-3333-4444","gender":"FEMALE"}
+                """;
+
+        assertThat(RestTestClientResponse.from(postRegistration(request))).hasStatus(HttpStatus.CREATED);
+
+        await().untilAsserted(() -> assertThat(logs(output, "/api/v1/members", false))
+                .singleElement()
+                .satisfies(
+                        log -> assertThat(log.path("request_body").asString()).isEqualTo("(10240바이트를 넘는 본문)")));
     }
 
     @Test
@@ -203,6 +260,16 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
 
     private long countMembers() {
         return jdbc.sql("SELECT COUNT(*) FROM members").query(Long.class).single();
+    }
+
+    /** JSON으로 출력된 로그 중 해당 요청의 요청 로그 또는 응답 로그를 찾는다. */
+    private static List<JsonNode> logs(CapturedOutput output, String uri, boolean response) {
+        return output.getOut()
+                .lines()
+                .filter(line -> line.startsWith("{"))
+                .map(JsonMapper.shared()::readTree)
+                .filter(log -> log.path("url_path").asString("").equals(uri) && log.has("http_status") == response)
+                .toList();
     }
 
     private RestTestClient.ResponseSpec register(String phoneNumber) {

@@ -5,6 +5,11 @@ spring:
     virtual:
       enabled: true
 
+member:
+  http-logging:
+    # 요청·응답 로그에서 값을 가릴 JSON 필드. 쉼표로 구분하며, 본문에 개인정보를 추가하면 여기에도 추가한다.
+    masked-fields: name, phoneNumber
+
 management:
   otlp:
     metrics:
