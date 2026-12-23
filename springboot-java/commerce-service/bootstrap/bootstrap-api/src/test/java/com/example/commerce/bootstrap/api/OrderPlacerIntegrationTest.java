@@ -23,13 +23,17 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -55,6 +59,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
             {"items":[{"productId":1,"quantity":1}]}
             """;
 
+    private static final List<String> memberRequestTraceparents = new CopyOnWriteArrayList<>();
     private static final HttpServer memberServer = startMemberServer();
 
     @Autowired
@@ -104,6 +109,41 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         await().untilAsserted(() -> assertThat(notifications.orderIds).contains(order.getId()));
         assertThat(orderEvents.events)
                 .contains(new OrderPlaced(order.getId(), order.getMemberId(), order.getOrderedAt()));
+    }
+
+    @Test
+    @DisplayName("요청의 trace ID를 응답, 회원 서비스 호출, 비동기 알림까지 이어 준다")
+    void propagatesTraceId() {
+        var traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+        var productId = registerProduct();
+
+        var response = client.post()
+                .uri("/api/v1/orders")
+                .header("traceparent", "00-" + traceId + "-00f067aa0ba902b7-01")
+                .header("X-User-Id", "42")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""
+                        {"items":[{"productId":%d,"quantity":1}]}
+                        """.formatted(productId))
+                .exchange()
+                .returnResult(PlacedOrderResponse.class);
+
+        assertThat(response.getResponseHeaders().getFirst("X-Trace-Id")).isEqualTo(traceId);
+        var orderId = response.getResponseBody().orderId();
+        await().untilAsserted(() -> assertThat(notifications.traceIds).containsEntry(orderId, traceId));
+        // 주문할 때와 알림을 보낼 때 회원을 한 번씩 조회한다.
+        assertThat(memberRequestTraceparents)
+                .filteredOn(traceparent -> traceparent.contains(traceId))
+                .hasSize(2);
+    }
+
+    @Test
+    @DisplayName("trace ID 없이 요청하면 새로 만들어 오류 응답에도 담는다")
+    void returnsNewTraceIdOnError() {
+        var response = placeOrder("42", "{}").returnResult(String.class);
+
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getResponseHeaders().getFirst("X-Trace-Id")).matches("[0-9a-f]{32}");
     }
 
     @Test
@@ -273,6 +313,8 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
 
     private static void respondToMemberLookup(HttpExchange exchange) throws IOException {
         try (exchange) {
+            memberRequestTraceparents.add(
+                    Objects.requireNonNullElse(exchange.getRequestHeaders().getFirst("traceparent"), ""));
             var path = exchange.getRequestURI().getPath();
             var memberId = path.substring(path.lastIndexOf('/') + 1);
             if (memberId.equals("42") || memberId.equals("43") || memberId.equals("44")) {
@@ -367,6 +409,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         private final OrderRepository orders;
         private final TransactionTemplate readCommittedOrder;
         private final List<Long> orderIds = new CopyOnWriteArrayList<>();
+        private final Map<Long, String> traceIds = new ConcurrentHashMap<>();
 
         RecordingNotifications(OrderRepository orders, TransactionTemplate readCommittedOrder) {
             this.orders = orders;
@@ -378,6 +421,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
             assertThat(phoneNumber).isEqualTo("01012345678");
             var committedOrder = readCommittedOrder.execute(status -> orders.findById(orderId));
             assertThat(committedOrder).isPresent();
+            traceIds.put(orderId, Objects.requireNonNullElse(MDC.get("traceId"), ""));
             orderIds.add(orderId);
         }
 

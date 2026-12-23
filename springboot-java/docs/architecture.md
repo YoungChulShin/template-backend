@@ -140,6 +140,19 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 - 비동기 작업의 예외는 호출한 쪽에 전달되지 않으므로 작업 안에서 처리하고 로그를 남긴다.
 - 종료할 때는 `spring.task.execution.shutdown` 설정에 따라 진행 중인 작업을 기다린다. 서버가 비정상 종료되면 아직 끝나지 않은 작업은 유실된다. 유실되면 안 되는 작업은 보낼 내용을 같은 트랜잭션에서 DB에 저장하는 방식(아웃박스)을 검토한다.
 
+## 요청 추적
+
+요청마다 trace ID를 부여하고, 서비스 사이의 호출과 비동기 작업까지 같은 ID를 이어 준다. Spring Boot의 `spring-boot-starter-opentelemetry`를 사용하며, 추적 코드를 직접 작성하지 않는다.
+
+- 요청에 W3C `traceparent` 헤더가 있으면 그 trace ID를 이어받고, 없으면 새로 만든다. 모든 로그에 서비스 이름과 trace ID가 함께 찍힌다.
+- 다른 서비스는 Spring Boot가 구성한 HTTP Service Client로 호출한다. `RestClient.create()`처럼 직접 만든 클라이언트는 `traceparent`를 보내지 않아 추적이 끊긴다.
+- 비동기 작업에는 `spring.task.execution.propagate-context` 설정으로 trace ID를 이어 준다. 실행기는 `SimpleAsyncTaskExecutorBuilder`로 만든다. 직접 생성한 실행기나 스레드에는 이 설정이 적용되지 않는다.
+- 스케줄 작업은 `@Scheduled`로 실행한다. 실행할 때마다 새 trace ID가 시작되고, 그 안의 로그와 비동기 작업이 같은 ID를 갖는다. 여러 건을 처리하는 작업은 건마다 구분할 수 있도록 로그에 주문 ID 같은 업무 ID를 함께 남긴다.
+- 실행 후 종료하는 배치처럼 추적이 자동으로 시작되지 않는 진입점은 작업을 감싸 추적을 직접 시작한다.
+- 실행점을 추가할 때는 `spring-boot-starter-opentelemetry` 의존성과 `spring.application.name`을 넣고, 비동기 작업이 있으면 `propagate-context` 설정도 함께 넣는다.
+- 진입 어댑터의 `TraceIdHeaderFilter`가 성공과 오류 응답 모두에 `X-Trace-Id` 헤더를 담는다.
+- 추적 정보를 수집 서버로 보내지는 않는다. 수집 서버를 두면 `management.opentelemetry.tracing.export.otlp.endpoint`에 주소를 설정한다. 기본 표본 비율은 10%이며, 수집하지 않는 요청의 로그에도 trace ID는 찍힌다.
+
 ## 트랜잭션 경계 정의
 
 - 애플리케이션 서비스 메서드 전체가 트랜잭션 단위면 `@Transactional`을 사용한다. 읽기 전용 메서드에는 `@Transactional(readOnly = true)`를 사용한다.

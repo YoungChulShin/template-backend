@@ -93,6 +93,20 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
                 .isEqualTo("MEMBER_NOT_FOUND");
     }
 
+    @Test
+    @DisplayName("호출한 서비스가 보낸 trace ID를 이어받아 응답 헤더에 담는다")
+    void continuesCallerTrace() {
+        var traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+
+        var response = client.get()
+                .uri("/api/v1/members/{memberId}", Long.MAX_VALUE)
+                .header("traceparent", "00-" + traceId + "-00f067aa0ba902b7-01")
+                .exchange()
+                .returnResult(String.class);
+
+        assertThat(response.getResponseHeaders().getFirst("X-Trace-Id")).isEqualTo(traceId);
+    }
+
     @ParameterizedTest(name = "잘못된 회원 ID {0}")
     @ValueSource(strings = {"0", "-1", "abc"})
     @DisplayName("회원 ID가 양의 정수가 아니면 400과 입력 오류 코드를 반환한다")

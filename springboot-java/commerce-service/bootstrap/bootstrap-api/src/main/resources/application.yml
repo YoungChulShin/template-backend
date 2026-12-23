@@ -1,4 +1,6 @@
 spring:
+  application:
+    name: commerce-service
   http:
     serviceclient:
       member:
@@ -12,6 +14,8 @@ spring:
     execution:
       # 실행기를 직접 등록해도 기본 실행기를 함께 만든다.
       mode: force
+      # 비동기 작업에도 요청의 trace ID를 이어 준다.
+      propagate-context: true
       # 실행기를 지정하지 않은 비동기 작업의 동시 실행 수. 상한에 닿으면 호출한 쪽이 기다린다.
       simple:
         concurrency-limit: 100
@@ -27,6 +31,13 @@ commerce:
     notification:
       # 동시에 보내는 주문 알림 수. 상한에 닿으면 호출한 쪽이 기다린다.
       concurrency-limit: 100
+
+management:
+  otlp:
+    metrics:
+      export:
+        # 지표를 보낼 곳이 정해지기 전까지 내보내지 않는다.
+        enabled: false
 
 springdoc:
   override-with-generic-response: false

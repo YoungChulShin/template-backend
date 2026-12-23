@@ -1,7 +1,16 @@
 spring:
+  application:
+    name: member-service
   threads:
     virtual:
       enabled: true
+
+management:
+  otlp:
+    metrics:
+      export:
+        # 지표를 보낼 곳이 정해지기 전까지 내보내지 않는다.
+        enabled: false
 
 springdoc:
   override-with-generic-response: false

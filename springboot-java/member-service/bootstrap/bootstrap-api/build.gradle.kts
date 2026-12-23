@@ -15,6 +15,7 @@ dependencies {
     implementation(platform("org.springframework.boot:spring-boot-dependencies:4.2.0"))
     implementation(project("${servicePath}:application"))
     implementation("org.springframework.boot:spring-boot-starter")
+    implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
 
     runtimeOnly(project("${servicePath}:adapter-in:adapter-in-web-api"))
