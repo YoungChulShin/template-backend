@@ -55,6 +55,7 @@ springboot-java/
 │   ├── product/               ProductModifyService, ProductQueryService
 │   └── order/                 OrderModifyService, OrderNotificationService
 ├── support/
+│   ├── async/                 AsyncConfiguration
 │   ├── error/                 ErrorCode
 │   ├── page/                  OffsetLimit, Page, Slice
 │   └── transaction/           TransactionRunner
@@ -76,7 +77,7 @@ springboot-java/
 - `domain`: 도메인 모델과 업무 규칙, 도메인 예외
 - `port`: 진입 포트(`in`)와 외부 연동 포트(`out`)
 - `service`: 진입 포트를 구현하는 유스케이스
-- `support`: 오류 코드, 페이징, 트랜잭션 실행처럼 `application`에서 함께 쓰는 공통 코드. `error`, `page`, `transaction`처럼 용도별 패키지로 나눈다.
+- `support`: 오류 코드, 페이징, 비동기·트랜잭션 실행처럼 `application`에서 함께 쓰는 공통 코드. `async`, `error`, `page`, `transaction`처럼 용도별 패키지로 나눈다.
 
 ArchUnit으로 다음 의존성 경계를 검증한다.
 
@@ -129,6 +130,16 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 | `{Domain}ModifyService` | 등록·정보 수정·상태 변경 등 일반 변경 | `MemberModifyService`, `ProductModifyService`, `OrderModifyService` |
 | `{Domain}{UseCase}Service` | 독립적인 책임을 가진 기능 | `OrderNotificationService` |
 
+## 커밋 후 비동기 처리
+
+알림처럼 결과가 응답에 영향을 주지 않는 부가 작업은 `@TransactionalEventListener`로 커밋된 뒤에 받고, `@Async`로 별도 스레드에서 실행한다. `@Async`는 클래스가 아니라 비동기로 실행할 메서드마다 붙인다. 롤백되면 실행하지 않으며, 응답은 작업을 기다리지 않는다.
+
+- 가상 스레드를 사용하므로 스레드 풀을 만들지 않는다. 대신 외부 서비스에 요청이 한꺼번에 몰리지 않도록 실행기마다 동시 실행 수를 제한한다. 상한에 닿으면 작업을 맡기는 요청이 자리가 날 때까지 기다린다.
+- 실행기는 `application.support.async.AsyncConfiguration`에 보호할 대상별로 등록하고, `@Async(AsyncConfiguration.NOTIFICATION_EXECUTOR)`처럼 상수로 이름을 지정한다. 같은 외부 서비스를 호출하는 작업은 한 실행기를 함께 쓴다. 상한은 `commerce.async.{개념}.concurrency-limit` 설정으로 조정한다.
+- 이름을 지정하지 않은 작업은 기본 실행기에서 실행된다. 직접 등록한 실행기가 있어도 기본 실행기를 만들도록 `spring.task.execution.mode`를 `force`로 두고, `spring.task.execution.simple.concurrency-limit`으로 상한을 정한다.
+- 비동기 작업의 예외는 호출한 쪽에 전달되지 않으므로 작업 안에서 처리하고 로그를 남긴다.
+- 종료할 때는 `spring.task.execution.shutdown` 설정에 따라 진행 중인 작업을 기다린다. 서버가 비정상 종료되면 아직 끝나지 않은 작업은 유실된다. 유실되면 안 되는 작업은 보낼 내용을 같은 트랜잭션에서 DB에 저장하는 방식(아웃박스)을 검토한다.
+
 ## 트랜잭션 경계 정의
 
 - 애플리케이션 서비스 메서드 전체가 트랜잭션 단위면 `@Transactional`을 사용한다. 읽기 전용 메서드에는 `@Transactional(readOnly = true)`를 사용한다.
@@ -154,4 +165,4 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 
 - **주문하기** — 필요한 회원 조회를 마친 뒤, 판매 상태·가격·재고를 MySQL 기준으로 확인한다. 유스케이스는 확인한 상품 가격과 주문 수량을 `PlaceOrderCommand`에 담아 `Order.place(command, orderedAt)`를 호출한다. 모든 상품의 재고 차감과 주문 저장을 함께 커밋한다. 한 항목이라도 실패하면 전체를 롤백한다. 같은 상품에 주문이 겹치면 여러 요청이 동일한 재고를 기준으로 주문을 확정할 수 있다.
 - **주문 취소** — 요청 회원의 주문을 조회하고 `Order.cancel()`로 주문 완료 상태를 확인해 취소한 뒤, 주문을 먼저 저장하고 재고를 복원한다. 주문 저장의 버전 검사에서 동시 취소 중 한 요청만 통과하므로 재고는 한 번만 복원된다. 같은 상품의 항목은 합쳐서 상품 ID 순서로 `Product.increaseStock`을 호출하며, 판매 중지 상품도 복원한다. 취소 상태 변경과 재고 복원은 하나의 트랜잭션으로 커밋한다.
-- **알림** — `OrderNotificationService`는 주문 완료가 커밋되면 `OrderNotificationSender`에 알림톡 발송을 요청한다. 더미 어댑터는 주문 ID만 로그에 기록한다. 발송에 실패하면 주문은 커밋된 상태로 남고 오류를 로그에 기록한다. 주문 취소와 발송 알림도 해당 주문 변경이 커밋된 뒤 처리한다. 운영자가 처리하는 발송은 주문자 휴대폰 번호를 알림 단계에서 `MemberClient`로 조회하며, 회원 조회나 발송에 실패해도 발송 처리는 커밋된 상태로 남는다.
+- **알림** — `OrderNotificationService`는 [커밋 후 비동기 처리](#커밋-후-비동기-처리) 규칙에 따라 주문 완료가 커밋되면 별도 스레드에서 `OrderNotificationSender`에 알림톡 발송을 요청한다. 더미 어댑터는 주문 ID만 로그에 기록한다. 발송에 실패하면 주문은 커밋된 상태로 남고 오류를 로그에 기록한다. 주문 취소와 발송 알림도 해당 주문 변경이 커밋된 뒤 처리한다. 운영자가 처리하는 발송은 주문자 휴대폰 번호를 알림 단계에서 `MemberClient`로 조회하며, 회원 조회나 발송에 실패해도 발송 처리는 커밋된 상태로 남는다.

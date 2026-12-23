@@ -1,6 +1,7 @@
 package com.example.commerce.bootstrap.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.product.ProductSearch;
@@ -10,6 +11,7 @@ import com.example.commerce.application.port.out.notification.OrderNotificationS
 import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.support.page.Page;
 import com.example.commerce.bootstrap.api.testsupport.OrderHttpIntegrationTest;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -51,7 +53,7 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
 
         assertThat(status(orderId)).isEqualTo("CANCELED");
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(20);
-        assertThat(notifications.canceled).contains(new Canceled(orderId, "01012345678"));
+        await().untilAsserted(() -> assertThat(notifications.canceled).contains(new Canceled(orderId, "01012345678")));
     }
 
     @Test
@@ -119,9 +121,11 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
         assertThat(statuses).filteredOn(status -> status == 409).hasSize(requests - 1);
         assertThat(status(orderId)).isEqualTo("CANCELED");
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(20);
-        assertThat(notifications.canceled)
-                .filteredOn(canceled -> canceled.orderId() == orderId)
-                .hasSize(1);
+        await().during(Duration.ofMillis(300))
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> assertThat(notifications.canceled)
+                        .filteredOn(canceled -> canceled.orderId() == orderId)
+                        .hasSize(1));
     }
 
     @Test
@@ -137,7 +141,10 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
         products.failOn(null);
         assertThat(status(orderId)).isEqualTo("ORDERED");
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(15);
-        assertThat(notifications.canceled).noneMatch(canceled -> canceled.orderId() == orderId);
+        await().during(Duration.ofMillis(300))
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(
+                        () -> assertThat(notifications.canceled).noneMatch(canceled -> canceled.orderId() == orderId));
     }
 
     @ParameterizedTest

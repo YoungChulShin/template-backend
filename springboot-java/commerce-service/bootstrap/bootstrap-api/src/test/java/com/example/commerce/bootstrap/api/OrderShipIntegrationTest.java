@@ -1,16 +1,19 @@
 package com.example.commerce.bootstrap.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 
 import com.example.commerce.application.port.out.member.Member;
 import com.example.commerce.application.port.out.member.MemberClient;
 import com.example.commerce.application.port.out.notification.OrderNotificationSender;
 import com.example.commerce.bootstrap.api.testsupport.OrderHttpIntegrationTest;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,6 +33,8 @@ import org.springframework.test.web.servlet.client.assertj.RestTestClientRespons
 @DisplayName("주문 발송 처리 HTTP 통합 테스트")
 class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
     private static final long UNREACHABLE_MEMBER_ID = 503L;
+    private static final long SLOW_MEMBER_ID = 44L;
+    private static final CountDownLatch slowMemberLookup = new CountDownLatch(1);
 
     @Autowired
     private RecordingNotifications notifications;
@@ -42,7 +47,8 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
         assertThat(RestTestClientResponse.from(ship(orderId))).hasStatus(HttpStatus.NO_CONTENT);
 
         assertThat(status(orderId, 42L)).isEqualTo("SHIPPING");
-        assertThat(notifications.shipped).contains(new Shipped(orderId, "01012345678"));
+        await().untilAsserted(() -> assertThat(notifications.shipped).contains(new Shipped(orderId, "01012345678")));
+        assertThat(notifications.threadName).startsWith("notification-");
     }
 
     @Test
@@ -52,9 +58,11 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
         assertThat(RestTestClientResponse.from(ship(orderId))).hasStatus(HttpStatus.NO_CONTENT);
 
         assertProblem(ship(orderId), HttpStatus.CONFLICT, "ORDER_STATUS_NOT_ALLOWED");
-        assertThat(notifications.shipped)
-                .filteredOn(shipped -> shipped.orderId() == orderId)
-                .hasSize(1);
+        await().during(Duration.ofMillis(300))
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> assertThat(notifications.shipped)
+                        .filteredOn(shipped -> shipped.orderId() == orderId)
+                        .hasSize(1));
     }
 
     @Test
@@ -93,9 +101,11 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
         assertThat(statuses).filteredOn(status -> status == 204).hasSize(1);
         assertThat(statuses).filteredOn(status -> status == 409).hasSize(requests - 1);
         assertThat(status(orderId, 42L)).isEqualTo("SHIPPING");
-        assertThat(notifications.shipped)
-                .filteredOn(shipped -> shipped.orderId() == orderId)
-                .hasSize(1);
+        await().during(Duration.ofMillis(300))
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> assertThat(notifications.shipped)
+                        .filteredOn(shipped -> shipped.orderId() == orderId)
+                        .hasSize(1));
     }
 
     @Test
@@ -106,7 +116,22 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
         assertThat(RestTestClientResponse.from(ship(orderId))).hasStatus(HttpStatus.NO_CONTENT);
 
         assertThat(status(orderId, UNREACHABLE_MEMBER_ID)).isEqualTo("SHIPPING");
+        await().during(Duration.ofMillis(300))
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(
+                        () -> assertThat(notifications.shipped).noneMatch(shipped -> shipped.orderId() == orderId));
+    }
+
+    @Test
+    @DisplayName("주문자 조회가 지연돼도 발송 처리는 알림을 기다리지 않고 응답한다")
+    void respondsWithoutWaitingForNotification() {
+        var orderId = saveOrder(SLOW_MEMBER_ID, registerProduct());
+
+        assertThat(RestTestClientResponse.from(ship(orderId))).hasStatus(HttpStatus.NO_CONTENT);
+
         assertThat(notifications.shipped).noneMatch(shipped -> shipped.orderId() == orderId);
+        slowMemberLookup.countDown();
+        await().untilAsserted(() -> assertThat(notifications.shipped).contains(new Shipped(orderId, "01012345678")));
     }
 
     @Test
@@ -174,8 +199,19 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
                 if (memberId == UNREACHABLE_MEMBER_ID) {
                     throw new IllegalStateException("테스트 회원 서비스 장애");
                 }
+                if (memberId == SLOW_MEMBER_ID) {
+                    awaitSlowMemberLookup();
+                }
                 return Optional.of(new Member(memberId, "01012345678"));
             };
+        }
+
+        private static void awaitSlowMemberLookup() {
+            try {
+                slowMemberLookup.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException exception) {
+                throw new IllegalStateException(exception);
+            }
         }
 
         @Bean
@@ -187,12 +223,14 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
 
     static final class RecordingNotifications implements OrderNotificationSender {
         private final List<Shipped> shipped = new CopyOnWriteArrayList<>();
+        private volatile String threadName;
 
         @Override
         public void sendOrderPlaced(long orderId, String phoneNumber) {}
 
         @Override
         public void sendOrderShipped(long orderId, String phoneNumber) {
+            threadName = Thread.currentThread().getName();
             shipped.add(new Shipped(orderId, phoneNumber));
         }
 

@@ -2,6 +2,7 @@ package com.example.commerce.bootstrap.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.awaitility.Awaitility.await;
 
 import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.OrderSearch;
@@ -20,6 +21,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -99,7 +101,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         assertThat(order.getItems()).hasSize(2);
         assertThat(order.getTotalAmount().getAmount()).isEqualByComparingTo("62502.50");
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(15);
-        assertThat(notifications.orderIds).contains(order.getId());
+        await().untilAsserted(() -> assertThat(notifications.orderIds).contains(order.getId()));
         assertThat(orderEvents.events)
                 .contains(new OrderPlaced(order.getId(), order.getMemberId(), order.getOrderedAt()));
     }
@@ -209,7 +211,9 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
 
         assertThat(failure).isInstanceOfSatisfying(ForcedOrderFailure.class, exception -> {
             assertThat(orders.findById(exception.orderId)).isEmpty();
-            assertThat(notifications.orderIds).doesNotContain(exception.orderId);
+            await().during(Duration.ofMillis(300))
+                    .atMost(Duration.ofSeconds(5))
+                    .untilAsserted(() -> assertThat(notifications.orderIds).doesNotContain(exception.orderId));
             assertThat(orderEvents.events).extracting(OrderPlaced::orderId).doesNotContain(exception.orderId);
         });
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(20);

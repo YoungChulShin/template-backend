@@ -5,6 +5,8 @@ plugins {
 dependencies {
     val springBootBom = platform("org.springframework.boot:spring-boot-dependencies:4.2.0")
     implementation(springBootBom)
+    // 비동기 실행기 빌더로 가상 스레드와 종료 대기 설정을 이어받는다.
+    implementation("org.springframework.boot:spring-boot")
     implementation("org.springframework:spring-context")
     implementation("org.springframework:spring-core")
     implementation("org.springframework:spring-tx")

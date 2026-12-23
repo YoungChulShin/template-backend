@@ -5,6 +5,7 @@ import com.example.commerce.application.service.order.OrderNotificationService;
 import com.example.commerce.application.service.order.OrderQueryService;
 import com.example.commerce.application.service.product.ProductModifyService;
 import com.example.commerce.application.service.product.ProductQueryService;
+import com.example.commerce.application.support.async.AsyncConfiguration;
 import com.example.commerce.application.support.transaction.TransactionRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -12,6 +13,7 @@ import org.springframework.context.annotation.Import;
 
 @SpringBootApplication
 @Import({
+    AsyncConfiguration.class,
     OrderModifyService.class,
     OrderNotificationService.class,
     OrderQueryService.class,
