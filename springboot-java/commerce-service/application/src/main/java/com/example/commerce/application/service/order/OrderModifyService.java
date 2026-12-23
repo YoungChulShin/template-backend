@@ -42,12 +42,14 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
     public Order place(User user, OrderPlacementCommand command) {
         Assert.notNull(command, "주문 명령은 필수입니다.");
 
-        var member = memberClient.find(user.id()).orElseThrow(OrderMemberNotFoundException::new);
+        if (memberClient.find(user.id()).isEmpty()) {
+            throw new OrderMemberNotFoundException();
+        }
 
-        return transactionRunner.run(() -> placeAndReserveStock(user.id(), command, member.phoneNumber()));
+        return transactionRunner.run(() -> placeAndReserveStock(user.id(), command));
     }
 
-    private Order placeAndReserveStock(long memberId, OrderPlacementCommand command, String phoneNumber) {
+    private Order placeAndReserveStock(long memberId, OrderPlacementCommand command) {
         var products = new TreeMap<Long, Product>();
         var orderItems = new ArrayList<PlaceOrderCommand.Item>();
         for (var item : command.items()) {
@@ -61,8 +63,8 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
         products.values().forEach(productRepository::update);
 
         var saved = orderRepository.save(order);
-        var orderPlaced = new OrderPlaced(saved.getId(), saved.getMemberId(), saved.getOrderedAt());
-        events.publishEvent(new OrderPlacedNotification(this, orderPlaced, phoneNumber));
+
+        events.publishEvent(new OrderPlaced(saved.getId(), saved.getMemberId(), saved.getOrderedAt()));
 
         return saved;
     }

@@ -1,6 +1,7 @@
 package com.example.commerce.application.service.order;
 
 import com.example.commerce.application.domain.order.event.OrderCanceled;
+import com.example.commerce.application.domain.order.event.OrderPlaced;
 import com.example.commerce.application.domain.order.event.OrderShipped;
 import com.example.commerce.application.port.out.member.Member;
 import com.example.commerce.application.port.out.member.MemberClient;
@@ -28,14 +29,8 @@ public class OrderNotificationService {
 
     @Async(AsyncConfiguration.NOTIFICATION_EXECUTOR)
     @TransactionalEventListener
-    void sendOrderPlaced(OrderPlacedNotification event) {
-        var orderId = event.getPayload().orderId();
-
-        try {
-            sender.sendOrderPlaced(orderId, event.phoneNumber());
-        } catch (RuntimeException exception) {
-            log.warn("주문 완료 알림을 보내지 못했습니다. 주문 ID " + orderId, exception);
-        }
+    void sendOrderPlaced(OrderPlaced event) {
+        sendToMember(event.orderId(), event.memberId(), "주문 완료 알림", sender::sendOrderPlaced);
     }
 
     @Async(AsyncConfiguration.NOTIFICATION_EXECUTOR)
@@ -50,7 +45,7 @@ public class OrderNotificationService {
         sendToMember(event.orderId(), event.memberId(), "취소 문자", sender::sendOrderCanceled);
     }
 
-    /** 주문자 휴대폰 번호를 조회해 보낸다. 운영자 처리처럼 주문 시점에 번호를 받아 두지 않은 알림에 사용한다. */
+    /** 주문자 휴대폰 번호를 조회해 보낸다. */
     private void sendToMember(long orderId, long memberId, String notification, BiConsumer<Long, String> send) {
         try {
             memberClient
