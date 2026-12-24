@@ -1,5 +1,9 @@
 ## 변경 이력
 
+### v0.4.0 (2026-12-24)
+
+- 상태 확인 주소 `/actuator/health/liveness`(생존), `/actuator/health/readiness`(요청 수신 준비), `/actuator/health`(DB를 포함한 전체 상태)를 추가했다. 정상이면 `200`, 아니면 `503`을 반환한다.
+
 ### v0.3.0 (2026-12-23)
 
 - 모든 오류를 `code`와 `detail`이 있는 `application/problem+json` 형식으로 응답한다. 지금까지 형식이 달랐던 오류에 다음 코드를 추가했다. HTTP 상태는 바뀌지 않았다.

@@ -36,6 +36,20 @@ commerce:
       concurrency-limit: 100
 
 management:
+  endpoints:
+    web:
+      exposure:
+        # 환경 변수나 설정값을 보여 주는 다른 기능은 공개하지 않는다.
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          # DB를 넣으면 DB 장애 때 모든 서버가 한꺼번에 빠지므로 서버 준비 상태만 확인한다.
+          include: readinessState
   otlp:
     metrics:
       export:
