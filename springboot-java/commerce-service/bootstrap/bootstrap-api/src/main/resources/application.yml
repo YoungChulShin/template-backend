@@ -34,6 +34,12 @@ commerce:
     notification:
       # 동시에 보내는 주문 알림 수. 상한에 닿으면 호출한 쪽이 기다린다.
       concurrency-limit: 100
+  cache:
+    # 서버마다 메모리에 따로 저장하는 캐시. 이름별로 보관 시간과 최대 개수를 정한다.
+    local:
+      member:
+        ttl: 1m
+        max-size: 10000
 
 management:
   endpoints:

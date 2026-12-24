@@ -16,6 +16,7 @@ dependencies {
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.2.1")
     runtimeOnly(project("${servicePath}:support:support-logging"))
     runtimeOnly(project("${servicePath}:adapter-in:adapter-in-web-api"))
+    runtimeOnly(project("${servicePath}:adapter-out:adapter-out-cache-caffeine"))
     runtimeOnly(project("${servicePath}:adapter-out:adapter-out-jdbc"))
     runtimeOnly(project("${servicePath}:adapter-out:adapter-out-msa-http"))
     runtimeOnly(project("${servicePath}:adapter-out:adapter-out-notification-dummy"))

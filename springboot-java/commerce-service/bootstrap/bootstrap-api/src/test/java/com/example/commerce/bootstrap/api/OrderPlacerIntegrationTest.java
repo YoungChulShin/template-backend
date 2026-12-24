@@ -60,6 +60,10 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
             """;
 
     private static final List<String> memberRequestTraceparents = new CopyOnWriteArrayList<>();
+    private static final List<String> memberRequestIds = new CopyOnWriteArrayList<>();
+    /** 회원 서버가 200 대신 반환할 상태 */
+    private static final Map<String, Integer> memberStatuses = new ConcurrentHashMap<>(Map.of("404", 404, "503", 503));
+
     private static final HttpServer memberServer = startMemberServer();
 
     @Autowired
@@ -120,7 +124,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         var response = client.post()
                 .uri("/api/v1/orders")
                 .header("traceparent", "00-" + traceId + "-00f067aa0ba902b7-01")
-                .header("X-User-Id", "42")
+                .header("X-User-Id", "45")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
                         {"items":[{"productId":%d,"quantity":1}]}
@@ -131,10 +135,35 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         assertThat(response.getResponseHeaders().getFirst("X-Trace-Id")).isEqualTo(traceId);
         var orderId = response.getResponseBody().orderId();
         await().untilAsserted(() -> assertThat(notifications.traceIds).containsEntry(orderId, traceId));
-        // 주문할 때와 알림을 보낼 때 회원을 한 번씩 조회한다.
+        // 주문할 때 조회한 회원을 캐시하므로 알림을 보낼 때는 회원 서비스를 호출하지 않는다.
         assertThat(memberRequestTraceparents)
                 .filteredOn(traceparent -> traceparent.contains(traceId))
-                .hasSize(2);
+                .hasSize(1);
+    }
+
+    @Test
+    @DisplayName("같은 회원이 다시 주문하면 회원 서비스를 호출하지 않고 캐시한 회원을 쓴다")
+    void cachesFoundMember() {
+        var productId = registerProduct();
+
+        assertThat(RestTestClientResponse.from(placeOrder(46L, productId, 1))).hasStatus(HttpStatus.CREATED);
+        assertThat(RestTestClientResponse.from(placeOrder(46L, productId, 1))).hasStatus(HttpStatus.CREATED);
+
+        assertThat(memberRequestIds).containsOnlyOnce("46");
+    }
+
+    @Test
+    @DisplayName("없는 회원이나 조회 실패는 캐시하지 않아, 가입하거나 회원 서비스가 복구되면 바로 주문할 수 있다")
+    void doesNotCacheMissingMemberOrFailure() {
+        var productId = registerProduct();
+
+        memberStatuses.put("47", 404);
+        assertProblem(placeOrder(47L, productId, 1), HttpStatus.NOT_FOUND, "ORDER_MEMBER_NOT_FOUND");
+        memberStatuses.put("47", 503);
+        assertProblem(placeOrder(47L, productId, 1), HttpStatus.SERVICE_UNAVAILABLE, "ORDER_MEMBER_LOOKUP_UNAVAILABLE");
+        memberStatuses.remove("47");
+
+        assertThat(RestTestClientResponse.from(placeOrder(47L, productId, 1))).hasStatus(HttpStatus.CREATED);
     }
 
     @Test
@@ -317,19 +346,20 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
                     Objects.requireNonNullElse(exchange.getRequestHeaders().getFirst("traceparent"), ""));
             var path = exchange.getRequestURI().getPath();
             var memberId = path.substring(path.lastIndexOf('/') + 1);
-            if (memberId.equals("42") || memberId.equals("43") || memberId.equals("44")) {
-                var responseId = memberId.equals("44") ? "42" : memberId;
-                var body = "{\"id\":%s,\"phoneNumber\":\"01012345678\"}"
-                        .formatted(responseId)
-                        .getBytes(StandardCharsets.UTF_8);
-                exchange.getResponseHeaders().set("Content-Type", "application/json");
-                exchange.sendResponseHeaders(200, body.length);
-                exchange.getResponseBody().write(body);
-            } else if (path.endsWith("/503")) {
-                exchange.sendResponseHeaders(503, -1);
-            } else {
-                exchange.sendResponseHeaders(404, -1);
+            memberRequestIds.add(memberId);
+            var status = memberStatuses.get(memberId);
+            if (status != null) {
+                exchange.sendResponseHeaders(status, -1);
+                return;
             }
+
+            var responseId = memberId.equals("44") ? "42" : memberId;
+            var body = "{\"id\":%s,\"phoneNumber\":\"01012345678\"}"
+                    .formatted(responseId)
+                    .getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
         }
     }
 

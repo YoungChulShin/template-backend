@@ -30,6 +30,7 @@ springboot-java/
     ├── application/
     ├── adapter-in/adapter-in-web-api/
     ├── adapter-out/
+    │   ├── adapter-out-cache-caffeine/       # 서버 메모리 캐시
     │   ├── adapter-out-jdbc/
     │   ├── adapter-out-msa-http/             # 회원 서비스 조회
     │   └── adapter-out-notification-dummy/   # 알림톡·문자 더미 발송
@@ -59,6 +60,7 @@ springboot-java/
 │   └── order/                 OrderModifyService, OrderNotificationService
 ├── support/
 │   ├── async/                 AsyncConfiguration
+│   ├── cache/                 CacheConfiguration
 │   ├── error/                 ErrorCode
 │   ├── page/                  OffsetLimit, Page, Slice
 │   └── transaction/           TransactionRunner
@@ -80,7 +82,7 @@ springboot-java/
 - `domain`: 도메인 모델과 업무 규칙, 도메인 예외
 - `port`: 진입 포트(`in`)와 외부 연동 포트(`out`)
 - `service`: 진입 포트를 구현하는 유스케이스
-- `support`: 오류 코드, 페이징, 비동기·트랜잭션 실행처럼 `application`에서 함께 쓰는 공통 코드. `async`, `error`, `page`, `transaction`처럼 용도별 패키지로 나눈다.
+- `support`: 오류 코드, 페이징, 캐시, 비동기·트랜잭션 실행처럼 `application`에서 함께 쓰는 공통 코드. `async`, `cache`, `error`, `page`, `transaction`처럼 용도별 패키지로 나눈다.
 
 ArchUnit으로 다음 의존성 경계를 검증한다.
 
@@ -149,6 +151,21 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 - 이름을 지정하지 않은 작업은 기본 실행기에서 실행된다. 직접 등록한 실행기가 있어도 기본 실행기를 만들도록 `spring.task.execution.mode`를 `force`로 두고, `spring.task.execution.simple.concurrency-limit`으로 상한을 정한다.
 - 비동기 작업의 예외는 호출한 쪽에 전달되지 않으므로 작업 안에서 처리하고 로그를 남긴다.
 - 종료할 때는 `spring.task.execution.shutdown` 설정에 따라 진행 중인 작업을 기다린다. 서버가 비정상 종료되면 아직 끝나지 않은 작업은 유실된다. 유실되면 안 되는 작업은 보낼 내용을 같은 트랜잭션에서 DB에 저장하는 방식(아웃박스)을 검토한다.
+
+## 캐시
+
+Spring의 캐시 애너테이션(`@Cacheable` 등)을 사용한다. 저장 위치와 캐시 이름은 `application.support.cache.CacheConfiguration`에 상수로 두고, 저장 방식은 캐시 어댑터가 구현한다. 캐시를 쓰는 코드는 Caffeine 같은 구현 기술을 알지 못한다.
+
+| 저장 위치 | 구현 | 쓰는 곳 |
+|---|---|---|
+| `LOCAL` | `adapter-out-cache-caffeine`. 서버마다 메모리에 따로 저장한다 | 보관 시간 동안 이전 값이 보여도 되는 데이터. 예: 주문과 알림에서 조회하는 회원 |
+
+- `@Cacheable`에는 `cacheManager`와 `cacheNames`를 모두 지정한다.
+- 다른 서비스가 소유한 데이터는 바뀌어도 알 수 없으므로 보관 시간을 짧게 두어 갱신한다. 회원의 휴대폰 번호가 바뀌면 최대 1분 동안 이전 번호로 알림을 보낼 수 있다.
+- 다른 서비스 조회는 외부 연동 어댑터의 메서드에서 캐시한다. 예를 들어 `MemberHttpClient.find`에 붙이면 주문과 알림이 같은 캐시를 쓴다. 같은 객체 안에서 부른 메서드에는 캐시가 적용되지 않는다.
+- 조회 결과가 없으면 캐시하지 않는다. 없는 회원을 캐시하면 방금 가입한 회원이 주문하지 못할 수 있다. 예외도 캐시되지 않는다.
+- 메모리 캐시는 저장한 객체를 그대로 돌려주므로 `Member` 같은 불변 `record`만 저장한다. 변경할 수 있는 애그리거트를 저장하면 한 요청의 변경이 다른 요청에 보인다.
+- 캐시를 추가할 때는 이름 상수를 만들고 `commerce.cache.local.{이름}`에 보관 시간(`ttl`)과 최대 개수(`max-size`)를 설정한다. 설정이 없는 캐시를 쓰면 호출할 때 오류가 난다.
 
 ## 요청 추적
 

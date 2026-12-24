@@ -3,8 +3,10 @@ package com.example.commerce.adapter.out.http.member;
 import com.example.commerce.application.domain.order.exception.OrderMemberLookupException;
 import com.example.commerce.application.port.out.member.Member;
 import com.example.commerce.application.port.out.member.MemberClient;
+import com.example.commerce.application.support.cache.CacheConfiguration;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
@@ -12,7 +14,12 @@ import org.springframework.web.client.RestClientException;
 class MemberHttpClient implements MemberClient {
     private final MemberHttpApi memberHttpApi;
 
+    /** 찾은 회원만 캐시한다. 없는 회원까지 캐시하면 방금 가입한 회원이 주문하지 못할 수 있다. */
     @Override
+    @Cacheable(
+            cacheManager = CacheConfiguration.LOCAL,
+            cacheNames = CacheConfiguration.MEMBER,
+            unless = "#result == null")
     public Optional<Member> find(long memberId) {
         try {
             var response = memberHttpApi.find(memberId);
