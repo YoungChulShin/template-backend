@@ -101,7 +101,7 @@ class OrderListIntegrationTest extends OrderHttpIntegrationTest {
         document.extractingPath(operation + ".operationId").isEqualTo("listOrders");
         document.extractingPath(operation + ".parameters[?(@.in == 'header')].name")
                 .asArray()
-                .containsExactly("X-User-Id");
+                .containsExactly("User-Id");
         for (var parameter : List.of("status", "page", "size")) {
             document.hasPath(operation + ".parameters[?(@.name == '" + parameter + "')]");
         }
@@ -126,7 +126,7 @@ class OrderListIntegrationTest extends OrderHttpIntegrationTest {
     private RestTestClient.ResponseSpec request(String memberId, String query) {
         return client.get()
                 .uri("/api/v1/orders" + query)
-                .header("X-User-Id", memberId)
+                .header("User-Id", memberId)
                 .exchange();
     }
 

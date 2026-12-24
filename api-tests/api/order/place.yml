@@ -7,7 +7,7 @@ http:
   method: POST
   url: "{{commerceUrl}}/api/v1/orders"
   headers:
-    - name: X-User-Id
+    - name: User-Id
       value: "{{memberId}}"
   body:
     type: json

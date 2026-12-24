@@ -92,7 +92,7 @@ class OrderLookupIntegrationTest extends OrderHttpIntegrationTest {
         document.hasPath("$.components.schemas.FindOrderResponseItem.properties.itemAmount");
         document.extractingPath(operation + ".parameters[?(@.in == 'header')].name")
                 .asArray()
-                .containsExactly("X-User-Id");
+                .containsExactly("User-Id");
         document.hasPath(operation + ".responses['200'].content['application/json'].schema");
         for (var status : List.of("400", "404")) {
             document.hasPath(operation + ".responses['" + status + "'].content['application/json'].schema");
@@ -102,7 +102,7 @@ class OrderLookupIntegrationTest extends OrderHttpIntegrationTest {
     private RestTestClient.ResponseSpec findOrder(Object orderId, String memberId) {
         return client.get()
                 .uri("/api/v1/orders/{orderId}", orderId)
-                .header("X-User-Id", memberId)
+                .header("User-Id", memberId)
                 .exchange();
     }
 

@@ -74,7 +74,7 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
                     assertThat(log.path("message").asString()).isEqualTo("응답 POST " + uri + " 404");
                     assertThat(log.path("service").asString()).isEqualTo("commerce-service");
                     assertThat(log.path("trace_id").asString())
-                            .isEqualTo(result.getResponseHeaders().getFirst("X-Trace-Id"));
+                            .isEqualTo(result.getResponseHeaders().getFirst("Trace-Id"));
                     assertThat(log.path("level").asString()).isEqualTo("INFO");
                     assertThat(log.path("http_method").asString()).isEqualTo("POST");
                     assertThat(log.path("http_status").asInt()).isEqualTo(404);
@@ -187,7 +187,7 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
 
         assertThat(result.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(result.getResponseBody()).contains("INTERNAL_ERROR").doesNotContain("테스트 재고 저장 실패");
-        var traceId = result.getResponseHeaders().getFirst("X-Trace-Id");
+        var traceId = result.getResponseHeaders().getFirst("Trace-Id");
         assertThat(output.getOut().lines())
                 .filteredOn(line -> line.contains("예상하지 못한 오류가 발생했습니다."))
                 .singleElement()
@@ -235,7 +235,7 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
         document.extractingPath(operation + ".operationId").isEqualTo("cancelOrder");
         document.extractingPath(operation + ".parameters[?(@.in == 'header')].name")
                 .asArray()
-                .containsExactly("X-User-Id");
+                .containsExactly("User-Id");
         document.hasPath(operation + ".responses['200']");
         for (var status : List.of("400", "404", "409")) {
             document.hasPath(operation + ".responses['" + status + "'].content['application/json'].schema");
@@ -246,7 +246,7 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
     private long placeOrder(long productId) {
         var result = client.post()
                 .uri("/api/v1/orders")
-                .header("X-User-Id", "42")
+                .header("User-Id", "42")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
                         {"items":[{"productId":%d,"quantity":2},{"productId":%d,"quantity":3}]}
@@ -261,14 +261,14 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
     private RestTestClient.ResponseSpec cancel(Object orderId, String memberId) {
         return client.post()
                 .uri("/api/v1/orders/{orderId}/cancel", orderId)
-                .header("X-User-Id", memberId)
+                .header("User-Id", memberId)
                 .exchange();
     }
 
     private String status(long orderId) {
         var response = client.get()
                 .uri("/api/v1/orders/{orderId}", orderId)
-                .header("X-User-Id", "42")
+                .header("User-Id", "42")
                 .exchange()
                 .returnResult(bodyOf(OrderStatusOnly.class));
 

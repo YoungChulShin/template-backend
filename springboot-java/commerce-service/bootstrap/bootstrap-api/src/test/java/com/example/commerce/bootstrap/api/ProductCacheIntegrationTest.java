@@ -85,7 +85,7 @@ class ProductCacheIntegrationTest extends OrderHttpIntegrationTest {
 
         var canceled = client.post()
                 .uri("/api/v1/orders/{orderId}/cancel", orderId)
-                .header("X-User-Id", "42")
+                .header("User-Id", "42")
                 .exchange();
 
         assertThat(RestTestClientResponse.from(canceled)).hasStatus(HttpStatus.OK);

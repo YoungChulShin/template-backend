@@ -80,7 +80,7 @@ class OrderDeliverIntegrationTest extends OrderHttpIntegrationTest {
     private String status(long orderId) {
         var response = client.get()
                 .uri("/api/v1/orders/{orderId}", orderId)
-                .header("X-User-Id", "42")
+                .header("User-Id", "42")
                 .exchange()
                 .returnResult(bodyOf(OrderStatusOnly.class));
 

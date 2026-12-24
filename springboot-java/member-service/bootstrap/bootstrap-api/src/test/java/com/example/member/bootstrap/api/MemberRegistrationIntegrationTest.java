@@ -163,7 +163,7 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
                 .exchange()
                 .returnResult(String.class);
 
-        assertThat(response.getResponseHeaders().getFirst("X-Trace-Id")).isEqualTo(traceId);
+        assertThat(response.getResponseHeaders().getFirst("Trace-Id")).isEqualTo(traceId);
     }
 
     @Test

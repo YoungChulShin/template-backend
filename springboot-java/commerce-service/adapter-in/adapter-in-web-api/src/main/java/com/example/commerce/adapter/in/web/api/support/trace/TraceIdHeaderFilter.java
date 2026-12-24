@@ -12,7 +12,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /** 문의받은 요청의 로그를 찾을 수 있도록 모든 응답 헤더에 trace ID를 담는다. */
 @RequiredArgsConstructor
 public class TraceIdHeaderFilter extends OncePerRequestFilter {
-    static final String TRACE_ID_HEADER = "X-Trace-Id";
+    static final String TRACE_ID_HEADER = "Trace-Id";
 
     private final Tracer tracer;
 

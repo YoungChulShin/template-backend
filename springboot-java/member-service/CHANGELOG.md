@@ -6,6 +6,7 @@
   - 성공하면 `success`는 `true`이고, 지금까지 본문에 바로 담던 결과를 `data`에 담는다. `error`는 `null`이다.
   - 실패하면 `success`는 `false`이고 `error.code`와 `error.message`에 이유를 담는다. `data`는 `null`이다. 형식은 `application/problem+json`에서 `application/json`으로 바뀌었고, `detail`은 `error.message`로 바뀌었다.
 - 오류의 HTTP 상태와 오류 코드는 바뀌지 않았다.
+- 응답의 추적 번호 헤더 이름을 `X-Trace-Id`에서 `Trace-Id`로 바꿨다.
 
 ### v0.4.0 (2026-12-24)
 

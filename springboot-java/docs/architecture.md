@@ -213,7 +213,7 @@ Redis를 락처럼 다른 용도로도 쓰면 `adapter-out-redis`에 `lock` 같�
 - 스케줄 작업은 `@Scheduled`로 실행한다. 실행할 때마다 새 trace ID가 시작되고, 그 안의 로그와 비동기 작업이 같은 ID를 갖는다. 여러 건을 처리하는 작업은 건마다 구분할 수 있도록 로그에 주문 ID 같은 업무 ID를 함께 남긴다.
 - 실행 후 종료하는 배치처럼 추적이 자동으로 시작되지 않는 진입점은 작업을 감싸 추적을 직접 시작한다.
 - 실행점을 추가할 때는 `spring-boot-starter-opentelemetry` 의존성과 `spring.application.name`을 넣고, 비동기 작업이 있으면 `propagate-context` 설정도 함께 넣는다.
-- 진입 어댑터의 `TraceIdHeaderFilter`가 성공과 오류 응답 모두에 `X-Trace-Id` 헤더를 담는다.
+- 진입 어댑터의 `TraceIdHeaderFilter`가 성공과 오류 응답 모두에 `Trace-Id` 헤더를 담는다.
 - 추적 정보를 수집 서버로 보내지는 않는다. 수집 서버를 두면 `management.opentelemetry.tracing.export.otlp.endpoint`에 주소를 설정한다. 기본 표본 비율은 10%이며, 수집하지 않는 요청의 로그에도 trace ID는 찍힌다.
 
 ## 로그

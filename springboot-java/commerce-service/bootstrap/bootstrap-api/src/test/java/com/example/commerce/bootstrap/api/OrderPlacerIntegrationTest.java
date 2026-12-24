@@ -125,7 +125,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         var response = client.post()
                 .uri("/api/v1/orders")
                 .header("traceparent", "00-" + traceId + "-00f067aa0ba902b7-01")
-                .header("X-User-Id", "45")
+                .header("User-Id", "45")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
                         {"items":[{"productId":%d,"quantity":1}]}
@@ -133,7 +133,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
                 .exchange()
                 .returnResult(bodyOf(PlacedOrderResponse.class));
 
-        assertThat(response.getResponseHeaders().getFirst("X-Trace-Id")).isEqualTo(traceId);
+        assertThat(response.getResponseHeaders().getFirst("Trace-Id")).isEqualTo(traceId);
         var orderId = response.getResponseBody().data().orderId();
         await().untilAsserted(() -> assertThat(notifications.traceIds).containsEntry(orderId, traceId));
         // 주문할 때 조회한 회원을 캐시하므로 알림을 보낼 때는 회원 서비스를 호출하지 않는다.
@@ -173,7 +173,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         var response = placeOrder("42", "{}").returnResult(String.class);
 
         assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST);
-        assertThat(response.getResponseHeaders().getFirst("X-Trace-Id")).matches("[0-9a-f]{32}");
+        assertThat(response.getResponseHeaders().getFirst("Trace-Id")).matches("[0-9a-f]{32}");
     }
 
     @Test
@@ -264,7 +264,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
                 .isEqualTo("#/components/schemas/PlaceOrderRequestItem");
         document.hasPath("$.components.schemas.PlaceOrderRequestItem.properties.quantity");
         document.doesNotHavePath("$.components.schemas.PlaceOrderRequest.properties.memberId");
-        document.extractingPath(operation + ".parameters[*].name").asArray().containsExactly("X-User-Id");
+        document.extractingPath(operation + ".parameters[*].name").asArray().containsExactly("User-Id");
         document.hasPath(operation + ".requestBody.content['application/json'].schema");
         document.hasPath(operation + ".responses['201'].content['application/json'].schema");
         for (var status : List.of("400", "404", "409", "503")) {
@@ -309,7 +309,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     private RestTestClient.ResponseSpec placeOrder(String userId, String request) {
         return client.post()
                 .uri("/api/v1/orders")
-                .header("X-User-Id", userId)
+                .header("User-Id", userId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
                 .exchange();
