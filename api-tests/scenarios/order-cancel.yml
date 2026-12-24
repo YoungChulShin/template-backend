@@ -1,0 +1,54 @@
+info:
+  name: 주문을 취소하면 재고가 돌아온다
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{commerceUrl}}/api/v1/products/:productId"
+  params:
+    - name: productId
+      value: "{{productId}}"
+      type: path
+
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        const call = async (path, status) => {
+          const response = await bru.runRequest(path);
+          await test(`${path} 응답은 ${status}`, () => expect(response.status).to.equal(status));
+          return response.data;
+        };
+
+        const member = await call("api/member/register", 201);
+        bru.setVar("memberId", member.id);
+        const product = await call("api/product/register", 201);
+        bru.setVar("productId", product.id);
+        const { stockQuantity } = await call("api/product/find", 200);
+        bru.setVar("initialStock", stockQuantity);
+
+        const placed = await call("api/order/place", 201);
+        bru.setVar("orderId", placed.orderId);
+        const { items } = await call("api/order/find", 200);
+        const afterOrder = await call("api/product/find", 200);
+        await test("주문한 수량만큼 재고가 줄어든다", () => {
+          expect(afterOrder.stockQuantity).to.equal(stockQuantity - items[0].quantity);
+        });
+
+        await call("api/order/cancel", 204);
+        const canceled = await call("api/order/find", 200);
+        await test("주문 상태가 취소로 바뀐다", () => expect(canceled.status).to.equal("CANCELED"));
+    - type: tests
+      code: |-
+        test("취소하면 재고가 돌아온다", () => {
+          expect(res.status).to.equal(200);
+          expect(res.body.stockQuantity).to.equal(bru.getVar("initialStock"));
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

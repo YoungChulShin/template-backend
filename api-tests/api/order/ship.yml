@@ -1,0 +1,25 @@
+info:
+  name: 주문 발송 처리
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{commerceUrl}}/api/v1/orders/:orderId/ship"
+  params:
+    - name: orderId
+      value: "{{orderId}}"
+      type: path
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

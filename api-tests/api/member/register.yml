@@ -1,0 +1,35 @@
+info:
+  name: 회원 가입
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{memberUrl}}/api/v1/members"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "김회원",
+        "phoneNumber": "010{{$timestamp}}{{$randomInt}}",
+        "gender": "FEMALE"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 201) {
+          bru.setVar("memberId", res.body.id);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
