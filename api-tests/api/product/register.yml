@@ -1,0 +1,35 @@
+info:
+  name: 상품 등록
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{commerceUrl}}/api/v1/products"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "텀블러",
+        "price": 12500.5,
+        "stockQuantity": 20
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 201) {
+          bru.setVar("productId", res.body.id);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

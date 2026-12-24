@@ -1,0 +1,41 @@
+info:
+  name: 주문하기
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{commerceUrl}}/api/v1/orders"
+  headers:
+    - name: X-User-Id
+      value: "{{memberId}}"
+  body:
+    type: json
+    data: |-
+      {
+        "items": [
+          {
+            "productId": {{productId}},
+            "quantity": 5
+          }
+        ]
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 201) {
+          bru.setVar("orderId", res.body.orderId);
+        }
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

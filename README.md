@@ -32,6 +32,10 @@
 |---|---|---|
 | Spring Boot | Java | [springboot-java](springboot-java/) |
 
+## API 테스트
+
+모든 구현을 같은 시나리오로 검증하는 테스트는 [api-tests](api-tests/)에 있다.
+
 ## 문서
 
 - [도메인 정의](docs/domain.md): 도메인별 정의·속성·동작, 유스케이스

@@ -1,0 +1,32 @@
+info:
+  name: 상품 정보 수정
+  type: http
+  seq: 4
+
+http:
+  method: PATCH
+  url: "{{commerceUrl}}/api/v1/products/:productId"
+  params:
+    - name: productId
+      value: "{{productId}}"
+      type: path
+  body:
+    type: json
+    data: |-
+      {
+        "name": "보온 텀블러",
+        "price": 11000.5
+      }
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

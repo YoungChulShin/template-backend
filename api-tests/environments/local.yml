@@ -1,0 +1,6 @@
+name: local
+variables:
+  - name: memberUrl
+    value: http://127.0.0.1:8080
+  - name: commerceUrl
+    value: http://127.0.0.1:18082
