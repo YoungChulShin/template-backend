@@ -30,9 +30,11 @@ springboot-java/
     ├── application/
     ├── adapter-in/adapter-in-web-api/
     ├── adapter-out/
+    │   ├── adapter-out-cache-caffeine/       # 서버 메모리 캐시
     │   ├── adapter-out-jdbc/
     │   ├── adapter-out-msa-http/             # 회원 서비스 조회
-    │   └── adapter-out-notification-dummy/   # 알림톡·문자 더미 발송
+    │   ├── adapter-out-notification-dummy/   # 알림톡·문자 더미 발송
+    │   └── adapter-out-redis/                # 공용 캐시
     └── support/support-logging/              # 로그 형식
 ```
 
@@ -59,6 +61,7 @@ springboot-java/
 │   └── order/                 OrderModifyService, OrderNotificationService
 ├── support/
 │   ├── async/                 AsyncConfiguration
+│   ├── cache/                 CacheConfiguration, CacheManagers, CacheNames
 │   ├── error/                 ErrorCode
 │   ├── page/                  OffsetLimit, Page, Slice
 │   └── transaction/           TransactionRunner
@@ -80,7 +83,7 @@ springboot-java/
 - `domain`: 도메인 모델과 업무 규칙, 도메인 예외
 - `port`: 진입 포트(`in`)와 외부 연동 포트(`out`)
 - `service`: 진입 포트를 구현하는 유스케이스
-- `support`: 오류 코드, 페이징, 비동기·트랜잭션 실행처럼 `application`에서 함께 쓰는 공통 코드. `async`, `error`, `page`, `transaction`처럼 용도별 패키지로 나눈다.
+- `support`: 오류 코드, 페이징, 캐시, 비동기·트랜잭션 실행처럼 `application`에서 함께 쓰는 공통 코드. `async`, `cache`, `error`, `page`, `transaction`처럼 용도별 패키지로 나눈다.
 
 ArchUnit으로 다음 의존성 경계를 검증한다.
 
@@ -149,6 +152,39 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 - 이름을 지정하지 않은 작업은 기본 실행기에서 실행된다. 직접 등록한 실행기가 있어도 기본 실행기를 만들도록 `spring.task.execution.mode`를 `force`로 두고, `spring.task.execution.simple.concurrency-limit`으로 상한을 정한다.
 - 비동기 작업의 예외는 호출한 쪽에 전달되지 않으므로 작업 안에서 처리하고 로그를 남긴다.
 - 종료할 때는 `spring.task.execution.shutdown` 설정에 따라 진행 중인 작업을 기다린다. 서버가 비정상 종료되면 아직 끝나지 않은 작업은 유실된다. 유실되면 안 되는 작업은 보낼 내용을 같은 트랜잭션에서 DB에 저장하는 방식(아웃박스)을 검토한다.
+
+## 캐시
+
+Spring의 캐시 애너테이션(`@Cacheable`, `@CacheEvict`)을 사용한다. `application.support.cache`에서 저장 위치는 `CacheManagers`, 캐시 이름은 `CacheNames`에 상수로 두고, 저장 방식은 캐시 어댑터가 구현한다. 캐시를 쓰는 코드는 Caffeine이나 Redis를 알지 못한다.
+
+| 저장 위치 | 구현 | 쓰는 곳 |
+|---|---|---|
+| `LOCAL` | `adapter-out-cache-caffeine`. 서버마다 메모리에 따로 저장한다 | 바뀐 것을 알 수 없어 보관 시간으로만 갱신하는 데이터. 예: 주문과 알림에서 조회하는 회원 |
+| `SHARED` | `adapter-out-redis`의 `cache` 패키지. 모든 서버가 함께 쓰는 Redis에 저장한다 | 바뀌면 모든 서버에서 바로 지워야 하는 데이터. 예: 상품 상세 조회 |
+
+- 캐시는 애너테이션을 기본으로 쓴다. 직접 저장하거나 지워야 하는 기능이 생기면 `ProductDetailCache`처럼 데이터별 포트를 `port.out`에 만들고 캐시 어댑터가 구현한다. `Object`를 받는 공통 포트는 만들지 않는다.
+- 애너테이션에는 `cacheManager`와 `cacheNames`를 모두 지정한다. 기본 캐시를 두지 않으므로 `cacheManager`를 빠뜨리면 호출할 때 오류가 난다.
+- 캐시한 값으로 쓰기를 판단하지 않는다. 화면용 조회는 `ProductFinder.findDetail`처럼 조회 모델을 반환하는 메서드로 나누고, 주문과 상품 변경은 항상 DB에서 읽는 `ProductFinder.find`를 쓴다.
+- `Member`, `ProductDetail` 같은 불변 `record`만 저장한다. 메모리 캐시는 저장한 객체를 그대로 돌려주므로, 변경할 수 있는 애그리거트를 저장하면 한 요청의 변경이 다른 요청에 보인다.
+- 조회 결과가 없으면 캐시하지 않는다. 없는 회원을 캐시하면 방금 가입한 회원이 주문하지 못할 수 있다. 예외도 캐시되지 않는다.
+- 같은 객체 안에서 부른 메서드에는 캐시가 적용되지 않는다.
+
+### 서버 메모리 캐시
+
+- 다른 서비스가 소유한 데이터는 바뀌어도 알 수 없으므로 보관 시간을 짧게 두어 갱신한다. 회원의 휴대폰 번호가 바뀌면 최대 1분 동안 이전 번호로 알림을 보낼 수 있다.
+- 다른 서비스 조회는 외부 연동 어댑터의 메서드에서 캐시한다. 예를 들어 `MemberHttpClient.find`에 붙이면 주문과 알림이 같은 캐시를 쓴다.
+- 캐시를 추가할 때는 `CacheNames`에 이름을 추가하고 `commerce.cache.local.{이름}`에 보관 시간(`ttl`)과 최대 개수(`max-size`)를 설정한다.
+
+### 공용 캐시
+
+- 캐시는 저장 포트의 변경 메서드에서 지운다. 상품을 바꾸는 유스케이스가 모두 `ProductRepository.update`로 저장하므로, 유스케이스가 늘어도 지우는 것을 빠뜨리지 않는다. 저장 포트를 거치지 않고 SQL로 상품을 바꾸면 보관 시간이 지나야 반영된다.
+- 변경이 커밋된 뒤에 지우고, 롤백되면 지우지 않는다. 커밋 전에 지우면 다른 요청이 이전 값을 다시 저장할 수 있다.
+- 조회와 변경이 겹치거나 지우기에 실패하면 이전 값이 남을 수 있다. 이 시간을 제한하도록 보관 시간을 반드시 둔다.
+- Redis에 연결할 수 없거나 값을 해석할 수 없으면 `WARN` 로그를 남기고 DB에서 읽는다. 그래서 Redis는 `/actuator/health`에 넣지 않는다. 명령마다 응답을 0.3초까지만 기다리므로, Redis가 응답하지 않으면 상품 상세 조회는 읽기와 저장을 합쳐 최대 0.6초쯤 느려진다.
+- 값은 JSON으로, 키는 `commerce:cache:{이름}:{ID}`로 저장한다.
+- 캐시를 추가할 때는 `CacheNames`에 이름을 추가하고 `SharedCacheConfiguration`에 저장할 타입을 등록한 뒤, `commerce.cache.shared.{이름}.ttl`을 설정한다. 등록했는데 설정이 없으면 서비스가 시작되지 않는다.
+
+Redis를 락처럼 다른 용도로도 쓰면 `adapter-out-redis`에 `lock` 같은 용도별 패키지를 추가하고, 여러 용도가 함께 쓰는 설정은 `config` 패키지에 둔다. 장애 처리는 용도마다 다르므로 각 패키지에 둔다. 캐시는 오류를 무시하고 DB에서 읽지만, 락은 얻지 못하면 작업을 멈춰야 한다.
 
 ## 요청 추적
 

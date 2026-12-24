@@ -182,8 +182,12 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
                 .exchange();
         assertProblem(unsupported, HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE");
 
+        var memberId = register("010-1111-9999")
+                .returnResult(RegistrationResponse.class)
+                .getResponseBody()
+                .id();
         var notAcceptable = client.get()
-                .uri("/api/v1/members/{memberId}", 1L)
+                .uri("/api/v1/members/{memberId}", memberId)
                 .accept(MediaType.APPLICATION_XML)
                 .exchange();
         assertProblem(notAcceptable, HttpStatus.NOT_ACCEPTABLE, "INVALID_REQUEST");

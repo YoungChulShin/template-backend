@@ -30,15 +30,14 @@ Compose로 MySQL을 띄우고 준비될 때까지 기다린다.
 docker compose up --wait mysql
 ```
 
-MySQL은 기본으로 `127.0.0.1:13306`에서 연결할 수 있다. 포트가 이미 사용 중이면 Compose를 시작하기 전에 `MEMBER_MYSQL_PORT`를 다른 값으로 설정한다. 아래 계정과 비밀번호는 로컬 개발용이다.
+MySQL은 기본으로 `127.0.0.1:13306`에서 연결할 수 있다. 포트가 이미 사용 중이면 Compose를 시작하기 전에 `MEMBER_MYSQL_PORT`를 다른 값으로 설정하고, 애플리케이션을 시작하는 터미널에도 같은 값을 설정한다. `application.yml`의 기본 접속 정보가 이 MySQL을 가리킨다.
 
 ```sh
-export SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:${MEMBER_MYSQL_PORT:-13306}/member"
-export SPRING_DATASOURCE_USERNAME=member
-export SPRING_DATASOURCE_PASSWORD=member-local
 export SPRING_PROFILES_ACTIVE=local
 java -jar bootstrap/bootstrap-api/build/libs/bootstrap-api.jar
 ```
+
+다른 환경에서는 `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` 환경 변수로 접속 정보를 바꾼다.
 
 Flyway가 시작할 때 테이블을 준비한다. HTTP 포트 기본값은 `8080`이다. 포트가 사용 중이면 애플리케이션을 시작하기 전에 `export SERVER_PORT=18081`처럼 설정하고, 요청을 보내는 터미널에도 같은 값을 설정한다.
 

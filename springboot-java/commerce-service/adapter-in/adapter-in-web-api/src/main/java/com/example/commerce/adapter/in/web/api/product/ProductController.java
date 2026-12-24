@@ -114,7 +114,7 @@ public class ProductController {
                     @Min(value = 1, message = "상품 ID는 1 이상이어야 합니다.")
                     @PathVariable("productId")
                     long productId) {
-        return FindProductResponse.from(productFinder.find(productId));
+        return FindProductResponse.from(productFinder.findDetail(productId));
     }
 
     @PostMapping

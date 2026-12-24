@@ -18,5 +18,17 @@ services:
       timeout: 5s
       retries: 30
 
+  # 캐시로만 쓰므로 데이터를 디스크에 저장하지 않는다.
+  redis:
+    image: redis:8-alpine
+    command: redis-server --save "" --appendonly no
+    ports:
+      - "127.0.0.1:${COMMERCE_REDIS_PORT:-16379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
 volumes:
   mysql-data:

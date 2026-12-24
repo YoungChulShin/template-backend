@@ -1,6 +1,6 @@
 package com.example.commerce.adapter.in.web.api.product.dto;
 
-import com.example.commerce.application.domain.product.Product;
+import com.example.commerce.application.domain.product.ProductDetail;
 import com.example.commerce.application.domain.product.SaleStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
@@ -19,12 +19,12 @@ public record FindProductResponse(
 
         @Schema(description = "상품 판매 상태", example = "ON_SALE")
         SaleStatus saleStatus) {
-    public static FindProductResponse from(Product product) {
+    public static FindProductResponse from(ProductDetail product) {
         return new FindProductResponse(
-                product.getId(),
-                product.getName(),
-                product.getPrice().getAmount(),
-                product.getStockQuantity(),
-                product.getSaleStatus());
+                product.id(),
+                product.name(),
+                product.price().getAmount(),
+                product.stockQuantity(),
+                product.saleStatus());
     }
 }

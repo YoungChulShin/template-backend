@@ -29,3 +29,8 @@ java {
         languageVersion = JavaLanguageVersion.of(25)
     }
 }
+
+// 캐시 키에서 메서드 파라미터 이름을 쓴다.
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.add("-parameters")
+}
