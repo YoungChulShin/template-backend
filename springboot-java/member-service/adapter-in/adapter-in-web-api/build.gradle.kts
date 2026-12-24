@@ -14,6 +14,7 @@ dependencies {
     implementation(springBootBom)
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
     implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("io.micrometer:micrometer-tracing")
     implementation("io.swagger.core.v3:swagger-annotations:3.0.0")
 
     compileOnly("org.projectlombok:lombok")

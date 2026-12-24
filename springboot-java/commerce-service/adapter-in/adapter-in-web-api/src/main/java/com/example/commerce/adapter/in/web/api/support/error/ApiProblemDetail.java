@@ -1,6 +1,6 @@
-package com.example.member.adapter.in.web.api.error;
+package com.example.commerce.adapter.in.web.api.support.error;
 
-import com.example.member.application.support.error.ErrorCode;
+import com.example.commerce.application.support.error.ErrorCode;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import org.springframework.http.HttpStatus;

@@ -1,12 +1,12 @@
 package com.example.commerce.adapter.in.web.api.product;
 
-import com.example.commerce.adapter.in.web.api.error.ApiProblemDetail;
 import com.example.commerce.adapter.in.web.api.product.dto.FindProductResponse;
 import com.example.commerce.adapter.in.web.api.product.dto.ListProductsResponse;
 import com.example.commerce.adapter.in.web.api.product.dto.RegisterProductRequest;
 import com.example.commerce.adapter.in.web.api.product.dto.RegisterProductResponse;
 import com.example.commerce.adapter.in.web.api.product.dto.UpdateProductInfoRequest;
 import com.example.commerce.adapter.in.web.api.product.dto.UpdateProductInfoResponse;
+import com.example.commerce.adapter.in.web.api.support.error.ApiProblemDetail;
 import com.example.commerce.application.domain.product.ProductSearch;
 import com.example.commerce.application.domain.product.SaleStatus;
 import com.example.commerce.application.port.in.product.ProductFinder;

@@ -2,7 +2,7 @@ package com.example.member.adapter.in.web.api.member;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.member.adapter.in.web.api.error.ApiExceptionHandler;
+import com.example.member.adapter.in.web.api.support.error.ApiExceptionHandler;
 import com.example.member.application.domain.member.Member;
 import com.example.member.application.port.in.member.MemberFinder;
 import com.example.member.application.port.in.member.MemberRegister;

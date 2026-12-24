@@ -1,5 +1,21 @@
 ## 변경 이력
 
+### v0.16.0 (2026-12-24)
+
+- 상태 확인 주소 `/actuator/health/liveness`(생존), `/actuator/health/readiness`(요청 수신 준비), `/actuator/health`(DB를 포함한 전체 상태)를 추가했다. 정상이면 `200`, 아니면 `503`을 반환한다.
+
+### v0.15.0 (2026-12-23)
+
+- 모든 오류를 `code`와 `detail`이 있는 `application/problem+json` 형식으로 응답한다. 지금까지 형식이 달랐던 오류에 다음 코드를 추가했다. HTTP 상태는 바뀌지 않았다.
+  - 없는 주소: `404 RESOURCE_NOT_FOUND`
+  - 지원하지 않는 HTTP 메서드: `405 METHOD_NOT_ALLOWED`
+  - 지원하지 않는 요청 본문 형식: `415 UNSUPPORTED_MEDIA_TYPE`
+  - 예상하지 못한 서버 오류: `500 INTERNAL_ERROR`
+
+### v0.14.0 (2026-12-23)
+
+- 모든 API 응답의 `X-Trace-Id` 헤더에 요청의 trace ID를 담는다. 요청에 W3C `traceparent` 헤더가 있으면 그 trace ID를 이어받는다. 문의할 때 이 값을 알려 주면 해당 요청의 로그를 찾을 수 있다.
+
 ### v0.13.1 (2026-12-22)
 
 - 주문 완료·발송·취소 알림을 비동기로 보낸다. 주문하기, 발송 처리, 주문 취소는 알림 발송을 기다리지 않고 응답한다. 요청과 응답 형식은 바뀌지 않았다.

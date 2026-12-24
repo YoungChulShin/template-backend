@@ -36,6 +36,7 @@ MySQL은 기본으로 `127.0.0.1:13306`에서 연결할 수 있다. 포트가 �
 export SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:${MEMBER_MYSQL_PORT:-13306}/member"
 export SPRING_DATASOURCE_USERNAME=member
 export SPRING_DATASOURCE_PASSWORD=member-local
+export SPRING_PROFILES_ACTIVE=local
 java -jar bootstrap/bootstrap-api/build/libs/bootstrap-api.jar
 ```
 
