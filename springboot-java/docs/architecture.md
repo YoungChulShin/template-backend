@@ -162,6 +162,7 @@ Spring의 캐시 애너테이션(`@Cacheable`, `@CacheEvict`)을 사용한다. `
 | `LOCAL` | `adapter-out-cache-caffeine`. 서버마다 메모리에 따로 저장한다 | 바뀐 것을 알 수 없어 보관 시간으로만 갱신하는 데이터. 예: 주문과 알림에서 조회하는 회원 |
 | `SHARED` | `adapter-out-redis`의 `cache` 패키지. 모든 서버가 함께 쓰는 Redis에 저장한다 | 바뀌면 모든 서버에서 바로 지워야 하는 데이터. 예: 상품 상세 조회 |
 
+- 캐시는 애너테이션을 기본으로 쓴다. 직접 저장하거나 지워야 하는 기능이 생기면 `ProductDetailCache`처럼 데이터별 포트를 `port.out`에 만들고 캐시 어댑터가 구현한다. `Object`를 받는 공통 포트는 만들지 않는다.
 - 애너테이션에는 `cacheManager`와 `cacheNames`를 모두 지정한다. 기본 캐시를 두지 않으므로 `cacheManager`를 빠뜨리면 호출할 때 오류가 난다.
 - 캐시한 값으로 쓰기를 판단하지 않는다. 화면용 조회는 `ProductFinder.findDetail`처럼 조회 모델을 반환하는 메서드로 나누고, 주문과 상품 변경은 항상 DB에서 읽는 `ProductFinder.find`를 쓴다.
 - `Member`, `ProductDetail` 같은 불변 `record`만 저장한다. 메모리 캐시는 저장한 객체를 그대로 돌려주므로, 변경할 수 있는 애그리거트를 저장하면 한 요청의 변경이 다른 요청에 보인다.

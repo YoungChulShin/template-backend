@@ -20,7 +20,13 @@
 
 상품·주문 서비스의 회원 조회 URL은 `commerce.member-service.base-url`로 지정한다. 기본 주소는 `http://127.0.0.1:8080`이다. 연결·읽기 타임아웃은 `spring.http.serviceclient.member` 설정에서 각각 3초로 지정한다.
 
-Redis 주소는 `spring.data.redis.host`와 `spring.data.redis.port`로 지정한다. 지정하지 않으면 `localhost:6379`에 연결한다.
+## 환경별 설정
+
+DB와 Redis의 접속 정보는 `application.yml` 한 곳에 적고, 프로필별 파일이나 구역으로 나누지 않는다. 기본값은 Compose로 띄운 로컬 환경이다. 다른 환경에서는 `SPRING_DATASOURCE_URL`, `SPRING_DATA_REDIS_HOST`처럼 Spring 설정 이름을 대문자와 밑줄로 바꾼 환경 변수로 덮어쓴다. 다른 환경의 계정이나 비밀번호는 저장소에 두지 않는다.
+
+배포할 때 Redis 환경 변수를 빠뜨려도 서버는 시작되고, 로컬 주소에 연결하지 못했다는 `WARN` 로그만 남는다.
+
+`local` 프로필은 로그를 읽기 쉬운 글자로 출력할 때만 쓴다.
 
 ## 로컬 Java 환경
 

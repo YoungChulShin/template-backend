@@ -1,6 +1,11 @@
 spring:
   application:
     name: commerce-service
+  datasource:
+    # compose.yaml로 띄운 로컬 DB. 다른 환경에서는 SPRING_DATASOURCE_URL 같은 환경 변수로 바꾼다.
+    url: jdbc:mysql://127.0.0.1:${COMMERCE_MYSQL_PORT:13307}/commerce
+    username: commerce
+    password: commerce-local
   http:
     serviceclient:
       member:
@@ -9,6 +14,9 @@ spring:
         read-timeout: 3s
   data:
     redis:
+      # compose.yaml로 띄운 로컬 Redis. 다른 환경에서는 SPRING_DATA_REDIS_HOST, SPRING_DATA_REDIS_PORT로 바꾼다.
+      host: 127.0.0.1
+      port: ${COMMERCE_REDIS_PORT:16379}
       # Redis는 캐시로만 쓰므로 응답이 늦으면 오래 기다리지 않고 DB에서 읽는다.
       connect-timeout: 500ms
       timeout: 300ms

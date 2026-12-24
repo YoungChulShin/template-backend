@@ -12,14 +12,14 @@ sdk env
 
 ```sh
 docker compose up --wait
-export SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:${COMMERCE_MYSQL_PORT:-13307}/commerce"
-export SPRING_DATASOURCE_USERNAME=commerce
-export SPRING_DATASOURCE_PASSWORD=commerce-local
-export SPRING_DATA_REDIS_HOST=127.0.0.1
-export SPRING_DATA_REDIS_PORT="${COMMERCE_REDIS_PORT:-16379}"
 export SPRING_PROFILES_ACTIVE=local
 java -jar bootstrap/bootstrap-api/build/libs/bootstrap-api.jar --server.port=18082
 ```
+
+`application.yml`의 기본 접속 정보가 Compose의 MySQL과 Redis를 가리킨다. 포트를 바꾸려면 Compose와 서버를 시작하기 전에 `COMMERCE_MYSQL_PORT`, `COMMERCE_REDIS_PORT`를 설정한다. 다른 환경에서는 다음 환경 변수로 접속 정보를 바꾼다.
+
+- `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`
+- `SPRING_DATA_REDIS_HOST`, `SPRING_DATA_REDIS_PORT`
 
 서버가 시작되면 상품을 등록할 수 있다. 성공 응답은 `201`과 상품 ID를 반환한다.
 

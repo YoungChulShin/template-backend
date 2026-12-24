@@ -1,6 +1,11 @@
 spring:
   application:
     name: member-service
+  datasource:
+    # compose.yaml로 띄운 로컬 DB. 다른 환경에서는 SPRING_DATASOURCE_URL 같은 환경 변수로 바꾼다.
+    url: jdbc:mysql://127.0.0.1:${MEMBER_MYSQL_PORT:13306}/member
+    username: member
+    password: member-local
   threads:
     virtual:
       enabled: true
