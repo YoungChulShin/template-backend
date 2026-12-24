@@ -1,7 +1,7 @@
 package com.example.commerce.adapter.in.web.api.support.error;
 
 import com.example.commerce.adapter.in.web.api.support.auth.InvalidUserHeaderException;
-import com.example.commerce.adapter.in.web.api.support.response.ApiResult;
+import com.example.commerce.adapter.in.web.api.support.response.ApiResponse;
 import com.example.commerce.application.domain.order.exception.OrderConcurrentModificationException;
 import com.example.commerce.application.domain.order.exception.OrderMemberLookupException;
 import com.example.commerce.application.domain.order.exception.OrderMemberNotFoundException;
@@ -37,19 +37,19 @@ public class ApiExceptionHandler {
         MissingRequestHeaderException.class,
         InvalidUserHeaderException.class
     })
-    ResponseEntity<ApiResult<Void>> handleInvalidRequest() {
-        return fail(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_REQUEST);
+    ResponseEntity<ApiResponse<Void>> handleInvalidRequest() {
+        return fail(ErrorCode.INVALID_REQUEST);
     }
 
     @ExceptionHandler(HandlerMethodValidationException.class)
-    ResponseEntity<ApiResult<Void>> handleInvalidParameters(HandlerMethodValidationException exception) {
+    ResponseEntity<ApiResponse<Void>> handleInvalidParameters(HandlerMethodValidationException exception) {
         // 반환값 검증 실패는 요청이 아니라 서버의 잘못이다.
         return exception.isForReturnValue() ? handleException(exception) : handleInvalidRequest();
     }
 
     /** 따로 처리하지 않은 예외도 같은 형식으로 응답한다. */
     @ExceptionHandler(Exception.class)
-    ResponseEntity<ApiResult<Void>> handleException(Exception exception) {
+    ResponseEntity<ApiResponse<Void>> handleException(Exception exception) {
         // 없는 주소나 지원하지 않는 메서드처럼 Spring MVC가 요청을 거절한 경우다. Allow 같은 응답 헤더를 그대로 유지한다.
         if (exception instanceof ErrorResponse rejected
                 && rejected.getStatusCode().is4xxClientError()) {
@@ -58,7 +58,7 @@ public class ApiExceptionHandler {
         }
 
         log.error("예상하지 못한 오류가 발생했습니다.", exception);
-        return fail(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL_ERROR);
+        return fail(ErrorCode.INTERNAL_ERROR);
     }
 
     private static ErrorCode errorCode(HttpStatus status) {
@@ -71,54 +71,55 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(ProductNotFoundException.class)
-    ResponseEntity<ApiResult<Void>> handleProductNotFound(ProductNotFoundException exception) {
-        return fail(HttpStatus.NOT_FOUND, exception.getErrorCode());
+    ResponseEntity<ApiResponse<Void>> handleProductNotFound(ProductNotFoundException exception) {
+        return fail(exception.getErrorCode());
     }
 
     @ExceptionHandler(OrderNotFoundException.class)
-    ResponseEntity<ApiResult<Void>> handleOrderNotFound(OrderNotFoundException exception) {
-        return fail(HttpStatus.NOT_FOUND, exception.getErrorCode());
+    ResponseEntity<ApiResponse<Void>> handleOrderNotFound(OrderNotFoundException exception) {
+        return fail(exception.getErrorCode());
     }
 
     @ExceptionHandler(OrderStatusNotAllowedException.class)
-    ResponseEntity<ApiResult<Void>> handleOrderStatusNotAllowed(OrderStatusNotAllowedException exception) {
-        return fail(HttpStatus.CONFLICT, exception.getErrorCode());
+    ResponseEntity<ApiResponse<Void>> handleOrderStatusNotAllowed(OrderStatusNotAllowedException exception) {
+        return fail(exception.getErrorCode());
     }
 
     @ExceptionHandler(OrderConcurrentModificationException.class)
-    ResponseEntity<ApiResult<Void>> handleOrderConcurrentModification(OrderConcurrentModificationException exception) {
-        return fail(HttpStatus.CONFLICT, exception.getErrorCode());
+    ResponseEntity<ApiResponse<Void>> handleOrderConcurrentModification(
+            OrderConcurrentModificationException exception) {
+        return fail(exception.getErrorCode());
     }
 
     @ExceptionHandler(OrderMemberNotFoundException.class)
-    ResponseEntity<ApiResult<Void>> handleOrderMemberNotFound(OrderMemberNotFoundException exception) {
-        return fail(HttpStatus.NOT_FOUND, exception.getErrorCode());
+    ResponseEntity<ApiResponse<Void>> handleOrderMemberNotFound(OrderMemberNotFoundException exception) {
+        return fail(exception.getErrorCode());
     }
 
     @ExceptionHandler(ProductNotOnSaleException.class)
-    ResponseEntity<ApiResult<Void>> handleProductNotOnSale(ProductNotOnSaleException exception) {
-        return fail(HttpStatus.CONFLICT, exception.getErrorCode());
+    ResponseEntity<ApiResponse<Void>> handleProductNotOnSale(ProductNotOnSaleException exception) {
+        return fail(exception.getErrorCode());
     }
 
     @ExceptionHandler(InsufficientStockException.class)
-    ResponseEntity<ApiResult<Void>> handleInsufficientStock(InsufficientStockException exception) {
-        return fail(HttpStatus.CONFLICT, exception.getErrorCode());
+    ResponseEntity<ApiResponse<Void>> handleInsufficientStock(InsufficientStockException exception) {
+        return fail(exception.getErrorCode());
     }
 
     @ExceptionHandler(OrderMemberLookupException.class)
-    ResponseEntity<ApiResult<Void>> handleOrderMemberLookupFailure(OrderMemberLookupException exception) {
-        return fail(HttpStatus.SERVICE_UNAVAILABLE, exception.getErrorCode());
+    ResponseEntity<ApiResponse<Void>> handleOrderMemberLookupFailure(OrderMemberLookupException exception) {
+        return fail(exception.getErrorCode());
     }
 
-    private static ResponseEntity<ApiResult<Void>> fail(HttpStatus status, ErrorCode errorCode) {
-        return fail(status, errorCode, HttpHeaders.EMPTY);
+    private static ResponseEntity<ApiResponse<Void>> fail(ErrorCode errorCode) {
+        return fail(ErrorStatus.of(errorCode), errorCode, HttpHeaders.EMPTY);
     }
 
-    private static ResponseEntity<ApiResult<Void>> fail(HttpStatus status, ErrorCode errorCode, HttpHeaders headers) {
+    private static ResponseEntity<ApiResponse<Void>> fail(HttpStatus status, ErrorCode errorCode, HttpHeaders headers) {
         // 클라이언트가 JSON을 받지 않겠다고 해도 오류 본문은 JSON으로 보낸다.
         return ResponseEntity.status(status)
                 .headers(headers)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(ApiResult.fail(errorCode));
+                .body(ApiResponse.fail(errorCode));
     }
 }

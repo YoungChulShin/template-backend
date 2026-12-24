@@ -6,18 +6,16 @@ import com.example.commerce.adapter.in.web.api.product.dto.RegisterProductReques
 import com.example.commerce.adapter.in.web.api.product.dto.RegisterProductResponse;
 import com.example.commerce.adapter.in.web.api.product.dto.UpdateProductInfoRequest;
 import com.example.commerce.adapter.in.web.api.product.dto.UpdateProductInfoResponse;
-import com.example.commerce.adapter.in.web.api.support.response.ApiResult;
+import com.example.commerce.adapter.in.web.api.support.error.ApiErrors;
+import com.example.commerce.adapter.in.web.api.support.response.ApiResponse;
 import com.example.commerce.adapter.in.web.api.support.response.SliceResponse;
 import com.example.commerce.application.domain.product.ProductSearch;
 import com.example.commerce.application.domain.product.SaleStatus;
 import com.example.commerce.application.port.in.product.ProductFinder;
 import com.example.commerce.application.port.in.product.ProductManager;
+import com.example.commerce.application.support.error.ErrorCode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -25,7 +23,6 @@ import jakarta.validation.constraints.Min;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,18 +46,8 @@ public class ProductController {
             summary = "상품 목록 조회",
             operationId = "listProducts",
             description = "상품 ID 순서로 조회한다. hasNext가 true면 마지막으로 받은 상품의 ID를 lastProductId로 보내 이어서 조회한다.")
-    @ApiResponse(responseCode = "200", description = "상품 목록 조회 성공", useReturnTypeSchema = true)
-    @ApiResponse(
-            responseCode = "400",
-            description = "판매 상태, 마지막 상품 ID 또는 조회 개수가 유효하지 않음",
-            content =
-                    @Content(
-                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ApiResult.class),
-                            examples = @ExampleObject(value = """
-                    {"success":false,"data":null,"error":{"code":"INVALID_REQUEST","message":"요청 내용을 확인해 주세요."}}
-                    """)))
-    ApiResult<SliceResponse<ListProductsResponse>> list(
+    @ApiErrors(ErrorCode.INVALID_REQUEST)
+    ApiResponse<SliceResponse<ListProductsResponse>> list(
             @Parameter(description = "판매 상태를 지정하면 해당 상태만 조회한다") @RequestParam(name = "saleStatus", required = false)
                     SaleStatus saleStatus,
             @Parameter(description = "마지막으로 받은 상품의 ID. 그다음 상품부터 조회하며, 처음 조회할 때는 보내지 않는다", example = "42")
@@ -74,84 +61,34 @@ public class ProductController {
                     int size) {
         var search = new ProductSearch(Optional.ofNullable(saleStatus), Optional.ofNullable(lastProductId), size);
 
-        return ApiResult.ok(SliceResponse.of(productFinder.findAll(search), ListProductsResponse::from));
+        return ApiResponse.ok(SliceResponse.of(productFinder.findAll(search), ListProductsResponse::from));
     }
 
     @GetMapping("/{productId}")
     @Operation(summary = "상품 상세 조회", operationId = "findProduct")
-    @ApiResponse(responseCode = "200", description = "상품 조회 성공", useReturnTypeSchema = true)
-    @ApiResponse(
-            responseCode = "400",
-            description = "상품 ID가 유효하지 않음",
-            content =
-                    @Content(
-                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ApiResult.class),
-                            examples = @ExampleObject(value = """
-                    {"success":false,"data":null,"error":{"code":"INVALID_REQUEST","message":"요청 내용을 확인해 주세요."}}
-                    """)))
-    @ApiResponse(
-            responseCode = "404",
-            description = "해당 ID의 상품이 없음",
-            content =
-                    @Content(
-                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ApiResult.class),
-                            examples = @ExampleObject(value = """
-                    {"success":false,"data":null,"error":{"code":"PRODUCT_NOT_FOUND","message":"상품을 찾을 수 없습니다."}}
-                    """)))
-    ApiResult<FindProductResponse> find(
+    @ApiErrors({ErrorCode.INVALID_REQUEST, ErrorCode.PRODUCT_NOT_FOUND})
+    ApiResponse<FindProductResponse> find(
             @Parameter(description = "상품 ID", example = "42")
                     @Min(value = 1, message = "상품 ID는 1 이상이어야 합니다.")
                     @PathVariable("productId")
                     long productId) {
-        return ApiResult.ok(FindProductResponse.from(productFinder.findDetail(productId)));
+        return ApiResponse.ok(FindProductResponse.from(productFinder.findDetail(productId)));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "상품 등록", operationId = "registerProduct")
-    @ApiResponse(responseCode = "201", description = "상품 등록 성공", useReturnTypeSchema = true)
-    @ApiResponse(
-            responseCode = "400",
-            description = "필수 값 누락, 입력 형식 오류 또는 허용 범위 초과",
-            content =
-                    @Content(
-                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ApiResult.class),
-                            examples = @ExampleObject(value = """
-                    {"success":false,"data":null,"error":{"code":"INVALID_REQUEST","message":"요청 내용을 확인해 주세요."}}
-                    """)))
-    ApiResult<RegisterProductResponse> register(@Valid @RequestBody RegisterProductRequest request) {
+    @ApiErrors(ErrorCode.INVALID_REQUEST)
+    ApiResponse<RegisterProductResponse> register(@Valid @RequestBody RegisterProductRequest request) {
         var product = productManager.register(request.toCommand());
 
-        return ApiResult.ok(RegisterProductResponse.from(product));
+        return ApiResponse.ok(RegisterProductResponse.from(product));
     }
 
     @PatchMapping("/{productId}")
     @Operation(summary = "상품 정보 수정", operationId = "updateProductInfo")
-    @ApiResponse(responseCode = "200", description = "상품 정보 수정 성공", useReturnTypeSchema = true)
-    @ApiResponse(
-            responseCode = "400",
-            description = "상품 ID 또는 이름·가격이 유효하지 않음",
-            content =
-                    @Content(
-                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ApiResult.class),
-                            examples = @ExampleObject(value = """
-                    {"success":false,"data":null,"error":{"code":"INVALID_REQUEST","message":"요청 내용을 확인해 주세요."}}
-                    """)))
-    @ApiResponse(
-            responseCode = "404",
-            description = "해당 ID의 상품이 없음",
-            content =
-                    @Content(
-                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ApiResult.class),
-                            examples = @ExampleObject(value = """
-                    {"success":false,"data":null,"error":{"code":"PRODUCT_NOT_FOUND","message":"상품을 찾을 수 없습니다."}}
-                    """)))
-    ApiResult<UpdateProductInfoResponse> updateInfo(
+    @ApiErrors({ErrorCode.INVALID_REQUEST, ErrorCode.PRODUCT_NOT_FOUND})
+    ApiResponse<UpdateProductInfoResponse> updateInfo(
             @Parameter(description = "상품 ID", example = "42")
                     @Min(value = 1, message = "상품 ID는 1 이상이어야 합니다.")
                     @PathVariable("productId")
@@ -159,72 +96,32 @@ public class ProductController {
             @Valid @RequestBody UpdateProductInfoRequest request) {
         var product = productManager.updateInfo(productId, request.toCommand());
 
-        return ApiResult.ok(UpdateProductInfoResponse.from(product));
+        return ApiResponse.ok(UpdateProductInfoResponse.from(product));
     }
 
     @PostMapping("/{productId}/stop-sale")
     @Operation(summary = "상품 판매 중지", operationId = "stopProductSale")
-    @ApiResponse(responseCode = "200", useReturnTypeSchema = true, description = "상품 판매 중지 성공")
-    @ApiResponse(
-            responseCode = "400",
-            description = "상품 ID가 유효하지 않음",
-            content =
-                    @Content(
-                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ApiResult.class),
-                            examples = @ExampleObject(value = """
-                    {"success":false,"data":null,"error":{"code":"INVALID_REQUEST","message":"요청 내용을 확인해 주세요."}}
-                    """)))
-    @ApiResponse(
-            responseCode = "404",
-            description = "해당 ID의 상품이 없음",
-            content =
-                    @Content(
-                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ApiResult.class),
-                            examples = @ExampleObject(value = """
-                    {"success":false,"data":null,"error":{"code":"PRODUCT_NOT_FOUND","message":"상품을 찾을 수 없습니다."}}
-                    """)))
-    ApiResult<Void> stopSale(
+    @ApiErrors({ErrorCode.INVALID_REQUEST, ErrorCode.PRODUCT_NOT_FOUND})
+    ApiResponse<Void> stopSale(
             @Parameter(description = "상품 ID", example = "42")
                     @Min(value = 1, message = "상품 ID는 1 이상이어야 합니다.")
                     @PathVariable("productId")
                     long productId) {
         productManager.stopSale(productId);
 
-        return ApiResult.ok();
+        return ApiResponse.ok();
     }
 
     @PostMapping("/{productId}/resume-sale")
     @Operation(summary = "상품 판매 재개", operationId = "resumeProductSale")
-    @ApiResponse(responseCode = "200", useReturnTypeSchema = true, description = "상품 판매 재개 성공")
-    @ApiResponse(
-            responseCode = "400",
-            description = "상품 ID가 유효하지 않음",
-            content =
-                    @Content(
-                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ApiResult.class),
-                            examples = @ExampleObject(value = """
-                    {"success":false,"data":null,"error":{"code":"INVALID_REQUEST","message":"요청 내용을 확인해 주세요."}}
-                    """)))
-    @ApiResponse(
-            responseCode = "404",
-            description = "해당 ID의 상품이 없음",
-            content =
-                    @Content(
-                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = ApiResult.class),
-                            examples = @ExampleObject(value = """
-                    {"success":false,"data":null,"error":{"code":"PRODUCT_NOT_FOUND","message":"상품을 찾을 수 없습니다."}}
-                    """)))
-    ApiResult<Void> resumeSale(
+    @ApiErrors({ErrorCode.INVALID_REQUEST, ErrorCode.PRODUCT_NOT_FOUND})
+    ApiResponse<Void> resumeSale(
             @Parameter(description = "상품 ID", example = "42")
                     @Min(value = 1, message = "상품 ID는 1 이상이어야 합니다.")
                     @PathVariable("productId")
                     long productId) {
         productManager.resumeSale(productId);
 
-        return ApiResult.ok();
+        return ApiResponse.ok();
     }
 }

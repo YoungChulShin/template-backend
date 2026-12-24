@@ -3,6 +3,8 @@ package com.example.member.bootstrap.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.member.bootstrap.api.testsupport.HttpIntegrationTest;
+import java.util.Map;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -30,9 +32,17 @@ class ApiDocumentationIntegrationTest extends HttpIntegrationTest {
         document.hasPath(operation + ".responses['201'].content['application/json'].schema");
         document.hasPath(operation + ".responses['400'].content['application/json'].schema");
         document.hasPath(operation + ".responses['409'].content['application/json'].schema");
-        document.extractingPath("$.components.schemas.ApiResultRegisterMemberResponse.properties.data['$ref']")
+        var conflict = operation + ".responses['409'].content['application/json']";
+        document.extractingPath(conflict + ".schema.properties.error['$ref']")
+                .isEqualTo("#/components/schemas/ErrorDetail");
+        document.extractingPath(conflict + ".examples.DUPLICATE_PHONE_NUMBER.value")
+                .convertTo(InstanceOfAssertFactories.MAP)
+                .containsEntry("success", false)
+                .containsEntry("data", null)
+                .containsEntry("error", Map.of("code", "DUPLICATE_PHONE_NUMBER", "message", "이미 가입된 휴대폰 번호입니다."));
+        document.extractingPath("$.components.schemas.ApiResponseRegisterMemberResponse.properties.data['$ref']")
                 .isEqualTo("#/components/schemas/RegisterMemberResponse");
-        document.doesNotHavePath("$.components.schemas.ApiResultRegisterMemberResponse.properties.error.type");
+        document.doesNotHavePath("$.components.schemas.ApiResponseRegisterMemberResponse.properties.error.type");
         document.hasPath("$.components.schemas.ErrorDetail.properties.code");
         var requestProperties = "$.components.schemas.RegisterMemberRequest.properties";
         document.extractingPath(requestProperties + ".name.maxLength").isEqualTo(255);
