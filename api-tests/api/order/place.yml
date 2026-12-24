@@ -26,7 +26,7 @@ runtime:
     - type: after-response
       code: |-
         if (res.status === 201) {
-          bru.setVar("orderId", res.body.orderId);
+          bru.setVar("orderId", res.body.data.orderId);
         }
   assertions:
     - expression: res.status

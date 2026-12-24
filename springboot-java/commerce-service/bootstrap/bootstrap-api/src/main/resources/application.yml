@@ -86,4 +86,5 @@ management:
         enabled: false
 
 springdoc:
+  default-produces-media-type: application/json
   override-with-generic-response: false

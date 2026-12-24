@@ -47,8 +47,8 @@ class ProductLookupIntegrationTest extends ProductHttpIntegrationTest {
 
         document.extractingPath(operation + ".operationId").isEqualTo("findProduct");
         document.hasPath(operation + ".responses['200'].content['application/json'].schema");
-        document.hasPath(operation + ".responses['400'].content['application/problem+json'].schema");
-        document.hasPath(operation + ".responses['404'].content['application/problem+json'].schema");
+        document.hasPath(operation + ".responses['400'].content['application/json'].schema");
+        document.hasPath(operation + ".responses['404'].content['application/json'].schema");
     }
 
     private void assertLookupError(Object productId, HttpStatus status, String code) {
@@ -56,9 +56,9 @@ class ProductLookupIntegrationTest extends ProductHttpIntegrationTest {
 
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(status)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo(code);
     }
 }

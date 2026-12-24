@@ -30,12 +30,12 @@ class ProductRegistrationIntegrationTest extends ProductHttpIntegrationTest {
     void registersProduct(String price, int stockQuantity) {
         var result = register("""
                 {"name":"텀블러","price":%s,"stockQuantity":%d}
-                """.formatted(price, stockQuantity)).returnResult(RegistrationResponse.class);
+                """.formatted(price, stockQuantity)).returnResult(bodyOf(RegistrationResponse.class));
 
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(HttpStatus.CREATED)
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
-        var response = result.getResponseBody();
+        var response = result.getResponseBody().data();
         assertThat(response).isNotNull();
         assertThat(response.id()).isPositive();
 
@@ -57,9 +57,9 @@ class ProductRegistrationIntegrationTest extends ProductHttpIntegrationTest {
 
         assertThat(response)
                 .hasStatus(HttpStatus.BAD_REQUEST)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo("INVALID_REQUEST");
         assertThat(countProducts()).isEqualTo(countBefore);
     }
@@ -74,7 +74,7 @@ class ProductRegistrationIntegrationTest extends ProductHttpIntegrationTest {
 
         document.extractingPath(operation + ".operationId").isEqualTo("registerProduct");
         document.hasPath(operation + ".responses['201'].content['application/json'].schema");
-        document.hasPath(operation + ".responses['400'].content['application/problem+json'].schema");
+        document.hasPath(operation + ".responses['400'].content['application/json'].schema");
         document.extractingPath("$.components.schemas.RegisterProductRequest.properties.price.multipleOf")
                 .isEqualTo(0.01);
     }

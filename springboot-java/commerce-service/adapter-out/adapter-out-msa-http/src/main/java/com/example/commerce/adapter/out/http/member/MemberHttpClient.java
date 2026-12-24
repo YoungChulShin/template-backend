@@ -20,7 +20,8 @@ class MemberHttpClient implements MemberClient {
     @Cacheable(cacheManager = CacheManagers.LOCAL, cacheNames = CacheNames.MEMBER, unless = "#result == null")
     public Optional<Member> find(long memberId) {
         try {
-            var response = memberHttpApi.find(memberId);
+            var result = memberHttpApi.find(memberId);
+            var response = result == null ? null : result.data();
 
             if (response == null
                     || response.id() != memberId

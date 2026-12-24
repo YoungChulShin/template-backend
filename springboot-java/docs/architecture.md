@@ -76,7 +76,7 @@ springboot-java/
         └── notification/      OrderNotificationSender
 ```
 
-회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. Web API 어댑터는 `order`, `product`처럼 도메인별 패키지에 컨트롤러와 DTO를 두고, 여러 컨트롤러가 함께 쓰는 코드는 `support` 아래에 `auth`(요청 사용자), `error`(오류 응답), `logging`(요청 로그), `trace`(추적 헤더)처럼 용도별로 둔다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
+회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. Web API 어댑터는 `order`, `product`처럼 도메인별 패키지에 컨트롤러와 DTO를 두고, 여러 컨트롤러가 함께 쓰는 코드는 `support` 아래에 `auth`(요청 사용자), `error`(오류 응답), `logging`(요청 로그), `response`(공통 응답), `trace`(추적 헤더)처럼 용도별로 둔다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
 
 `application` 바로 아래의 패키지는 다음 네 가지다.
 
@@ -98,7 +98,7 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 업무 규칙 위반과 유스케이스가 클라이언트에 알려야 하는 실패를 나타내는 예외는 해당 도메인의 `exception` 패키지에 둔다. 예를 들어 회원 등록 서비스는 이미 가입된 휴대폰 번호를 발견하면 `domain.member.exception.DuplicatePhoneNumberException`을 던진다. 영속성 어댑터도 휴대폰 번호 유일 제약 위반을 같은 예외로 변환한다. 회원 서비스 조회에 실패하면 HTTP 어댑터가 `domain.order.exception.OrderMemberLookupException`을 던진다.
 
-서비스별 `application.support.error.ErrorCode` enum에 클라이언트가 사용하는 오류 코드 문자열과 한글 메시지를 정의한다. Web API의 공통 `@RestControllerAdvice`가 도메인 예외에 대응하는 HTTP 상태를 정하고 `ProblemDetail`을 반환한다. 확장 필드 `code`에는 오류 코드 문자열을, `detail`에는 사용자에게 보여줄 메시지를 담는다.
+서비스별 `application.support.error.ErrorCode` enum에 클라이언트가 사용하는 오류 코드 문자열과 한글 메시지를 정의한다. Web API의 공통 `@RestControllerAdvice`가 도메인 예외에 대응하는 HTTP 상태를 정하고 [공통 응답](#공통-응답)의 `error`에 코드와 메시지를 담아 반환한다.
 
 따로 처리하지 않은 예외도 `ApiExceptionHandler.handleException`이 같은 형식으로 응답한다.
 
@@ -106,6 +106,23 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 - 그 밖의 예외는 `500 INTERNAL_ERROR`로 응답한다. 응답에는 예외 메시지를 담지 않고, 예외 전체를 trace ID와 함께 `ERROR` 로그로 남긴다.
 - 클라이언트가 구분해 처리해야 하는 오류는 이 공통 처리에 맡기지 않고 도메인 예외와 오류 코드를 정의한다.
 - 필터에서 발생한 예외는 컨트롤러 밖이어서 이 처리를 거치지 않고 Spring Boot 기본 형식으로 응답한다.
+
+### 공통 응답
+
+모든 API는 성공과 실패를 같은 모양의 `ApiResult`로 응답한다. 진입 어댑터의 `support.response`에 두며, 서비스는 이 타입을 알지 못한다.
+
+| 필드 | 성공 | 실패 |
+|---|---|---|
+| `success` | `true` | `false` |
+| `data` | 결과. 돌려줄 값이 없으면 `null` | `null` |
+| `error` | `null` | `code`와 `message` |
+
+- 실패도 HTTP 상태로 구분한다. 재고 부족이나 없는 상품처럼 예상한 실패는 4xx, 버그나 장애는 5xx로 응답하고 `200`으로 응답하지 않는다. 회원 서비스 장애처럼 다른 서비스 때문에 처리하지 못한 요청도 5xx다.
+- 돌려줄 값이 없는 변경 API도 `204` 대신 `200`과 `ApiResult.ok()`를 반환한다.
+- `error.message`는 `ErrorCode`에 정의한, 사용자에게 보여 줄 수 있는 문장이다. 개발자가 볼 상세 내용은 응답에 담지 않고 로그에 남긴다.
+- 전체 건수가 있는 목록은 `PageResponse`, 다음 항목의 존재 여부만 있는 목록은 `SliceResponse`를 `data`에 담는다. 페이지 번호나 전체 건수를 보여 줘야 하는 화면은 내 주문 목록처럼 `Page`로, 더 보기나 무한 스크롤 화면은 상품 목록처럼 `Slice`로 조회한다. `Slice`는 전체 건수를 세는 쿼리를 실행하지 않는다.
+- `Slice` 목록은 페이지 번호 대신 마지막으로 받은 항목의 ID를 받아 그다음부터 조회한다(예: `lastProductId`). 뒤쪽 목록도 앞의 항목을 건너뛰며 읽지 않고, 조회하는 사이 목록이 바뀌어도 항목이 빠지거나 겹치지 않는다. 정렬 기준은 값이 겹치지 않아야 하므로, ID가 아닌 값으로 정렬하면 ID를 함께 조건에 넣는다.
+- 상태 확인 API(`/actuator/health`)는 Spring Boot 형식을 그대로 쓴다.
 
 ## 포트 네이밍
 

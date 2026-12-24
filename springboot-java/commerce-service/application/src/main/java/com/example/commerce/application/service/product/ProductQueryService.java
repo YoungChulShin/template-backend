@@ -8,7 +8,7 @@ import com.example.commerce.application.port.in.product.ProductFinder;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.support.cache.CacheManagers;
 import com.example.commerce.application.support.cache.CacheNames;
-import com.example.commerce.application.support.page.Page;
+import com.example.commerce.application.support.page.Slice;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
@@ -37,7 +37,7 @@ public class ProductQueryService implements ProductFinder {
 
     @Override
     @Transactional(readOnly = true)
-    public Page<Product> findAll(ProductSearch search) {
+    public Slice<Product> findAll(ProductSearch search) {
         return productRepository.findAll(search);
     }
 }

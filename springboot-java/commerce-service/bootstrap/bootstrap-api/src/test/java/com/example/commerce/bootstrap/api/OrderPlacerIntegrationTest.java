@@ -96,14 +96,15 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     void placesOrderAndNotifiesAfterCommit() {
         var productId = registerProduct();
 
-        var response = placeOrder("42", """
+        var response =
+                placeOrder("42", """
                 {"items":[{"productId":%d,"quantity":2},{"productId":%d,"quantity":3}]}
-                """.formatted(productId, productId)).returnResult(PlacedOrderResponse.class);
+                """.formatted(productId, productId)).returnResult(bodyOf(PlacedOrderResponse.class));
 
         assertThat(RestTestClientResponse.from(response))
                 .hasStatus(HttpStatus.CREATED)
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
-        var body = response.getResponseBody();
+        var body = response.getResponseBody().data();
         assertThat(body).isNotNull();
         var order = orders.findById(body.orderId()).orElseThrow();
         assertThat(order.getId()).isPositive();
@@ -130,10 +131,10 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
                         {"items":[{"productId":%d,"quantity":1}]}
                         """.formatted(productId))
                 .exchange()
-                .returnResult(PlacedOrderResponse.class);
+                .returnResult(bodyOf(PlacedOrderResponse.class));
 
         assertThat(response.getResponseHeaders().getFirst("X-Trace-Id")).isEqualTo(traceId);
-        var orderId = response.getResponseBody().orderId();
+        var orderId = response.getResponseBody().data().orderId();
         await().untilAsserted(() -> assertThat(notifications.traceIds).containsEntry(orderId, traceId));
         // 주문할 때 조회한 회원을 캐시하므로 알림을 보낼 때는 회원 서비스를 호출하지 않는다.
         assertThat(memberRequestTraceparents)
@@ -213,7 +214,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         var stopped = client.post()
                 .uri("/api/v1/products/{productId}/stop-sale", productId)
                 .exchange();
-        assertThat(RestTestClientResponse.from(stopped)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(RestTestClientResponse.from(stopped)).hasStatus(HttpStatus.OK);
         assertProblem(placeOrder(42L, productId, 1), HttpStatus.CONFLICT, "PRODUCT_NOT_ON_SALE");
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(20);
     }
@@ -267,7 +268,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         document.hasPath(operation + ".requestBody.content['application/json'].schema");
         document.hasPath(operation + ".responses['201'].content['application/json'].schema");
         for (var status : List.of("400", "404", "409", "503")) {
-            document.hasPath(operation + ".responses['" + status + "'].content['application/problem+json'].schema");
+            document.hasPath(operation + ".responses['" + status + "'].content['application/json'].schema");
         }
     }
 
@@ -317,9 +318,9 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     private void assertProblem(RestTestClient.ResponseSpec result, HttpStatus status, String code) {
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(status)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo(code);
     }
 
@@ -354,7 +355,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
             }
 
             var responseId = memberId.equals("44") ? "42" : memberId;
-            var body = "{\"id\":%s,\"phoneNumber\":\"01012345678\"}"
+            var body = "{\"success\":true,\"data\":{\"id\":%s,\"phoneNumber\":\"01012345678\"},\"error\":null}"
                     .formatted(responseId)
                     .getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");

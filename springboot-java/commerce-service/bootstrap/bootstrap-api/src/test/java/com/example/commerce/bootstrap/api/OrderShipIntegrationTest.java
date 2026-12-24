@@ -40,11 +40,11 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
     private RecordingNotifications notifications;
 
     @Test
-    @DisplayName("주문 완료 주문을 발송하면 204를 반환하고 배송 중으로 바뀌며 주문자에게 발송 알림을 보낸다")
+    @DisplayName("주문 완료 주문을 발송하면 200을 반환하고 배송 중으로 바뀌며 주문자에게 발송 알림을 보낸다")
     void shipsOrderAndNotifies() {
         var orderId = saveOrder(42L, registerProduct());
 
-        assertThat(RestTestClientResponse.from(ship(orderId))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(RestTestClientResponse.from(ship(orderId))).hasStatus(HttpStatus.OK);
 
         assertThat(status(orderId, 42L)).isEqualTo("SHIPPING");
         await().untilAsserted(() -> assertThat(notifications.shipped).contains(new Shipped(orderId, "01012345678")));
@@ -55,7 +55,7 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
     @DisplayName("이미 발송한 주문을 다시 발송하면 409를 반환하고 알림을 다시 보내지 않는다")
     void rejectsShippingTwice() {
         var orderId = saveOrder(42L, registerProduct());
-        assertThat(RestTestClientResponse.from(ship(orderId))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(RestTestClientResponse.from(ship(orderId))).hasStatus(HttpStatus.OK);
 
         assertProblem(ship(orderId), HttpStatus.CONFLICT, "ORDER_STATUS_NOT_ALLOWED");
         await().during(Duration.ofMillis(300))
@@ -98,7 +98,7 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
                     .toList();
         }
 
-        assertThat(statuses).filteredOn(status -> status == 204).hasSize(1);
+        assertThat(statuses).filteredOn(status -> status == 200).hasSize(1);
         assertThat(statuses).filteredOn(status -> status == 409).hasSize(requests - 1);
         assertThat(status(orderId, 42L)).isEqualTo("SHIPPING");
         await().during(Duration.ofMillis(300))
@@ -113,7 +113,7 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
     void shipsEvenIfNotificationFails() {
         var orderId = saveOrder(UNREACHABLE_MEMBER_ID, registerProduct());
 
-        assertThat(RestTestClientResponse.from(ship(orderId))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(RestTestClientResponse.from(ship(orderId))).hasStatus(HttpStatus.OK);
 
         assertThat(status(orderId, UNREACHABLE_MEMBER_ID)).isEqualTo("SHIPPING");
         await().during(Duration.ofMillis(300))
@@ -127,7 +127,7 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
     void respondsWithoutWaitingForNotification() {
         var orderId = saveOrder(SLOW_MEMBER_ID, registerProduct());
 
-        assertThat(RestTestClientResponse.from(ship(orderId))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(RestTestClientResponse.from(ship(orderId))).hasStatus(HttpStatus.OK);
 
         assertThat(notifications.shipped).noneMatch(shipped -> shipped.orderId() == orderId);
         slowMemberLookup.countDown();
@@ -156,9 +156,9 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
         var operation = "$.paths['/api/v1/orders/{orderId}/ship'].post";
 
         document.extractingPath(operation + ".operationId").isEqualTo("shipOrder");
-        document.hasPath(operation + ".responses['204']");
+        document.hasPath(operation + ".responses['200']");
         for (var status : List.of("400", "404", "409")) {
-            document.hasPath(operation + ".responses['" + status + "'].content['application/problem+json'].schema");
+            document.hasPath(operation + ".responses['" + status + "'].content['application/json'].schema");
         }
     }
 
@@ -172,17 +172,17 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
                 .header("X-User-Id", String.valueOf(memberId))
                 .exchange();
 
-        var response = result.returnResult(OrderStatusOnly.class);
+        var response = result.returnResult(bodyOf(OrderStatusOnly.class));
         assertThat(RestTestClientResponse.from(response)).hasStatusOk();
-        return response.getResponseBody().status();
+        return response.getResponseBody().data().status();
     }
 
     private void assertProblem(RestTestClient.ResponseSpec result, HttpStatus status, String code) {
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(status)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo(code);
     }
 

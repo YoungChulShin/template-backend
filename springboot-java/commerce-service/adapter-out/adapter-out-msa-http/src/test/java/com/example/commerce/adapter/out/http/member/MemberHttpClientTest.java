@@ -21,7 +21,13 @@ import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 class MemberHttpClientTest {
     @ParameterizedTest
     @EmptySource
-    @ValueSource(strings = {"{\"id\":42}", "{\"id\":42,\"phoneNumber\":\"   \"}"})
+    @ValueSource(
+            strings = {
+                "{\"data\":null}",
+                "{\"data\":{\"id\":42}}",
+                "{\"data\":{\"id\":42,\"phoneNumber\":\"   \"}}",
+                "{\"id\":42,\"phoneNumber\":\"01012345678\"}"
+            })
     @DisplayName("회원 응답 본문이 비어 있거나 휴대폰 번호가 누락 또는 공백이면 조회 실패로 처리한다")
     void rejectsMemberResponseWithoutPhoneNumber(String responseBody) {
         var builder = RestClient.builder().baseUrl("http://localhost");

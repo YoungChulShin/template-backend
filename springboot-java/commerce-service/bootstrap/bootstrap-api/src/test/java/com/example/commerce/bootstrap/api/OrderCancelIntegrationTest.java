@@ -9,7 +9,7 @@ import com.example.commerce.application.port.out.member.Member;
 import com.example.commerce.application.port.out.member.MemberClient;
 import com.example.commerce.application.port.out.notification.OrderNotificationSender;
 import com.example.commerce.application.port.out.product.ProductRepository;
-import com.example.commerce.application.support.page.Page;
+import com.example.commerce.application.support.page.Slice;
 import com.example.commerce.bootstrap.api.testsupport.OrderHttpIntegrationTest;
 import java.time.Duration;
 import java.util.List;
@@ -49,13 +49,13 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
     private FailingProductRepository products;
 
     @Test
-    @DisplayName("주문자가 주문을 취소하면 204를 반환하고 취소 상태로 바뀌며 재고가 복원되고 취소 문자를 보낸다")
+    @DisplayName("주문자가 주문을 취소하면 200을 반환하고 취소 상태로 바뀌며 재고가 복원되고 취소 문자를 보낸다")
     void cancelsOrderAndRestoresStock() {
         var productId = registerProduct();
         var orderId = placeOrder(productId);
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(15);
 
-        assertThat(RestTestClientResponse.from(cancel(orderId, "42"))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(RestTestClientResponse.from(cancel(orderId, "42"))).hasStatus(HttpStatus.OK);
 
         assertThat(status(orderId)).isEqualTo("CANCELED");
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(20);
@@ -123,7 +123,7 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
         var orderId = placeOrder(productId);
         var shipped =
                 client.post().uri("/api/v1/orders/{orderId}/ship", orderId).exchange();
-        assertThat(RestTestClientResponse.from(shipped)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(RestTestClientResponse.from(shipped)).hasStatus(HttpStatus.OK);
 
         assertProblem(cancel(orderId, "42"), HttpStatus.CONFLICT, "ORDER_STATUS_NOT_ALLOWED");
 
@@ -165,7 +165,7 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
                     .toList();
         }
 
-        assertThat(statuses).filteredOn(status -> status == 204).hasSize(1);
+        assertThat(statuses).filteredOn(status -> status == 200).hasSize(1);
         assertThat(statuses).filteredOn(status -> status == 409).hasSize(requests - 1);
         assertThat(status(orderId)).isEqualTo("CANCELED");
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(20);
@@ -236,9 +236,9 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
         document.extractingPath(operation + ".parameters[?(@.in == 'header')].name")
                 .asArray()
                 .containsExactly("X-User-Id");
-        document.hasPath(operation + ".responses['204']");
+        document.hasPath(operation + ".responses['200']");
         for (var status : List.of("400", "404", "409")) {
-            document.hasPath(operation + ".responses['" + status + "'].content['application/problem+json'].schema");
+            document.hasPath(operation + ".responses['" + status + "'].content['application/json'].schema");
         }
     }
 
@@ -252,10 +252,10 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
                         {"items":[{"productId":%d,"quantity":2},{"productId":%d,"quantity":3}]}
                         """.formatted(productId, productId))
                 .exchange()
-                .returnResult(PlacedOrder.class);
+                .returnResult(bodyOf(PlacedOrder.class));
 
         assertThat(RestTestClientResponse.from(result)).hasStatus(HttpStatus.CREATED);
-        return result.getResponseBody().orderId();
+        return result.getResponseBody().data().orderId();
     }
 
     private RestTestClient.ResponseSpec cancel(Object orderId, String memberId) {
@@ -270,10 +270,10 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
                 .uri("/api/v1/orders/{orderId}", orderId)
                 .header("X-User-Id", "42")
                 .exchange()
-                .returnResult(OrderStatusOnly.class);
+                .returnResult(bodyOf(OrderStatusOnly.class));
 
         assertThat(RestTestClientResponse.from(response)).hasStatusOk();
-        return response.getResponseBody().status();
+        return response.getResponseBody().data().status();
     }
 
     /** JSON으로 출력된 로그 중 해당 요청의 요청 로그 또는 응답 로그를 찾는다. */
@@ -289,9 +289,9 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
     private void assertProblem(RestTestClient.ResponseSpec result, HttpStatus status, String code) {
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(status)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo(code);
     }
 
@@ -356,7 +356,7 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
         }
 
         @Override
-        public Page<Product> findAll(ProductSearch search) {
+        public Slice<Product> findAll(ProductSearch search) {
             return delegate.findAll(search);
         }
 

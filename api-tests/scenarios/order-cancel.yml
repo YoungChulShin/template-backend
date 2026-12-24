@@ -18,7 +18,7 @@ runtime:
         const call = async (path, status) => {
           const response = await bru.runRequest(path);
           await test(`${path} 응답은 ${status}`, () => expect(response.status).to.equal(status));
-          return response.data;
+          return response.data.data;
         };
 
         const member = await call("api/member/register", 201);
@@ -36,14 +36,14 @@ runtime:
           expect(afterOrder.stockQuantity).to.equal(stockQuantity - items[0].quantity);
         });
 
-        await call("api/order/cancel", 204);
+        await call("api/order/cancel", 200);
         const canceled = await call("api/order/find", 200);
         await test("주문 상태가 취소로 바뀐다", () => expect(canceled.status).to.equal("CANCELED"));
     - type: tests
       code: |-
         test("취소하면 재고가 돌아온다", () => {
           expect(res.status).to.equal(200);
-          expect(res.body.stockQuantity).to.equal(bru.getVar("initialStock"));
+          expect(res.body.data.stockQuantity).to.equal(bru.getVar("initialStock"));
         });
 
 settings:

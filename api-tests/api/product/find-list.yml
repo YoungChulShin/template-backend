@@ -5,14 +5,15 @@ info:
 
 http:
   method: GET
-  url: "{{commerceUrl}}/api/v1/products?page=0&size=20"
+  url: "{{commerceUrl}}/api/v1/products?size=20"
   params:
-    - name: page
-      value: "0"
-      type: query
     - name: size
       value: "20"
       type: query
+    - name: lastProductId
+      value: "{{productId}}"
+      type: query
+      disabled: true
     - name: saleStatus
       value: ON_SALE
       type: query

@@ -25,7 +25,7 @@ class RedisOutageIntegrationTest extends ProductHttpIntegrationTest {
         var stopped = client.post()
                 .uri("/api/v1/products/{productId}/stop-sale", productId)
                 .exchange();
-        assertThat(RestTestClientResponse.from(stopped)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(RestTestClientResponse.from(stopped)).hasStatus(HttpStatus.OK);
         assertThat(readProduct(productId).saleStatus()).isEqualTo("STOPPED");
 
         var health = client.get().uri("/actuator/health").exchange();

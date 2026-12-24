@@ -35,13 +35,13 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
     @Test
     @DisplayName("회원 가입 후 발급된 ID로 조회하면 정규화된 번호와 가입 정보를 반환한다")
     void registersMember() {
-        var result = register("010-1234-5678").returnResult(RegistrationResponse.class);
+        var result = register("010-1234-5678").returnResult(bodyOf(RegistrationResponse.class));
 
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(HttpStatus.CREATED)
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
 
-        var response = result.getResponseBody();
+        var response = result.getResponseBody().data();
         assertThat(response).isNotNull();
         assertThat(response.id()).isPositive();
 
@@ -79,10 +79,10 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
         var name = "😀".repeat(255);
         var phoneNumber = "2".repeat(255);
 
-        var result = register(name, "2-".repeat(254) + "2").returnResult(RegistrationResponse.class);
+        var result = register(name, "2-".repeat(254) + "2").returnResult(bodyOf(RegistrationResponse.class));
         assertThat(RestTestClientResponse.from(result)).hasStatus(HttpStatus.CREATED);
 
-        var response = result.getResponseBody();
+        var response = result.getResponseBody().data();
         assertThat(response).isNotNull();
         assertMemberDetails(response.id(), name, phoneNumber);
     }
@@ -95,9 +95,9 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
 
         assertThat(RestTestClientResponse.from(response))
                 .hasStatus(HttpStatus.NOT_FOUND)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo("MEMBER_NOT_FOUND");
     }
 
@@ -105,8 +105,9 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
     @DisplayName("요청과 응답 본문을 로그에 남기되 이름과 휴대폰 번호는 가리고, 클라이언트에는 원래 값을 반환한다")
     void masksPersonalDataInLogs(CapturedOutput output) {
         var id = register("로그확인", "010-2222-3333")
-                .returnResult(RegistrationResponse.class)
+                .returnResult(bodyOf(RegistrationResponse.class))
                 .getResponseBody()
+                .data()
                 .id();
 
         assertMemberDetails(id, "로그확인", "01022223333");
@@ -183,8 +184,9 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
         assertProblem(unsupported, HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE");
 
         var memberId = register("010-1111-9999")
-                .returnResult(RegistrationResponse.class)
+                .returnResult(bodyOf(RegistrationResponse.class))
                 .getResponseBody()
+                .data()
                 .id();
         var notAcceptable = client.get()
                 .uri("/api/v1/members/{memberId}", memberId)
@@ -246,12 +248,12 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
         var result = client.get()
                 .uri("/api/v1/members/{memberId}", memberId)
                 .exchange()
-                .returnResult(MemberDetailsResponse.class);
+                .returnResult(bodyOf(MemberDetailsResponse.class));
 
         assertThat(RestTestClientResponse.from(result))
                 .hasStatusOk()
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
-        var member = result.getResponseBody();
+        var member = result.getResponseBody().data();
         assertThat(member).isNotNull();
         assertThat(member.id()).isEqualTo(memberId);
         assertThat(member.name()).isEqualTo(name);
@@ -263,27 +265,27 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
     private void assertProblem(RestTestClient.ResponseSpec result, HttpStatus status, String code) {
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(status)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo(code);
     }
 
     private void assertInvalidRequest(RestTestClient.ResponseSpec result) {
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(HttpStatus.BAD_REQUEST)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo("INVALID_REQUEST");
     }
 
     private void assertDuplicatePhoneNumber(RestTestClientResponse response) {
         assertThat(response)
                 .hasStatus(HttpStatus.CONFLICT)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo("DUPLICATE_PHONE_NUMBER");
     }
 

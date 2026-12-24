@@ -28,9 +28,12 @@ class ApiDocumentationIntegrationTest extends HttpIntegrationTest {
         document.extractingPath(operation + ".tags[0]").isEqualTo("회원");
         document.extractingPath(operation + ".summary").isEqualTo("회원 가입");
         document.hasPath(operation + ".responses['201'].content['application/json'].schema");
-        document.hasPath(operation + ".responses['400'].content['application/problem+json'].schema");
-        document.hasPath(operation + ".responses['409'].content['application/problem+json'].schema");
-        document.hasPath("$.components.schemas.ApiProblemDetail.properties.code");
+        document.hasPath(operation + ".responses['400'].content['application/json'].schema");
+        document.hasPath(operation + ".responses['409'].content['application/json'].schema");
+        document.extractingPath("$.components.schemas.ApiResultRegisterMemberResponse.properties.data['$ref']")
+                .isEqualTo("#/components/schemas/RegisterMemberResponse");
+        document.doesNotHavePath("$.components.schemas.ApiResultRegisterMemberResponse.properties.error.type");
+        document.hasPath("$.components.schemas.ErrorDetail.properties.code");
         var requestProperties = "$.components.schemas.RegisterMemberRequest.properties";
         document.extractingPath(requestProperties + ".name.maxLength").isEqualTo(255);
         document.extractingPath(requestProperties + ".phoneNumber.pattern")
@@ -54,7 +57,7 @@ class ApiDocumentationIntegrationTest extends HttpIntegrationTest {
         document.extractingPath(operation + ".parameters[0].name").isEqualTo("memberId");
         document.extractingPath(operation + ".parameters[0].schema.minimum").isEqualTo(1);
         document.hasPath(operation + ".responses['200'].content['application/json'].schema");
-        document.hasPath(operation + ".responses['400'].content['application/problem+json'].schema");
-        document.hasPath(operation + ".responses['404'].content['application/problem+json'].schema");
+        document.hasPath(operation + ".responses['400'].content['application/json'].schema");
+        document.hasPath(operation + ".responses['404'].content['application/json'].schema");
     }
 }

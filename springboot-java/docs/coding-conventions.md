@@ -30,7 +30,7 @@
 
 HTTP 요청·응답 DTO는 엔드포인트의 `operationId`를 PascalCase로 바꾼 이름에 `Request` 또는 `Response`를 붙인다. 예를 들어 `findOrder`는 `FindOrderResponse`, `listProducts`는 `ListProductsResponse`, `updateProductInfo`는 `UpdateProductInfoRequest`와 `UpdateProductInfoResponse`를 사용한다.
 
-엔드포인트마다 별도의 DTO를 둔다. 목록 항목이나 하위 항목처럼 응답 안에 반복되는 구조는 다른 엔드포인트의 DTO를 재사용하지 않고 `ListProductsResponse.Item`처럼 해당 DTO 안의 중첩 `record`로 선언한다. springdoc은 중첩 `record`의 스키마 이름을 단순 클래스명으로 정해 같은 이름의 스키마를 하나로 덮어쓰므로, 중첩 `record`에는 `@Schema(name = "ListProductsResponseItem")`처럼 바깥 DTO 이름을 붙인 스키마 이름을 지정한다.
+엔드포인트마다 별도의 DTO를 둔다. 컨트롤러는 DTO를 `ApiResult`로 감싸 반환한다. 목록 엔드포인트의 DTO는 항목 하나를 나타내며 `ApiResult<PageResponse<ListOrdersResponse>>`처럼 반환한다. 하위 항목처럼 응답 안에 반복되는 구조는 다른 엔드포인트의 DTO를 재사용하지 않고 `FindOrderResponse.Item`처럼 해당 DTO 안의 중첩 `record`로 선언한다. springdoc은 중첩 `record`의 스키마 이름을 단순 클래스명으로 정해 같은 이름의 스키마를 하나로 덮어쓰므로, 중첩 `record`에는 `@Schema(name = "FindOrderResponseItem")`처럼 바깥 DTO 이름을 붙인 스키마 이름을 지정한다.
 
 ## 요청 사용자 식별
 
@@ -48,7 +48,7 @@ HTTP 요청·응답 DTO는 엔드포인트의 `operationId`를 PascalCase로 바
 컨트롤러에 엔드포인트를 추가하거나 기존 엔드포인트의 HTTP 계약을 변경할 때는 같은 변경에서 Swagger 문서 어노테이션을 작성하거나 갱신한다. springdoc-openapi는 컨트롤러와 DTO에서 OpenAPI 명세를 생성한다.
 
 - `@Operation`에 한글 요약과 고유한 `operationId`를 작성한다. 기존 엔드포인트의 `operationId`는 유지한다.
-- `@ApiResponse`로 성공 응답과 클라이언트가 처리해야 하는 오류 응답을 문서화한다. 각 응답의 HTTP 상태, 반환하는 본문의 미디어 타입과 스키마를 실제 동작에 맞춘다. `ProblemDetail` 응답 예시에는 `status`, `code`, `detail`을 포함한다.
+- `@ApiResponse`로 성공 응답과 클라이언트가 처리해야 하는 오류 응답을 문서화한다. 각 응답의 HTTP 상태, 반환하는 본문의 미디어 타입과 스키마를 실제 동작에 맞춘다. 성공 응답은 `useReturnTypeSchema = true`로 반환 타입의 스키마를 쓴다. 오류 응답의 스키마는 `ApiResult`로 지정하고 예시에 `success`, `data`, `error`를 모두 적는다.
 - 요청·응답 DTO는 `@Schema`로 필드 설명, 예시, 허용값 등 타입과 검증 어노테이션만으로 전달하기 어려운 정보를 보완한다.
 - 외부 클라이언트에 영향을 주는 API 추가·변경·삭제는 서비스의 `CHANGELOG.md`에 API 버전별로 기록한다. 각 항목의 제목에는 버전과 날짜를 `v1.0.0 (2026-12-06)` 형식으로 적는다. 이 문서는 OpenAPI 소개에 포함되어 Swagger UI와 Redoc에 표시된다.
 - 실행 중인 서비스의 `/swagger-ui.html`에서 경로, 요청 필드, 응답 상태와 예시를 확인한다. API를 추가하거나 계약을 변경할 때는 같은 변경에서 [HTTP 통합 테스트](testing-conventions.md#http-통합-테스트)를 추가하거나 갱신한다.

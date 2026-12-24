@@ -1,5 +1,12 @@
 ## 변경 이력
 
+### v0.5.0 (2026-12-24)
+
+- 성공과 실패의 응답 본문을 `success`, `data`, `error`로 통일했다. 기존 클라이언트는 응답을 읽는 코드를 바꿔야 한다.
+  - 성공하면 `success`는 `true`이고, 지금까지 본문에 바로 담던 결과를 `data`에 담는다. `error`는 `null`이다.
+  - 실패하면 `success`는 `false`이고 `error.code`와 `error.message`에 이유를 담는다. `data`는 `null`이다. 형식은 `application/problem+json`에서 `application/json`으로 바뀌었고, `detail`은 `error.message`로 바뀌었다.
+- 오류의 HTTP 상태와 오류 코드는 바뀌지 않았다.
+
 ### v0.4.0 (2026-12-24)
 
 - 상태 확인 주소 `/actuator/health/liveness`(생존), `/actuator/health/readiness`(요청 수신 준비), `/actuator/health`(DB를 포함한 전체 상태)를 추가했다. 정상이면 `200`, 아니면 `503`을 반환한다.

@@ -3,7 +3,7 @@ package com.example.member.adapter.in.web.api.member;
 import com.example.member.adapter.in.web.api.member.dto.FindMemberResponse;
 import com.example.member.adapter.in.web.api.member.dto.RegisterMemberRequest;
 import com.example.member.adapter.in.web.api.member.dto.RegisterMemberResponse;
-import com.example.member.adapter.in.web.api.support.error.ApiProblemDetail;
+import com.example.member.adapter.in.web.api.support.response.ApiResult;
 import com.example.member.application.port.in.member.MemberFinder;
 import com.example.member.application.port.in.member.MemberRegister;
 import io.swagger.v3.oas.annotations.Operation;
@@ -37,75 +37,63 @@ public class MemberController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "회원 가입", operationId = "registerMember")
-    @ApiResponse(
-            responseCode = "201",
-            description = "회원 가입 성공",
-            content =
-                    @Content(
-                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = RegisterMemberResponse.class)))
+    @ApiResponse(responseCode = "201", description = "회원 가입 성공", useReturnTypeSchema = true)
     @ApiResponse(
             responseCode = "400",
             description = "필수 값 누락, 입력 형식 오류 또는 최대 길이 초과",
             content =
                     @Content(
-                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ApiResult.class),
                             examples = @ExampleObject(value = """
-                    {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
+                    {"success":false,"data":null,"error":{"code":"INVALID_REQUEST","message":"요청 내용을 확인해 주세요."}}
                     """)))
     @ApiResponse(
             responseCode = "409",
             description = "하이픈을 제거한 휴대폰 번호가 이미 가입되어 있음",
             content =
                     @Content(
-                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ApiResult.class),
                             examples = @ExampleObject(value = """
-                    {"status":409,"code":"DUPLICATE_PHONE_NUMBER","detail":"이미 가입된 휴대폰 번호입니다."}
+                    {"success":false,"data":null,"error":{"code":"DUPLICATE_PHONE_NUMBER","message":"이미 가입된 휴대폰 번호입니다."}}
                     """)))
-    RegisterMemberResponse register(@Valid @RequestBody RegisterMemberRequest request) {
+    ApiResult<RegisterMemberResponse> register(@Valid @RequestBody RegisterMemberRequest request) {
         var member = memberRegister.register(request.toCommand());
 
-        return RegisterMemberResponse.from(member);
+        return ApiResult.ok(RegisterMemberResponse.from(member));
     }
 
     @GetMapping("/{memberId}")
     @Operation(summary = "회원 조회", operationId = "findMember")
-    @ApiResponse(
-            responseCode = "200",
-            description = "회원 조회 성공",
-            content =
-                    @Content(
-                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                            schema = @Schema(implementation = FindMemberResponse.class)))
+    @ApiResponse(responseCode = "200", description = "회원 조회 성공", useReturnTypeSchema = true)
     @ApiResponse(
             responseCode = "400",
             description = "회원 ID가 유효한 양의 정수가 아님",
             content =
                     @Content(
-                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ApiResult.class),
                             examples = @ExampleObject(value = """
-                    {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
+                    {"success":false,"data":null,"error":{"code":"INVALID_REQUEST","message":"요청 내용을 확인해 주세요."}}
                     """)))
     @ApiResponse(
             responseCode = "404",
             description = "해당 ID의 회원이 없음",
             content =
                     @Content(
-                            mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                            schema = @Schema(implementation = ApiProblemDetail.class),
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = ApiResult.class),
                             examples = @ExampleObject(value = """
-                    {"status":404,"code":"MEMBER_NOT_FOUND","detail":"회원을 찾을 수 없습니다."}
+                    {"success":false,"data":null,"error":{"code":"MEMBER_NOT_FOUND","message":"회원을 찾을 수 없습니다."}}
                     """)))
-    FindMemberResponse find(
+    ApiResult<FindMemberResponse> find(
             @Parameter(description = "회원 ID", example = "42")
                     @Min(value = 1, message = "회원 ID는 1 이상이어야 합니다.")
                     @PathVariable("memberId")
                     long memberId) {
         var member = memberFinder.find(memberId);
 
-        return FindMemberResponse.from(member);
+        return ApiResult.ok(FindMemberResponse.from(member));
     }
 }

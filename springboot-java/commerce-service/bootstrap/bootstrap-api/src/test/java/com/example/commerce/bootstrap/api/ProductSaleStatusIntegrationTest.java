@@ -21,15 +21,15 @@ class ProductSaleStatusIntegrationTest extends ProductHttpIntegrationTest {
         var productId = registerProduct();
 
         assertThat(RestTestClientResponse.from(changeStatus(productId, "stop-sale")))
-                .hasStatus(HttpStatus.NO_CONTENT);
+                .hasStatus(HttpStatus.OK);
         assertProductStatus(productId, "STOPPED");
         assertThat(RestTestClientResponse.from(changeStatus(productId, "stop-sale")))
-                .hasStatus(HttpStatus.NO_CONTENT);
+                .hasStatus(HttpStatus.OK);
 
         assertThat(RestTestClientResponse.from(changeStatus(productId, "resume-sale")))
-                .hasStatus(HttpStatus.NO_CONTENT);
+                .hasStatus(HttpStatus.OK);
         assertThat(RestTestClientResponse.from(changeStatus(productId, "resume-sale")))
-                .hasStatus(HttpStatus.NO_CONTENT);
+                .hasStatus(HttpStatus.OK);
         assertProductStatus(productId, "ON_SALE");
     }
 
@@ -57,9 +57,9 @@ class ProductSaleStatusIntegrationTest extends ProductHttpIntegrationTest {
         var operation = "$.paths['/api/v1/products/{productId}/" + action + "'].post";
 
         document.extractingPath(operation + ".operationId").isEqualTo(operationId);
-        document.hasPath(operation + ".responses['204']");
-        document.hasPath(operation + ".responses['400'].content['application/problem+json'].schema");
-        document.hasPath(operation + ".responses['404'].content['application/problem+json'].schema");
+        document.hasPath(operation + ".responses['200']");
+        document.hasPath(operation + ".responses['400'].content['application/json'].schema");
+        document.hasPath(operation + ".responses['404'].content['application/json'].schema");
     }
 
     private RestTestClient.ResponseSpec changeStatus(long productId, String action) {
@@ -80,9 +80,9 @@ class ProductSaleStatusIntegrationTest extends ProductHttpIntegrationTest {
     private void assertProblem(RestTestClient.ResponseSpec result, HttpStatus status, String code) {
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(status)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo(code);
     }
 }

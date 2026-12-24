@@ -37,21 +37,27 @@ class OrderListIntegrationTest extends OrderHttpIntegrationTest {
                 .update();
 
         var all = list("42", "");
-        assertThat(all.items()).extracting(OrderSummary::orderId).containsExactly(third, second, first);
-        assertThat(all.items().getFirst())
+        assertThat(all.content()).extracting(OrderSummary::orderId).containsExactly(third, second, first);
+        assertThat(all.content().getFirst())
                 .isEqualTo(new OrderSummary(third, "ORDERED", new BigDecimal("37501.50"), ORDERED_AT));
-        assertThat(all.page()).isZero();
+        assertThat(all.currentPage()).isZero();
         assertThat(all.size()).isEqualTo(20);
         assertThat(all.totalElements()).isEqualTo(3);
+        assertThat(all.totalPages()).isEqualTo(1);
+        assertThat(all.hasNext()).isFalse();
+        assertThat(all.hasPrevious()).isFalse();
 
         var ordered = list("42", "?status=ORDERED&page=1&size=1");
-        assertThat(ordered.items()).extracting(OrderSummary::orderId).containsExactly(first);
-        assertThat(ordered.page()).isEqualTo(1);
+        assertThat(ordered.content()).extracting(OrderSummary::orderId).containsExactly(first);
+        assertThat(ordered.currentPage()).isEqualTo(1);
         assertThat(ordered.size()).isEqualTo(1);
         assertThat(ordered.totalElements()).isEqualTo(2);
+        assertThat(ordered.totalPages()).isEqualTo(2);
+        assertThat(ordered.hasNext()).isFalse();
+        assertThat(ordered.hasPrevious()).isTrue();
 
         var canceled = list("42", "?status=CANCELED");
-        assertThat(canceled.items()).extracting(OrderSummary::orderId).containsExactly(second);
+        assertThat(canceled.content()).extracting(OrderSummary::orderId).containsExactly(second);
         assertThat(canceled.totalElements()).isEqualTo(1);
     }
 
@@ -60,7 +66,7 @@ class OrderListIntegrationTest extends OrderHttpIntegrationTest {
     void returnsEmptyListForMemberWithoutOrders() {
         var result = list("44", "");
 
-        assertThat(result.items()).isEmpty();
+        assertThat(result.content()).isEmpty();
         assertThat(result.totalElements()).isZero();
     }
 
@@ -99,20 +105,20 @@ class OrderListIntegrationTest extends OrderHttpIntegrationTest {
         for (var parameter : List.of("status", "page", "size")) {
             document.hasPath(operation + ".parameters[?(@.name == '" + parameter + "')]");
         }
-        document.extractingPath("$.components.schemas.ListOrdersResponse.properties.items.items['$ref']")
-                .isEqualTo("#/components/schemas/ListOrdersResponseItem");
-        document.hasPath("$.components.schemas.ListOrdersResponseItem.properties.totalAmount");
+        document.extractingPath("$.components.schemas.PageResponseListOrdersResponse.properties.content.items['$ref']")
+                .isEqualTo("#/components/schemas/ListOrdersResponse");
+        document.hasPath("$.components.schemas.ListOrdersResponse.properties.totalAmount");
         document.hasPath(operation + ".responses['200'].content['application/json'].schema");
-        document.hasPath(operation + ".responses['400'].content['application/problem+json'].schema");
+        document.hasPath(operation + ".responses['400'].content['application/json'].schema");
     }
 
     private OrderPage list(String memberId, String query) {
-        var result = request(memberId, query).returnResult(OrderPage.class);
+        var result = request(memberId, query).returnResult(bodyOf(OrderPage.class));
 
         assertThat(RestTestClientResponse.from(result))
                 .hasStatusOk()
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
-        var page = result.getResponseBody();
+        var page = result.getResponseBody().data();
         assertThat(page).isNotNull();
         return page;
     }
@@ -127,13 +133,20 @@ class OrderListIntegrationTest extends OrderHttpIntegrationTest {
     private void assertProblem(RestTestClient.ResponseSpec result, HttpStatus status, String code) {
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(status)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo(code);
     }
 
-    private record OrderPage(List<OrderSummary> items, int page, int size, long totalElements) {}
+    private record OrderPage(
+            List<OrderSummary> content,
+            int currentPage,
+            int totalPages,
+            long totalElements,
+            int size,
+            boolean hasNext,
+            boolean hasPrevious) {}
 
     private record OrderSummary(long orderId, String status, BigDecimal totalAmount, Instant orderedAt) {}
 }

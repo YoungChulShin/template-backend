@@ -22,12 +22,12 @@ class ProductUpdateIntegrationTest extends ProductHttpIntegrationTest {
 
         var result = update(productId, """
                 {"name":"보온 텀블러","price":11000.500}
-                """).returnResult(UpdateResponse.class);
+                """).returnResult(bodyOf(UpdateResponse.class));
 
         assertThat(RestTestClientResponse.from(result))
                 .hasStatusOk()
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
-        var body = result.getResponseBody();
+        var body = result.getResponseBody().data();
         assertThat(body).isNotNull();
         assertThat(body.id()).isEqualTo(productId);
         assertThat(body.name()).isEqualTo("보온 텀블러");
@@ -78,8 +78,8 @@ class ProductUpdateIntegrationTest extends ProductHttpIntegrationTest {
 
         document.extractingPath(operation + ".operationId").isEqualTo("updateProductInfo");
         document.hasPath(operation + ".responses['200'].content['application/json'].schema");
-        document.hasPath(operation + ".responses['400'].content['application/problem+json'].schema");
-        document.hasPath(operation + ".responses['404'].content['application/problem+json'].schema");
+        document.hasPath(operation + ".responses['400'].content['application/json'].schema");
+        document.hasPath(operation + ".responses['404'].content['application/json'].schema");
     }
 
     private RestTestClient.ResponseSpec update(Object productId, String requestBody) {
@@ -93,9 +93,9 @@ class ProductUpdateIntegrationTest extends ProductHttpIntegrationTest {
     private void assertProblem(RestTestClient.ResponseSpec result, HttpStatus status, String code) {
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(status)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo(code);
     }
 

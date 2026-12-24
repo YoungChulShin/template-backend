@@ -2,14 +2,14 @@ package com.example.commerce.application.port.out.product;
 
 import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.product.ProductSearch;
-import com.example.commerce.application.support.page.Page;
+import com.example.commerce.application.support.page.Slice;
 import java.util.Optional;
 
 /** 상품 저장 및 조회 */
 public interface ProductRepository {
     Optional<Product> findById(long id);
 
-    Page<Product> findAll(ProductSearch search);
+    Slice<Product> findAll(ProductSearch search);
 
     Product save(Product product);
 

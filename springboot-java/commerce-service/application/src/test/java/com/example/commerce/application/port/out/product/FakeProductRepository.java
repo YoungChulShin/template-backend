@@ -2,7 +2,7 @@ package com.example.commerce.application.port.out.product;
 
 import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.product.ProductSearch;
-import com.example.commerce.application.support.page.Page;
+import com.example.commerce.application.support.page.Slice;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -29,15 +29,16 @@ public final class FakeProductRepository implements ProductRepository {
     }
 
     @Override
-    public Page<Product> findAll(ProductSearch search) {
+    public Slice<Product> findAll(ProductSearch search) {
         var products = Optional.ofNullable(savedProduct)
                 .filter(product -> search.saleStatus()
                         .map(status -> status == product.getSaleStatus())
                         .orElse(true))
+                .filter(product -> product.getId() > search.lastProductId().orElse(0L))
                 .stream()
                 .toList();
 
-        return new Page<>(search.page() == 0 ? products : List.of(), search.page(), search.size(), products.size());
+        return new Slice<>(products, false);
     }
 
     @Override

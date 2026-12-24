@@ -7,7 +7,7 @@ import com.example.commerce.application.domain.product.exception.ProductNotFound
 import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.support.cache.CacheManagers;
 import com.example.commerce.application.support.cache.CacheNames;
-import com.example.commerce.application.support.page.Page;
+import com.example.commerce.application.support.page.Slice;
 import java.util.Optional;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.PageRequest;
@@ -32,13 +32,15 @@ class ProductJdbcAdapter implements ProductRepository {
     }
 
     @Override
-    public Page<Product> findAll(ProductSearch search) {
-        var pageable = PageRequest.of(search.page(), search.size(), Sort.by("id"));
+    public Slice<Product> findAll(ProductSearch search) {
+        // 앞의 상품을 건너뛰며 읽지 않도록 항상 첫 페이지를 읽고, 시작 위치는 상품 ID 조건으로 정한다.
+        var pageable = PageRequest.of(0, search.size(), Sort.by("id"));
+        long lastProductId = search.lastProductId().orElse(0L);
         var result = search.saleStatus()
-                .map(status -> repository.findAllBySaleStatus(status, pageable))
-                .orElseGet(() -> repository.findAll(pageable));
+                .map(status -> repository.findAllBySaleStatusAndIdGreaterThan(status, lastProductId, pageable))
+                .orElseGet(() -> repository.findAllByIdGreaterThan(lastProductId, pageable));
 
-        return new Page<>(result.getContent(), search.page(), search.size(), result.getTotalElements());
+        return new Slice<>(result.getContent(), result.hasNext());
     }
 
     @Override
