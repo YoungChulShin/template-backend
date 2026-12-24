@@ -7,6 +7,13 @@ spring:
         base-url: "${commerce.member-service.base-url:http://127.0.0.1:8080}"
         connect-timeout: 3s
         read-timeout: 3s
+  data:
+    redis:
+      # Redis는 캐시로만 쓰므로 응답이 늦으면 오래 기다리지 않고 DB에서 읽는다.
+      connect-timeout: 500ms
+      timeout: 300ms
+      repositories:
+        enabled: false
   jackson:
     deserialization:
       accept-float-as-int: false
@@ -40,8 +47,16 @@ commerce:
       member:
         ttl: 1m
         max-size: 10000
+    # 모든 서버가 함께 쓰는 캐시. 이름별로 보관 시간을 정한다.
+    shared:
+      productDetail:
+        ttl: 1m
 
 management:
+  health:
+    redis:
+      # Redis가 멈춰도 DB에서 읽어 응답하므로 전체 상태에 넣지 않는다.
+      enabled: false
   endpoints:
     web:
       exposure:

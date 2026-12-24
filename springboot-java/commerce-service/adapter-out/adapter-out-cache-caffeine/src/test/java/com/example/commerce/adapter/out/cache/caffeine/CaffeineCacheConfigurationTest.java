@@ -2,7 +2,8 @@ package com.example.commerce.adapter.out.cache.caffeine;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.example.commerce.application.support.cache.CacheConfiguration;
+import com.example.commerce.application.support.cache.CacheManagers;
+import com.example.commerce.application.support.cache.CacheNames;
 import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,15 +24,14 @@ class CaffeineCacheConfigurationTest {
     @DisplayName("설정한 보관 시간과 최대 개수로 캐시를 만들고, 설정에 없는 캐시는 만들지 않는다")
     void createsConfiguredCachesOnly() {
         contextRunner.run(context -> {
-            var cacheManager = context.getBean(CacheConfiguration.LOCAL, CacheManager.class);
+            var cacheManager = context.getBean(CacheManagers.LOCAL, CacheManager.class);
 
-            assertThat(cacheManager.getCache(CacheConfiguration.MEMBER))
-                    .isInstanceOfSatisfying(CaffeineCache.class, cache -> {
-                        var policy = cache.getNativeCache().policy();
-                        assertThat(policy.expireAfterWrite().orElseThrow().getExpiresAfter())
-                                .isEqualTo(Duration.ofSeconds(7));
-                        assertThat(policy.eviction().orElseThrow().getMaximum()).isEqualTo(3);
-                    });
+            assertThat(cacheManager.getCache(CacheNames.MEMBER)).isInstanceOfSatisfying(CaffeineCache.class, cache -> {
+                var policy = cache.getNativeCache().policy();
+                assertThat(policy.expireAfterWrite().orElseThrow().getExpiresAfter())
+                        .isEqualTo(Duration.ofSeconds(7));
+                assertThat(policy.eviction().orElseThrow().getMaximum()).isEqualTo(3);
+            });
             assertThat(cacheManager.getCache("unknown")).isNull();
         });
     }

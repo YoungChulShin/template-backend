@@ -20,10 +20,12 @@ dependencies {
     runtimeOnly(project("${servicePath}:adapter-out:adapter-out-jdbc"))
     runtimeOnly(project("${servicePath}:adapter-out:adapter-out-msa-http"))
     runtimeOnly(project("${servicePath}:adapter-out:adapter-out-notification-dummy"))
+    runtimeOnly(project("${servicePath}:adapter-out:adapter-out-redis"))
 
     testImplementation("com.tngtech.archunit:archunit:1.5.1")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework:spring-jdbc")
+    testImplementation("org.springframework.data:spring-data-redis")
     testImplementation("org.springframework:spring-tx")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-mysql")

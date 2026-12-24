@@ -8,6 +8,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.mysql.MySQLContainer;
@@ -22,6 +23,9 @@ public abstract class HttpIntegrationTest {
     @Container
     private static final MySQLContainer mysql = new MySQLContainer("mysql:8.4");
 
+    @Container
+    protected static final GenericContainer<?> redis = new GenericContainer<>("redis:8-alpine").withExposedPorts(6379);
+
     @LocalServerPort
     private int port;
 
@@ -32,6 +36,12 @@ public abstract class HttpIntegrationTest {
         properties.add("spring.datasource.url", mysql::getJdbcUrl);
         properties.add("spring.datasource.username", mysql::getUsername);
         properties.add("spring.datasource.password", mysql::getPassword);
+    }
+
+    @DynamicPropertySource
+    static void configureRedis(DynamicPropertyRegistry properties) {
+        properties.add("spring.data.redis.host", redis::getHost);
+        properties.add("spring.data.redis.port", redis::getFirstMappedPort);
     }
 
     @BeforeEach

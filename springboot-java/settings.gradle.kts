@@ -19,5 +19,6 @@ include(
     "commerce-service:adapter-out:adapter-out-jdbc",
     "commerce-service:adapter-out:adapter-out-msa-http",
     "commerce-service:adapter-out:adapter-out-notification-dummy",
+    "commerce-service:adapter-out:adapter-out-redis",
     "commerce-service:support:support-logging",
 )

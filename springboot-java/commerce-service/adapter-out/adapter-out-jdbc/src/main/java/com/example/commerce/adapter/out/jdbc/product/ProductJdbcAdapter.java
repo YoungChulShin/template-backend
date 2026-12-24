@@ -5,8 +5,11 @@ import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.product.ProductSearch;
 import com.example.commerce.application.domain.product.exception.ProductNotFoundException;
 import com.example.commerce.application.port.out.product.ProductRepository;
+import com.example.commerce.application.support.cache.CacheManagers;
+import com.example.commerce.application.support.cache.CacheNames;
 import com.example.commerce.application.support.page.Page;
 import java.util.Optional;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Propagation;
@@ -46,7 +49,9 @@ class ProductJdbcAdapter implements ProductRepository {
         return reload(repository.save(product));
     }
 
+    /** 정보 수정, 판매 상태 변경, 주문, 취소가 모두 이 메서드로 저장하므로 여기에서 상품 캐시를 지운다. */
     @Override
+    @CacheEvict(cacheManager = CacheManagers.SHARED, cacheNames = CacheNames.PRODUCT_DETAIL, key = "#product.id")
     @Transactional(propagation = Propagation.MANDATORY)
     public Product update(Product product) {
         Assert.notNull(product.getId(), "저장된 상품만 수정할 수 있습니다.");

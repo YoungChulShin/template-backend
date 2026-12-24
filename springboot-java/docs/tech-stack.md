@@ -9,7 +9,7 @@
 | Java 포맷 검사 | Spotless, Palantir Java Format |
 | 아키텍처 테스트 | ArchUnit |
 | 데이터 저장·접근 | MySQL, Spring Data JDBC |
-| 캐시 | Spring Cache, Caffeine(서버 메모리) |
+| 캐시 | Spring Cache, Caffeine(서버 메모리), Redis(공용 저장소) |
 | 아키텍처 | 마이크로서비스 아키텍처(MSA) |
 | 서비스 간 통신 | HTTP/JSON 동기 호출에 Spring HTTP Service Client와 `RestClient`를 사용한다. |
 | 상태 확인 | Spring Boot Actuator |
@@ -19,6 +19,8 @@
 | 외부 API 문서화 | 생성된 OpenAPI 명세를 Redocly CLI로 빌드해 Redoc 2 정적 HTML로 제공한다. |
 
 상품·주문 서비스의 회원 조회 URL은 `commerce.member-service.base-url`로 지정한다. 기본 주소는 `http://127.0.0.1:8080`이다. 연결·읽기 타임아웃은 `spring.http.serviceclient.member` 설정에서 각각 3초로 지정한다.
+
+Redis 주소는 `spring.data.redis.host`와 `spring.data.redis.port`로 지정한다. 지정하지 않으면 `localhost:6379`에 연결한다.
 
 ## 로컬 Java 환경
 

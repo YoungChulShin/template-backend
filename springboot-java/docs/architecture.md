@@ -33,7 +33,8 @@ springboot-java/
     │   ├── adapter-out-cache-caffeine/       # 서버 메모리 캐시
     │   ├── adapter-out-jdbc/
     │   ├── adapter-out-msa-http/             # 회원 서비스 조회
-    │   └── adapter-out-notification-dummy/   # 알림톡·문자 더미 발송
+    │   ├── adapter-out-notification-dummy/   # 알림톡·문자 더미 발송
+    │   └── adapter-out-redis/                # 공용 캐시
     └── support/support-logging/              # 로그 형식
 ```
 
@@ -60,7 +61,7 @@ springboot-java/
 │   └── order/                 OrderModifyService, OrderNotificationService
 ├── support/
 │   ├── async/                 AsyncConfiguration
-│   ├── cache/                 CacheConfiguration
+│   ├── cache/                 CacheConfiguration, CacheManagers, CacheNames
 │   ├── error/                 ErrorCode
 │   ├── page/                  OffsetLimit, Page, Slice
 │   └── transaction/           TransactionRunner
@@ -154,18 +155,35 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 
 ## 캐시
 
-Spring의 캐시 애너테이션(`@Cacheable` 등)을 사용한다. 저장 위치와 캐시 이름은 `application.support.cache.CacheConfiguration`에 상수로 두고, 저장 방식은 캐시 어댑터가 구현한다. 캐시를 쓰는 코드는 Caffeine 같은 구현 기술을 알지 못한다.
+Spring의 캐시 애너테이션(`@Cacheable`, `@CacheEvict`)을 사용한다. `application.support.cache`에서 저장 위치는 `CacheManagers`, 캐시 이름은 `CacheNames`에 상수로 두고, 저장 방식은 캐시 어댑터가 구현한다. 캐시를 쓰는 코드는 Caffeine이나 Redis를 알지 못한다.
 
 | 저장 위치 | 구현 | 쓰는 곳 |
 |---|---|---|
-| `LOCAL` | `adapter-out-cache-caffeine`. 서버마다 메모리에 따로 저장한다 | 보관 시간 동안 이전 값이 보여도 되는 데이터. 예: 주문과 알림에서 조회하는 회원 |
+| `LOCAL` | `adapter-out-cache-caffeine`. 서버마다 메모리에 따로 저장한다 | 바뀐 것을 알 수 없어 보관 시간으로만 갱신하는 데이터. 예: 주문과 알림에서 조회하는 회원 |
+| `SHARED` | `adapter-out-redis`의 `cache` 패키지. 모든 서버가 함께 쓰는 Redis에 저장한다 | 바뀌면 모든 서버에서 바로 지워야 하는 데이터. 예: 상품 상세 조회 |
 
-- `@Cacheable`에는 `cacheManager`와 `cacheNames`를 모두 지정한다.
-- 다른 서비스가 소유한 데이터는 바뀌어도 알 수 없으므로 보관 시간을 짧게 두어 갱신한다. 회원의 휴대폰 번호가 바뀌면 최대 1분 동안 이전 번호로 알림을 보낼 수 있다.
-- 다른 서비스 조회는 외부 연동 어댑터의 메서드에서 캐시한다. 예를 들어 `MemberHttpClient.find`에 붙이면 주문과 알림이 같은 캐시를 쓴다. 같은 객체 안에서 부른 메서드에는 캐시가 적용되지 않는다.
+- 애너테이션에는 `cacheManager`와 `cacheNames`를 모두 지정한다. 기본 캐시를 두지 않으므로 `cacheManager`를 빠뜨리면 호출할 때 오류가 난다.
+- 캐시한 값으로 쓰기를 판단하지 않는다. 화면용 조회는 `ProductFinder.findDetail`처럼 조회 모델을 반환하는 메서드로 나누고, 주문과 상품 변경은 항상 DB에서 읽는 `ProductFinder.find`를 쓴다.
+- `Member`, `ProductDetail` 같은 불변 `record`만 저장한다. 메모리 캐시는 저장한 객체를 그대로 돌려주므로, 변경할 수 있는 애그리거트를 저장하면 한 요청의 변경이 다른 요청에 보인다.
 - 조회 결과가 없으면 캐시하지 않는다. 없는 회원을 캐시하면 방금 가입한 회원이 주문하지 못할 수 있다. 예외도 캐시되지 않는다.
-- 메모리 캐시는 저장한 객체를 그대로 돌려주므로 `Member` 같은 불변 `record`만 저장한다. 변경할 수 있는 애그리거트를 저장하면 한 요청의 변경이 다른 요청에 보인다.
-- 캐시를 추가할 때는 이름 상수를 만들고 `commerce.cache.local.{이름}`에 보관 시간(`ttl`)과 최대 개수(`max-size`)를 설정한다. 설정이 없는 캐시를 쓰면 호출할 때 오류가 난다.
+- 같은 객체 안에서 부른 메서드에는 캐시가 적용되지 않는다.
+
+### 서버 메모리 캐시
+
+- 다른 서비스가 소유한 데이터는 바뀌어도 알 수 없으므로 보관 시간을 짧게 두어 갱신한다. 회원의 휴대폰 번호가 바뀌면 최대 1분 동안 이전 번호로 알림을 보낼 수 있다.
+- 다른 서비스 조회는 외부 연동 어댑터의 메서드에서 캐시한다. 예를 들어 `MemberHttpClient.find`에 붙이면 주문과 알림이 같은 캐시를 쓴다.
+- 캐시를 추가할 때는 `CacheNames`에 이름을 추가하고 `commerce.cache.local.{이름}`에 보관 시간(`ttl`)과 최대 개수(`max-size`)를 설정한다.
+
+### 공용 캐시
+
+- 캐시는 저장 포트의 변경 메서드에서 지운다. 상품을 바꾸는 유스케이스가 모두 `ProductRepository.update`로 저장하므로, 유스케이스가 늘어도 지우는 것을 빠뜨리지 않는다. 저장 포트를 거치지 않고 SQL로 상품을 바꾸면 보관 시간이 지나야 반영된다.
+- 변경이 커밋된 뒤에 지우고, 롤백되면 지우지 않는다. 커밋 전에 지우면 다른 요청이 이전 값을 다시 저장할 수 있다.
+- 조회와 변경이 겹치거나 지우기에 실패하면 이전 값이 남을 수 있다. 이 시간을 제한하도록 보관 시간을 반드시 둔다.
+- Redis에 연결할 수 없거나 값을 해석할 수 없으면 `WARN` 로그를 남기고 DB에서 읽는다. 그래서 Redis는 `/actuator/health`에 넣지 않는다. 명령마다 응답을 0.3초까지만 기다리므로, Redis가 응답하지 않으면 상품 상세 조회는 읽기와 저장을 합쳐 최대 0.6초쯤 느려진다.
+- 값은 JSON으로, 키는 `commerce:cache:{이름}:{ID}`로 저장한다.
+- 캐시를 추가할 때는 `CacheNames`에 이름을 추가하고 `SharedCacheConfiguration`에 저장할 타입을 등록한 뒤, `commerce.cache.shared.{이름}.ttl`을 설정한다. 등록했는데 설정이 없으면 서비스가 시작되지 않는다.
+
+Redis를 락처럼 다른 용도로도 쓰면 `adapter-out-redis`에 `lock` 같은 용도별 패키지를 추가하고, 여러 용도가 함께 쓰는 설정은 `config` 패키지에 둔다. 장애 처리는 용도마다 다르므로 각 패키지에 둔다. 캐시는 오류를 무시하고 DB에서 읽지만, 락은 얻지 못하면 작업을 멈춰야 한다.
 
 ## 요청 추적
 

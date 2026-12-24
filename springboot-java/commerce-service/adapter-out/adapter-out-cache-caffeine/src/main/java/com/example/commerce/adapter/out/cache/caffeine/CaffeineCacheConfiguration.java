@@ -1,6 +1,6 @@
 package com.example.commerce.adapter.out.cache.caffeine;
 
-import com.example.commerce.application.support.cache.CacheConfiguration;
+import com.example.commerce.application.support.cache.CacheManagers;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Bean;
 @EnableConfigurationProperties(CaffeineCacheProperties.class)
 public class CaffeineCacheConfiguration {
     /** 설정에 있는 캐시만 만든다. CaffeineCacheManager는 설정에 없는 이름을 쓰면 제한 없는 캐시를 새로 만든다. */
-    @Bean(CacheConfiguration.LOCAL)
+    @Bean(CacheManagers.LOCAL)
     CacheManager localCacheManager(CaffeineCacheProperties properties) {
         var caches = properties.local().entrySet().stream()
                 .map(entry -> createCache(entry.getKey(), entry.getValue()))
