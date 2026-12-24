@@ -42,7 +42,7 @@ class HealthCheckIntegrationTest extends HttpIntegrationTest {
         assertThat(get("/api/v1/products/1"))
                 .hasStatus(HttpStatus.INTERNAL_SERVER_ERROR)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo("INTERNAL_ERROR");
     }
 

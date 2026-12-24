@@ -30,13 +30,17 @@
 
 HTTP 요청·응답 DTO는 엔드포인트의 `operationId`를 PascalCase로 바꾼 이름에 `Request` 또는 `Response`를 붙인다. 예를 들어 `findOrder`는 `FindOrderResponse`, `listProducts`는 `ListProductsResponse`, `updateProductInfo`는 `UpdateProductInfoRequest`와 `UpdateProductInfoResponse`를 사용한다.
 
-엔드포인트마다 별도의 DTO를 둔다. 목록 항목이나 하위 항목처럼 응답 안에 반복되는 구조는 다른 엔드포인트의 DTO를 재사용하지 않고 `ListProductsResponse.Item`처럼 해당 DTO 안의 중첩 `record`로 선언한다. springdoc은 중첩 `record`의 스키마 이름을 단순 클래스명으로 정해 같은 이름의 스키마를 하나로 덮어쓰므로, 중첩 `record`에는 `@Schema(name = "ListProductsResponseItem")`처럼 바깥 DTO 이름을 붙인 스키마 이름을 지정한다.
+엔드포인트마다 별도의 DTO를 둔다. 컨트롤러는 DTO를 `ApiResponse`로 감싸 반환한다. 목록 엔드포인트의 DTO는 항목 하나를 나타내며 `ApiResponse<PageResponse<ListOrdersResponse>>`처럼 반환한다. 하위 항목처럼 응답 안에 반복되는 구조는 다른 엔드포인트의 DTO를 재사용하지 않고 `FindOrderResponse.Item`처럼 해당 DTO 안의 중첩 `record`로 선언한다. springdoc은 중첩 `record`의 스키마 이름을 단순 클래스명으로 정해 같은 이름의 스키마를 하나로 덮어쓰므로, 중첩 `record`에는 `@Schema(name = "FindOrderResponseItem")`처럼 바깥 DTO 이름을 붙인 스키마 이름을 지정한다.
+
+## HTTP 헤더 이름
+
+직접 정의하는 헤더에는 [RFC 6648](https://www.rfc-editor.org/rfc/rfc6648)의 권장에 따라 `X-`를 붙이지 않는다. `User-Id`, `Trace-Id`처럼 단어의 첫 글자를 대문자로 쓰고 하이픈으로 잇는다. 널리 쓰이는 이름이 있으면 그 이름을 쓴다.
 
 ## 요청 사용자 식별
 
 `User`는 API를 호출한 사용자다. 지금은 사용자가 회원뿐이므로 `User.id`를 회원 ID로 쓴다. 운영자 권한을 도입하면 사용자 유형을 추가하고, 운영자 ID를 회원 ID로 쓰지 않도록 구분한다.
 
-인증을 붙이기 전까지 게이트웨이가 인증을 마치고 `X-User-Id` 헤더를 채운다고 가정한다. 사용자를 알아야 하는 API는 컨트롤러 메서드에서 `User`를 파라미터로 받고, 헤더를 직접 읽거나 요청 본문으로 회원 ID를 받지 않는다. `UserArgumentResolver`가 헤더를 `User`로 바꾸고, `UserHeaderDocumentation`이 OpenAPI에 헤더를 추가한다.
+인증을 붙이기 전까지 게이트웨이가 인증을 마치고 `User-Id` 헤더를 채운다고 가정한다. 사용자를 알아야 하는 API는 컨트롤러 메서드에서 `User`를 파라미터로 받고, 헤더를 직접 읽거나 요청 본문으로 회원 ID를 받지 않는다. `UserArgumentResolver`가 헤더를 `User`로 바꾸고, `UserHeaderDocumentation`이 OpenAPI에 헤더를 추가한다.
 
 - `User`는 `domain.user`에 두고, 헤더를 읽는 코드는 진입 어댑터의 `support.auth` 패키지에 둔다. 컨트롤러는 `User`를 그대로 진입 포트에 넘긴다(예: `OrderCanceler.cancel(user, orderId)`). 외부 연동 포트와 애그리거트는 `User` 대신 회원 ID를 받는다.
 - 컨트롤러, 진입 포트, 서비스에서 `User`를 받는 메서드는 `User`를 항상 첫 번째 파라미터로 둔다.
@@ -48,7 +52,9 @@ HTTP 요청·응답 DTO는 엔드포인트의 `operationId`를 PascalCase로 바
 컨트롤러에 엔드포인트를 추가하거나 기존 엔드포인트의 HTTP 계약을 변경할 때는 같은 변경에서 Swagger 문서 어노테이션을 작성하거나 갱신한다. springdoc-openapi는 컨트롤러와 DTO에서 OpenAPI 명세를 생성한다.
 
 - `@Operation`에 한글 요약과 고유한 `operationId`를 작성한다. 기존 엔드포인트의 `operationId`는 유지한다.
-- `@ApiResponse`로 성공 응답과 클라이언트가 처리해야 하는 오류 응답을 문서화한다. 각 응답의 HTTP 상태, 반환하는 본문의 미디어 타입과 스키마를 실제 동작에 맞춘다. `ProblemDetail` 응답 예시에는 `status`, `code`, `detail`을 포함한다.
+- 성공 응답은 반환 타입(`ApiResponse<FindOrderResponse>`)과 `@ResponseStatus`에서 자동으로 문서화된다. 클라이언트가 처리해야 하는 오류는 `@ApiErrors({ErrorCode.INVALID_REQUEST, ErrorCode.ORDER_NOT_FOUND})`처럼 오류 코드로 적는다. HTTP 상태, 설명, 응답 예시는 오류 코드에서 만들어진다.
+- 오류 코드를 추가하면 진입 어댑터의 `ErrorStatus`에 HTTP 상태를 정한다. 실제 응답과 OpenAPI 문서가 이 값을 함께 쓰며, 빠뜨리면 컴파일되지 않는다.
+- `ApiResponse`는 공통 응답 타입이다. 이름이 같은 Swagger의 `@ApiResponse`는 컨트롤러에서 쓰지 않는다.
 - 요청·응답 DTO는 `@Schema`로 필드 설명, 예시, 허용값 등 타입과 검증 어노테이션만으로 전달하기 어려운 정보를 보완한다.
 - 외부 클라이언트에 영향을 주는 API 추가·변경·삭제는 서비스의 `CHANGELOG.md`에 API 버전별로 기록한다. 각 항목의 제목에는 버전과 날짜를 `v1.0.0 (2026-12-06)` 형식으로 적는다. 이 문서는 OpenAPI 소개에 포함되어 Swagger UI와 Redoc에 표시된다.
 - 실행 중인 서비스의 `/swagger-ui.html`에서 경로, 요청 필드, 응답 상태와 예시를 확인한다. API를 추가하거나 계약을 변경할 때는 같은 변경에서 [HTTP 통합 테스트](testing-conventions.md#http-통합-테스트)를 추가하거나 갱신한다.

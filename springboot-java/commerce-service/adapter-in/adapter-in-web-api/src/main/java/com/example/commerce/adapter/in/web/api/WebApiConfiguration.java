@@ -4,6 +4,7 @@ import com.example.commerce.adapter.in.web.api.order.OrderController;
 import com.example.commerce.adapter.in.web.api.product.ProductController;
 import com.example.commerce.adapter.in.web.api.support.auth.UserArgumentResolver;
 import com.example.commerce.adapter.in.web.api.support.auth.UserHeaderDocumentation;
+import com.example.commerce.adapter.in.web.api.support.error.ApiErrorsDocumentation;
 import com.example.commerce.adapter.in.web.api.support.error.ApiExceptionHandler;
 import com.example.commerce.adapter.in.web.api.support.logging.HttpLoggingFilter;
 import com.example.commerce.adapter.in.web.api.support.trace.TraceIdHeaderFilter;
@@ -22,6 +23,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Import({
     OrderController.class,
     ProductController.class,
+    ApiErrorsDocumentation.class,
     ApiExceptionHandler.class,
     HttpLoggingFilter.class,
     UserHeaderDocumentation.class

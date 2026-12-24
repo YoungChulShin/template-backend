@@ -3,6 +3,8 @@ package com.example.member.bootstrap.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.member.bootstrap.api.testsupport.HttpIntegrationTest;
+import java.util.Map;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -28,9 +30,20 @@ class ApiDocumentationIntegrationTest extends HttpIntegrationTest {
         document.extractingPath(operation + ".tags[0]").isEqualTo("회원");
         document.extractingPath(operation + ".summary").isEqualTo("회원 가입");
         document.hasPath(operation + ".responses['201'].content['application/json'].schema");
-        document.hasPath(operation + ".responses['400'].content['application/problem+json'].schema");
-        document.hasPath(operation + ".responses['409'].content['application/problem+json'].schema");
-        document.hasPath("$.components.schemas.ApiProblemDetail.properties.code");
+        document.hasPath(operation + ".responses['400'].content['application/json'].schema");
+        document.hasPath(operation + ".responses['409'].content['application/json'].schema");
+        var conflict = operation + ".responses['409'].content['application/json']";
+        document.extractingPath(conflict + ".schema.properties.error['$ref']")
+                .isEqualTo("#/components/schemas/ErrorDetail");
+        document.extractingPath(conflict + ".examples.DUPLICATE_PHONE_NUMBER.value")
+                .convertTo(InstanceOfAssertFactories.MAP)
+                .containsEntry("success", false)
+                .containsEntry("data", null)
+                .containsEntry("error", Map.of("code", "DUPLICATE_PHONE_NUMBER", "message", "이미 가입된 휴대폰 번호입니다."));
+        document.extractingPath("$.components.schemas.ApiResponseRegisterMemberResponse.properties.data['$ref']")
+                .isEqualTo("#/components/schemas/RegisterMemberResponse");
+        document.doesNotHavePath("$.components.schemas.ApiResponseRegisterMemberResponse.properties.error.type");
+        document.hasPath("$.components.schemas.ErrorDetail.properties.code");
         var requestProperties = "$.components.schemas.RegisterMemberRequest.properties";
         document.extractingPath(requestProperties + ".name.maxLength").isEqualTo(255);
         document.extractingPath(requestProperties + ".phoneNumber.pattern")
@@ -54,7 +67,7 @@ class ApiDocumentationIntegrationTest extends HttpIntegrationTest {
         document.extractingPath(operation + ".parameters[0].name").isEqualTo("memberId");
         document.extractingPath(operation + ".parameters[0].schema.minimum").isEqualTo(1);
         document.hasPath(operation + ".responses['200'].content['application/json'].schema");
-        document.hasPath(operation + ".responses['400'].content['application/problem+json'].schema");
-        document.hasPath(operation + ".responses['404'].content['application/problem+json'].schema");
+        document.hasPath(operation + ".responses['400'].content['application/json'].schema");
+        document.hasPath(operation + ".responses['404'].content['application/json'].schema");
     }
 }

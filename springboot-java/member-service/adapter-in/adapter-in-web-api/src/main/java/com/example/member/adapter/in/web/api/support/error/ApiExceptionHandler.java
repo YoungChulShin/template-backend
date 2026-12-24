@@ -1,11 +1,14 @@
 package com.example.member.adapter.in.web.api.support.error;
 
+import com.example.member.adapter.in.web.api.support.response.ApiResponse;
 import com.example.member.application.domain.member.exception.DuplicatePhoneNumberException;
 import com.example.member.application.domain.member.exception.MemberNotFoundException;
 import com.example.member.application.support.error.ErrorCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
@@ -24,33 +27,28 @@ public class ApiExceptionHandler {
         HttpMessageNotReadableException.class,
         MethodArgumentTypeMismatchException.class
     })
-    ApiProblemDetail handleInvalidRequest() {
-        return new ApiProblemDetail(HttpStatus.BAD_REQUEST, ErrorCode.INVALID_REQUEST);
+    ResponseEntity<ApiResponse<Void>> handleInvalidRequest() {
+        return fail(ErrorCode.INVALID_REQUEST);
     }
 
     @ExceptionHandler(HandlerMethodValidationException.class)
-    ResponseEntity<ApiProblemDetail> handleInvalidParameters(HandlerMethodValidationException exception) {
+    ResponseEntity<ApiResponse<Void>> handleInvalidParameters(HandlerMethodValidationException exception) {
         // 반환값 검증 실패는 요청이 아니라 서버의 잘못이다.
-        return exception.isForReturnValue()
-                ? handleException(exception)
-                : ResponseEntity.badRequest().body(handleInvalidRequest());
+        return exception.isForReturnValue() ? handleException(exception) : handleInvalidRequest();
     }
 
     /** 따로 처리하지 않은 예외도 같은 형식으로 응답한다. */
     @ExceptionHandler(Exception.class)
-    ResponseEntity<ApiProblemDetail> handleException(Exception exception) {
+    ResponseEntity<ApiResponse<Void>> handleException(Exception exception) {
         // 없는 주소나 지원하지 않는 메서드처럼 Spring MVC가 요청을 거절한 경우다. Allow 같은 응답 헤더를 그대로 유지한다.
         if (exception instanceof ErrorResponse rejected
                 && rejected.getStatusCode().is4xxClientError()) {
             var status = HttpStatus.valueOf(rejected.getStatusCode().value());
-            return ResponseEntity.status(status)
-                    .headers(rejected.getHeaders())
-                    .body(new ApiProblemDetail(status, errorCode(status)));
+            return fail(status, errorCode(status), rejected.getHeaders());
         }
 
         log.error("예상하지 못한 오류가 발생했습니다.", exception);
-        return ResponseEntity.internalServerError()
-                .body(new ApiProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, ErrorCode.INTERNAL_ERROR));
+        return fail(ErrorCode.INTERNAL_ERROR);
     }
 
     private static ErrorCode errorCode(HttpStatus status) {
@@ -63,12 +61,24 @@ public class ApiExceptionHandler {
     }
 
     @ExceptionHandler(MemberNotFoundException.class)
-    ApiProblemDetail handleMemberNotFound(MemberNotFoundException exception) {
-        return new ApiProblemDetail(HttpStatus.NOT_FOUND, exception.getErrorCode());
+    ResponseEntity<ApiResponse<Void>> handleMemberNotFound(MemberNotFoundException exception) {
+        return fail(exception.getErrorCode());
     }
 
     @ExceptionHandler(DuplicatePhoneNumberException.class)
-    ApiProblemDetail handleDuplicatePhoneNumber(DuplicatePhoneNumberException exception) {
-        return new ApiProblemDetail(HttpStatus.CONFLICT, exception.getErrorCode());
+    ResponseEntity<ApiResponse<Void>> handleDuplicatePhoneNumber(DuplicatePhoneNumberException exception) {
+        return fail(exception.getErrorCode());
+    }
+
+    private static ResponseEntity<ApiResponse<Void>> fail(ErrorCode errorCode) {
+        return fail(ErrorStatus.of(errorCode), errorCode, HttpHeaders.EMPTY);
+    }
+
+    private static ResponseEntity<ApiResponse<Void>> fail(HttpStatus status, ErrorCode errorCode, HttpHeaders headers) {
+        // 클라이언트가 JSON을 받지 않겠다고 해도 오류 본문은 JSON으로 보낸다.
+        return ResponseEntity.status(status)
+                .headers(headers)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(ApiResponse.fail(errorCode));
     }
 }

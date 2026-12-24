@@ -16,6 +16,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("io.micrometer:micrometer-tracing")
     implementation("io.swagger.core.v3:swagger-annotations:3.0.0")
+    implementation("org.springdoc:springdoc-openapi-starter-common:3.2.1")
 
     compileOnly("org.projectlombok:lombok")
     annotationProcessor(springBootBom)

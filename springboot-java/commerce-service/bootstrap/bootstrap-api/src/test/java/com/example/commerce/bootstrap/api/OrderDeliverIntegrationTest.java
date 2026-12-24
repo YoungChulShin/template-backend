@@ -16,12 +16,12 @@ import org.springframework.test.web.servlet.client.assertj.RestTestClientRespons
 @DisplayName("주문 배송 완료 처리 HTTP 통합 테스트")
 class OrderDeliverIntegrationTest extends OrderHttpIntegrationTest {
     @Test
-    @DisplayName("발송한 주문을 배송 완료하면 204를 반환하고 배송 완료 상태로 바뀐다")
+    @DisplayName("발송한 주문을 배송 완료하면 200을 반환하고 배송 완료 상태로 바뀐다")
     void deliversShippedOrder() {
         var orderId = saveOrder(42L, registerProduct());
-        assertThat(RestTestClientResponse.from(post(orderId, "ship"))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(RestTestClientResponse.from(post(orderId, "ship"))).hasStatus(HttpStatus.OK);
 
-        assertThat(RestTestClientResponse.from(post(orderId, "deliver"))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(RestTestClientResponse.from(post(orderId, "deliver"))).hasStatus(HttpStatus.OK);
 
         assertThat(status(orderId)).isEqualTo("DELIVERED");
     }
@@ -39,8 +39,8 @@ class OrderDeliverIntegrationTest extends OrderHttpIntegrationTest {
     @DisplayName("이미 배송 완료한 주문을 다시 배송 완료하면 409를 반환한다")
     void rejectsDeliveringTwice() {
         var orderId = saveOrder(42L, registerProduct());
-        assertThat(RestTestClientResponse.from(post(orderId, "ship"))).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(RestTestClientResponse.from(post(orderId, "deliver"))).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(RestTestClientResponse.from(post(orderId, "ship"))).hasStatus(HttpStatus.OK);
+        assertThat(RestTestClientResponse.from(post(orderId, "deliver"))).hasStatus(HttpStatus.OK);
 
         assertProblem(post(orderId, "deliver"), HttpStatus.CONFLICT, "ORDER_STATUS_NOT_ALLOWED");
     }
@@ -67,9 +67,9 @@ class OrderDeliverIntegrationTest extends OrderHttpIntegrationTest {
         var operation = "$.paths['/api/v1/orders/{orderId}/deliver'].post";
 
         document.extractingPath(operation + ".operationId").isEqualTo("deliverOrder");
-        document.hasPath(operation + ".responses['204']");
+        document.hasPath(operation + ".responses['200']");
         for (var status : List.of("400", "404", "409")) {
-            document.hasPath(operation + ".responses['" + status + "'].content['application/problem+json'].schema");
+            document.hasPath(operation + ".responses['" + status + "'].content['application/json'].schema");
         }
     }
 
@@ -80,20 +80,20 @@ class OrderDeliverIntegrationTest extends OrderHttpIntegrationTest {
     private String status(long orderId) {
         var response = client.get()
                 .uri("/api/v1/orders/{orderId}", orderId)
-                .header("X-User-Id", "42")
+                .header("User-Id", "42")
                 .exchange()
-                .returnResult(OrderStatusOnly.class);
+                .returnResult(bodyOf(OrderStatusOnly.class));
 
         assertThat(RestTestClientResponse.from(response)).hasStatusOk();
-        return response.getResponseBody().status();
+        return response.getResponseBody().data().status();
     }
 
     private void assertProblem(RestTestClient.ResponseSpec result, HttpStatus status, String code) {
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(status)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo(code);
     }
 

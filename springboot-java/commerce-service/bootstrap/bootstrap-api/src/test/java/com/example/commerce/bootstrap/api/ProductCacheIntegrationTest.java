@@ -85,10 +85,10 @@ class ProductCacheIntegrationTest extends OrderHttpIntegrationTest {
 
         var canceled = client.post()
                 .uri("/api/v1/orders/{orderId}/cancel", orderId)
-                .header("X-User-Id", "42")
+                .header("User-Id", "42")
                 .exchange();
 
-        assertThat(RestTestClientResponse.from(canceled)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(RestTestClientResponse.from(canceled)).hasStatus(HttpStatus.OK);
         assertThat(readProduct(productId).stockQuantity()).isEqualTo(23);
     }
 
@@ -138,7 +138,7 @@ class ProductCacheIntegrationTest extends OrderHttpIntegrationTest {
         var result = client.post()
                 .uri("/api/v1/products/{productId}/" + action, productId)
                 .exchange();
-        assertThat(RestTestClientResponse.from(result)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(RestTestClientResponse.from(result)).hasStatus(HttpStatus.OK);
     }
 
     private static String key(long productId) {

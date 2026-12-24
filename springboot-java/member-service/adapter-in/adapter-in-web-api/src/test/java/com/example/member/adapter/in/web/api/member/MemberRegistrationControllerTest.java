@@ -41,7 +41,7 @@ class MemberRegistrationControllerTest {
                 .exchange();
 
         assertThat(response).hasStatus(HttpStatus.CREATED).bodyJson().isStrictlyEqualTo("""
-                        {"id":42}
+                        {"success":true,"data":{"id":42},"error":null}
                         """);
     }
 
@@ -69,10 +69,10 @@ class MemberRegistrationControllerTest {
 
         assertThat(response)
                 .hasStatus(HttpStatus.BAD_REQUEST)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .isLenientlyEqualTo("""
-                        {"status":400,"code":"INVALID_REQUEST","detail":"요청 내용을 확인해 주세요."}
+                .isStrictlyEqualTo("""
+                        {"success":false,"data":null,"error":{"code":"INVALID_REQUEST","message":"요청 내용을 확인해 주세요."}}
                         """);
     }
 

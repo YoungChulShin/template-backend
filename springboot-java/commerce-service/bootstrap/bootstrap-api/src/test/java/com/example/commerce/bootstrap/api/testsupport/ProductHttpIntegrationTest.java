@@ -16,10 +16,10 @@ public abstract class ProductHttpIntegrationTest extends HttpIntegrationTest {
                         {"name":"텀블러","price":12500.50,"stockQuantity":20}
                         """)
                 .exchange()
-                .returnResult(RegistrationResponse.class);
+                .returnResult(bodyOf(RegistrationResponse.class));
 
         assertThat(RestTestClientResponse.from(result)).hasStatus(HttpStatus.CREATED);
-        var response = result.getResponseBody();
+        var response = result.getResponseBody().data();
         assertThat(response).isNotNull();
         return response.id();
     }
@@ -28,12 +28,12 @@ public abstract class ProductHttpIntegrationTest extends HttpIntegrationTest {
         var result = client.get()
                 .uri("/api/v1/products/{productId}", productId)
                 .exchange()
-                .returnResult(ProductDetails.class);
+                .returnResult(bodyOf(ProductDetails.class));
 
         assertThat(RestTestClientResponse.from(result))
                 .hasStatusOk()
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
-        var product = result.getResponseBody();
+        var product = result.getResponseBody().data();
         assertThat(product).isNotNull();
         assertThat(product.id()).isEqualTo(productId);
         return product;

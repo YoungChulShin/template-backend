@@ -15,60 +15,71 @@ import org.springframework.test.web.servlet.client.assertj.RestTestClientRespons
 @DisplayName("상품 목록 조회 HTTP 통합 테스트")
 class ProductListIntegrationTest extends ProductHttpIntegrationTest {
     @Test
-    @DisplayName("상품을 ID 순서로 페이지 조회하고 판매 상태로 필터링할 수 있다")
-    void listsProductsWithPaginationAndStatusFilter() {
+    @DisplayName("상품을 ID 순서로 나누어 조회하고, 다음 상품이 있는지 확인하고, 판매 상태로 필터링할 수 있다")
+    void listsProductsInSlicesWithStatusFilter() {
         var first = registerProduct();
         var second = registerProduct();
         var third = registerProduct();
-        assertThat(list("?saleStatus=ON_SALE").items())
+        assertThat(list("?saleStatus=ON_SALE").content())
                 .extracting(ProductDetails::id)
                 .containsExactly(first, second, third);
 
-        var stopped = client.post()
-                .uri("/api/v1/products/{productId}/stop-sale", second)
-                .exchange();
-        assertThat(RestTestClientResponse.from(stopped)).hasStatus(HttpStatus.NO_CONTENT);
+        stopSale(second);
 
         var all = list("");
-        assertThat(all.items()).extracting(ProductDetails::id).containsExactly(first, second, third);
-        assertThat(all.page()).isZero();
-        assertThat(all.size()).isEqualTo(20);
-        assertThat(all.totalElements()).isEqualTo(3);
+        assertThat(all.content()).extracting(ProductDetails::id).containsExactly(first, second, third);
+        assertThat(all.hasNext()).isFalse();
 
-        assertThat(list("?saleStatus=ON_SALE").items())
+        assertThat(list("?saleStatus=ON_SALE").content())
                 .extracting(ProductDetails::id)
                 .containsExactly(first, third);
-        var onSale = list("?saleStatus=ON_SALE&page=1&size=1");
-        assertThat(onSale.items()).extracting(ProductDetails::id).containsExactly(third);
-        assertThat(onSale.page()).isEqualTo(1);
-        assertThat(onSale.size()).isEqualTo(1);
-        assertThat(onSale.totalElements()).isEqualTo(2);
 
-        var stoppedOnly = list("?saleStatus=STOPPED");
-        assertThat(stoppedOnly.items()).extracting(ProductDetails::id).containsExactly(second);
-        assertThat(stoppedOnly.totalElements()).isEqualTo(1);
+        var firstSlice = list("?saleStatus=ON_SALE&size=1");
+        assertThat(firstSlice.content()).extracting(ProductDetails::id).containsExactly(first);
+        assertThat(firstSlice.hasNext()).isTrue();
 
-        var empty = list("?saleStatus=STOPPED&page=1&size=1");
-        assertThat(empty.items()).isEmpty();
-        assertThat(empty.totalElements()).isEqualTo(1);
+        // 이어서 조회하는 사이 앞의 상품이 목록에서 빠져도 다음 상품을 건너뛰지 않는다.
+        stopSale(first);
+        var lastSlice = list("?saleStatus=ON_SALE&size=1&lastProductId=" + first);
+        assertThat(lastSlice.content()).extracting(ProductDetails::id).containsExactly(third);
+        assertThat(lastSlice.hasNext()).isFalse();
+
+        assertThat(list("?lastProductId=" + first).content())
+                .extracting(ProductDetails::id)
+                .containsExactly(second, third);
+        assertThat(list("?saleStatus=STOPPED").content())
+                .extracting(ProductDetails::id)
+                .containsExactly(first, second);
+        var empty = list("?lastProductId=" + third);
+        assertThat(empty.content()).isEmpty();
+        assertThat(empty.hasNext()).isFalse();
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"?saleStatus=UNKNOWN", "?page=-1", "?page=2147483647", "?size=0", "?size=101", "?size=abc"})
-    @DisplayName("잘못된 페이지 또는 판매 상태는 400과 입력 오류 코드를 반환한다")
+    @ValueSource(
+            strings = {
+                "?saleStatus=UNKNOWN",
+                "?lastProductId=0",
+                "?lastProductId=-1",
+                "?lastProductId=abc",
+                "?size=0",
+                "?size=101",
+                "?size=abc"
+            })
+    @DisplayName("잘못된 판매 상태, 마지막 상품 ID 또는 조회 개수는 400과 입력 오류 코드를 반환한다")
     void rejectsInvalidSearch(String query) {
         var result = client.get().uri("/api/v1/products" + query).exchange();
 
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(HttpStatus.BAD_REQUEST)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo("INVALID_REQUEST");
     }
 
     @Test
-    @DisplayName("OpenAPI에 상품 목록의 판매 상태와 페이지 조회를 문서화한다")
+    @DisplayName("OpenAPI에 상품 목록의 판매 상태와 이어서 조회하는 조건을 문서화한다")
     void documentsProductList() {
         var response =
                 RestTestClientResponse.from(client.get().uri("/v3/api-docs").exchange());
@@ -76,26 +87,35 @@ class ProductListIntegrationTest extends ProductHttpIntegrationTest {
         var operation = "$.paths['/api/v1/products'].get";
 
         document.extractingPath(operation + ".operationId").isEqualTo("listProducts");
-        document.extractingPath("$.components.schemas.ListProductsResponse.properties.items.items['$ref']")
-                .isEqualTo("#/components/schemas/ListProductsResponseItem");
-        document.hasPath("$.components.schemas.ListProductsResponseItem.properties.stockQuantity");
+        document.extractingPath(
+                        "$.components.schemas.SliceResponseListProductsResponse.properties.content.items['$ref']")
+                .isEqualTo("#/components/schemas/ListProductsResponse");
+        document.hasPath("$.components.schemas.ListProductsResponse.properties.stockQuantity");
         document.hasPath(operation + ".responses['200'].content['application/json'].schema");
-        document.hasPath(operation + ".responses['400'].content['application/problem+json'].schema");
+        document.hasPath(operation + ".responses['400'].content['application/json'].schema");
         document.hasPath(operation + ".parameters[?(@.name == 'saleStatus')]");
-        document.hasPath(operation + ".parameters[?(@.name == 'page')]");
+        document.hasPath(operation + ".parameters[?(@.name == 'lastProductId')]");
         document.hasPath(operation + ".parameters[?(@.name == 'size')]");
     }
 
+    private void stopSale(long productId) {
+        var result = client.post()
+                .uri("/api/v1/products/{productId}/stop-sale", productId)
+                .exchange();
+
+        assertThat(RestTestClientResponse.from(result)).hasStatusOk();
+    }
+
     private ListResponse list(String query) {
-        var result = client.get().uri("/api/v1/products" + query).exchange().returnResult(ListResponse.class);
+        var result = client.get().uri("/api/v1/products" + query).exchange().returnResult(bodyOf(ListResponse.class));
 
         assertThat(RestTestClientResponse.from(result))
                 .hasStatusOk()
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON);
-        var response = result.getResponseBody();
+        var response = result.getResponseBody().data();
         assertThat(response).isNotNull();
         return response;
     }
 
-    private record ListResponse(List<ProductDetails> items, int page, int size, long totalElements) {}
+    private record ListResponse(List<ProductDetails> content, boolean hasNext) {}
 }

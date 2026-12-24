@@ -28,17 +28,17 @@ class OrderLookupIntegrationTest extends OrderHttpIntegrationTest {
                 .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
                 .isLenientlyEqualTo("""
-                        {
-                          "orderId": %d,
-                          "memberId": 42,
-                          "status": "ORDERED",
-                          "totalAmount": 37501.50,
-                          "orderedAt": "2026-12-20T01:23:45.123456Z",
-                          "items": [
-                            {"productId": %d, "orderPrice": 12500.50, "quantity": 2, "itemAmount": 25001.00},
-                            {"productId": %d, "orderPrice": 12500.50, "quantity": 1, "itemAmount": 12500.50}
-                          ]
-                        }
+                        {"data": {
+                            "orderId": %d,
+                            "memberId": 42,
+                            "status": "ORDERED",
+                            "totalAmount": 37501.50,
+                            "orderedAt": "2026-12-20T01:23:45.123456Z",
+                            "items": [
+                              {"productId": %d, "orderPrice": 12500.50, "quantity": 2, "itemAmount": 25001.00},
+                              {"productId": %d, "orderPrice": 12500.50, "quantity": 1, "itemAmount": 12500.50}
+                            ]
+                          }}
                         """.formatted(orderId, productId, productId));
     }
 
@@ -92,26 +92,26 @@ class OrderLookupIntegrationTest extends OrderHttpIntegrationTest {
         document.hasPath("$.components.schemas.FindOrderResponseItem.properties.itemAmount");
         document.extractingPath(operation + ".parameters[?(@.in == 'header')].name")
                 .asArray()
-                .containsExactly("X-User-Id");
+                .containsExactly("User-Id");
         document.hasPath(operation + ".responses['200'].content['application/json'].schema");
         for (var status : List.of("400", "404")) {
-            document.hasPath(operation + ".responses['" + status + "'].content['application/problem+json'].schema");
+            document.hasPath(operation + ".responses['" + status + "'].content['application/json'].schema");
         }
     }
 
     private RestTestClient.ResponseSpec findOrder(Object orderId, String memberId) {
         return client.get()
                 .uri("/api/v1/orders/{orderId}", orderId)
-                .header("X-User-Id", memberId)
+                .header("User-Id", memberId)
                 .exchange();
     }
 
     private void assertProblem(RestTestClient.ResponseSpec result, HttpStatus status, String code) {
         assertThat(RestTestClientResponse.from(result))
                 .hasStatus(status)
-                .hasContentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
+                .hasContentTypeCompatibleWith(MediaType.APPLICATION_JSON)
                 .bodyJson()
-                .extractingPath("$.code")
+                .extractingPath("$.error.code")
                 .isEqualTo(code);
     }
 }

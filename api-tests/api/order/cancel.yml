@@ -7,7 +7,7 @@ http:
   method: POST
   url: "{{commerceUrl}}/api/v1/orders/:orderId/cancel"
   headers:
-    - name: X-User-Id
+    - name: User-Id
       value: "{{memberId}}"
   params:
     - name: orderId
@@ -18,7 +18,7 @@ runtime:
   assertions:
     - expression: res.status
       operator: eq
-      value: "204"
+      value: "200"
 
 settings:
   encodeUrl: true
