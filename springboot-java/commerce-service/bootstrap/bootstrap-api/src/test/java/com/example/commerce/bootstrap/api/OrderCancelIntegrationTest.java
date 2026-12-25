@@ -14,6 +14,7 @@ import com.example.commerce.bootstrap.api.testsupport.OrderHttpIntegrationTest;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -247,6 +248,7 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
         var result = client.post()
                 .uri("/api/v1/orders")
                 .header("User-Id", "42")
+                .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
                         {"items":[{"productId":%d,"quantity":2},{"productId":%d,"quantity":3}]}

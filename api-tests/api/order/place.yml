@@ -9,6 +9,8 @@ http:
   headers:
     - name: User-Id
       value: "{{memberId}}"
+    - name: Idempotency-Key
+      value: "{{$guid}}"
   body:
     type: json
     data: |-

@@ -17,7 +17,6 @@ spring:
       # compose.yaml로 띄운 로컬 Redis. 다른 환경에서는 SPRING_DATA_REDIS_HOST, SPRING_DATA_REDIS_PORT로 바꾼다.
       host: 127.0.0.1
       port: ${COMMERCE_REDIS_PORT:16379}
-      # Redis는 캐시로만 쓰므로 응답이 늦으면 오래 기다리지 않고 DB에서 읽는다.
       connect-timeout: 500ms
       timeout: 300ms
       repositories:
@@ -49,6 +48,9 @@ commerce:
     notification:
       # 동시에 보내는 주문 알림 수. 상한에 닿으면 호출한 쪽이 기다린다.
       concurrency-limit: 100
+  order:
+    idempotency:
+      ttl: 1m
   cache:
     # 서버마다 메모리에 따로 저장하는 캐시. 이름별로 보관 시간과 최대 개수를 정한다.
     local:
@@ -63,7 +65,7 @@ commerce:
 management:
   health:
     redis:
-      # Redis가 멈춰도 DB에서 읽어 응답하므로 전체 상태에 넣지 않는다.
+      # Redis가 멈춰도 주문하기 외의 기능은 동작하므로 전체 상태에 넣지 않는다.
       enabled: false
   endpoints:
     web:

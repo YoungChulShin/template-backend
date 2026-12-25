@@ -34,7 +34,7 @@ springboot-java/
     │   ├── adapter-out-jdbc/
     │   ├── adapter-out-msa-http/             # 회원 서비스 조회
     │   ├── adapter-out-notification-dummy/   # 알림톡·문자 더미 발송
-    │   └── adapter-out-redis/                # 공용 캐시
+    │   └── adapter-out-redis/                # 공용 캐시, 주문 요청 키
     └── support/support-logging/              # 로그 형식
 ```
 
@@ -71,7 +71,7 @@ springboot-java/
     │   └── order/             OrderPlacer, OrderPlacementCommand
     └── out/
         ├── product/           ProductRepository
-        ├── order/             OrderRepository
+        ├── order/             OrderRepository, OrderIdempotencyStore
         ├── member/            MemberClient, Member
         └── notification/      OrderNotificationSender
 ```
@@ -179,7 +179,7 @@ Spring의 캐시 애너테이션(`@Cacheable`, `@CacheEvict`)을 사용한다. `
 | `LOCAL` | `adapter-out-cache-caffeine`. 서버마다 메모리에 따로 저장한다 | 바뀐 것을 알 수 없어 보관 시간으로만 갱신하는 데이터. 예: 주문과 알림에서 조회하는 회원 |
 | `SHARED` | `adapter-out-redis`의 `cache` 패키지. 모든 서버가 함께 쓰는 Redis에 저장한다 | 바뀌면 모든 서버에서 바로 지워야 하는 데이터. 예: 상품 상세 조회 |
 
-- 캐시는 애너테이션을 기본으로 쓴다. 직접 저장하거나 지워야 하는 기능이 생기면 `ProductDetailCache`처럼 데이터별 포트를 `port.out`에 만들고 캐시 어댑터가 구현한다. `Object`를 받는 공통 포트는 만들지 않는다.
+- 캐시는 애너테이션을 기본으로 쓴다. 직접 저장하거나 지워야 하는 기능이 생기면 데이터별 포트를 `port.out`의 해당 도메인 아래에 만들고 Redis 어댑터가 구현한다. 포트 이름은 `OrderIdempotencyStore`처럼 캐시나 Redis가 아니라 업무에서 필요한 역할로 짓는다. `Object`를 받는 공통 포트는 만들지 않는다.
 - 애너테이션에는 `cacheManager`와 `cacheNames`를 모두 지정한다. 기본 캐시를 두지 않으므로 `cacheManager`를 빠뜨리면 호출할 때 오류가 난다.
 - 캐시한 값으로 쓰기를 판단하지 않는다. 화면용 조회는 `ProductFinder.findDetail`처럼 조회 모델을 반환하는 메서드로 나누고, 주문과 상품 변경은 항상 DB에서 읽는 `ProductFinder.find`를 쓴다.
 - `Member`, `ProductDetail` 같은 불변 `record`만 저장한다. 메모리 캐시는 저장한 객체를 그대로 돌려주므로, 변경할 수 있는 애그리거트를 저장하면 한 요청의 변경이 다른 요청에 보인다.
@@ -201,7 +201,13 @@ Spring의 캐시 애너테이션(`@Cacheable`, `@CacheEvict`)을 사용한다. `
 - 값은 JSON으로, 키는 `commerce:cache:{이름}:{ID}`로 저장한다.
 - 캐시를 추가할 때는 `CacheNames`에 이름을 추가하고 `SharedCacheConfiguration`에 저장할 타입을 등록한 뒤, `commerce.cache.shared.{이름}.ttl`을 설정한다. 등록했는데 설정이 없으면 서비스가 시작되지 않는다.
 
-Redis를 락처럼 다른 용도로도 쓰면 `adapter-out-redis`에 `lock` 같은 용도별 패키지를 추가하고, 여러 용도가 함께 쓰는 설정은 `config` 패키지에 둔다. 장애 처리는 용도마다 다르므로 각 패키지에 둔다. 캐시는 오류를 무시하고 DB에서 읽지만, 락은 얻지 못하면 작업을 멈춰야 한다.
+`adapter-out-redis`는 Redis를 쓰는 용도별로 패키지를 나눈다. 여러 패키지가 함께 쓰는 설정이 생기면 `config` 패키지에 둔다.
+
+- `cache`: 사라져도 원본에서 다시 만들 수 있는 값. 오류를 무시하고 DB에서 읽는다.
+- `storage`: 사라지면 동작이 달라지는 값. 외부 연동 포트를 구현하며 `storage.order`처럼 도메인별로 나눈다. 주문 요청 키처럼 확인하지 못하면 처리를 멈춘다.
+- `lock`: 잠금이 필요해지면 추가한다. 얻지 못하면 처리를 멈춘다.
+
+운영에서 Redis가 메모리가 찼을 때 오래된 값을 지우도록 설정하면 `storage`의 값도 지워질 수 있으므로, 캐시용 서버와 나누거나 지우지 않도록 설정한다.
 
 ## 요청 추적
 
@@ -265,6 +271,18 @@ Spring Boot Actuator의 상태 확인만 공개한다. 응답에는 상태만 �
 자식 컬렉션을 가진 애그리거트의 목록은 애그리거트로 읽지 않는다. Spring Data JDBC는 페이지의 루트마다 자식 행을 따로 조회하고(N+1), 자식을 한 번에 읽는 Single Query Loading은 정렬·페이징 조회에 적용되지 않는다. 목록에 필요한 값만 담은 조회 모델을 도메인 패키지에 `record`로 두고, 영속성 어댑터가 `JdbcClient` SQL로 집계해 읽는다. 예를 들어 내 주문 목록은 `OrderSummary`를 반환하며, 총액은 `SUM(order_price * quantity)`로 계산한다.
 
 조회 모델의 계산 규칙이 도메인 규칙과 같아야 하면, 저장소 테스트에서 같은 데이터를 애그리거트로 읽은 값과 비교한다. 동적 조건이 많은 조회가 늘어나면 SQL 문자열 대신 jOOQ 도입을 검토한다.
+
+## 주문 중복 방지
+
+버튼을 두 번 누르거나 같은 요청을 다시 보내도 한 번만 주문하도록, 주문하기는 `Idempotency-Key` 헤더를 필수로 받는다. 클라이언트는 주문마다 키를 새로 만들고, 같은 주문을 다시 보낼 때는 같은 키를 쓴다.
+
+1. 주문하기 전에 `OrderIdempotencyStore.store`로 회원별 키를 저장한다. 이미 있으면 `409 ORDER_REQUEST_DUPLICATED`로 거절한다.
+2. 주문에 실패하면 `remove`로 키를 지워 같은 키로 다시 주문할 수 있게 한다. 성공하면 보관 시간이 지날 때까지 둔다.
+
+- 키는 Redis에 없을 때만 저장한다(`SET NX`). 조회와 저장을 나누면 동시에 온 요청이 모두 통과한다.
+- 보관 시간은 `commerce.order.idempotency.ttl`에서 정하며 1분이다. 이 시간이 지난 뒤 같은 키로 요청하면 새 주문이 된다. 서버가 처리하다 멈춰 키가 남아도 이 시간이 지나면 다시 주문할 수 있다.
+- 거절된 요청에는 앞서 만든 주문 ID를 주지 않는다. 응답을 받지 못한 클라이언트는 내 주문 목록에서 결과를 확인한다.
+- Redis에서 확인할 수 없으면 주문하지 않고 `503 ORDER_IDEMPOTENCY_UNAVAILABLE`을 반환한다.
 
 ## 주문과 재고의 트랜잭션 경계
 

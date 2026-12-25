@@ -1,1 +1,2 @@
 com.example.commerce.adapter.out.redis.cache.SharedCacheConfiguration
+com.example.commerce.adapter.out.redis.storage.order.OrderRedisConfiguration
