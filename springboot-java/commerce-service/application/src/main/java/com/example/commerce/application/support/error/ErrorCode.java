@@ -16,6 +16,8 @@ public enum ErrorCode {
     UNSUPPORTED_MEDIA_TYPE("UNSUPPORTED_MEDIA_TYPE", "지원하지 않는 요청 본문 형식입니다."),
     /** 예상하지 못한 서버 오류 */
     INTERNAL_ERROR("INTERNAL_ERROR", "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."),
+    /** 요청이 몰리거나 DB에 연결할 수 없어 처리하지 못함 */
+    SERVICE_UNAVAILABLE("SERVICE_UNAVAILABLE", "지금은 요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요."),
     /** 존재하지 않는 상품 */
     PRODUCT_NOT_FOUND("PRODUCT_NOT_FOUND", "상품을 찾을 수 없습니다."),
     /** 판매 중이 아닌 상품 */

@@ -23,7 +23,7 @@ import org.testcontainers.mysql.MySQLContainer;
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 public abstract class HttpIntegrationTest {
     @Container
-    private static final MySQLContainer mysql = new MySQLContainer("mysql:8.4");
+    protected static final MySQLContainer mysql = new MySQLContainer("mysql:8.4");
 
     @Container
     protected static final GenericContainer<?> redis = new GenericContainer<>("redis:8-alpine").withExposedPorts(6379);

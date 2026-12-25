@@ -8,7 +8,7 @@
 | 프레임워크 | Spring Boot 4.2.0 |
 | Java 포맷 검사 | Spotless, Palantir Java Format |
 | 아키텍처 테스트 | ArchUnit |
-| 데이터 저장·접근 | MySQL, Spring Data JDBC |
+| 데이터 저장·접근 | MySQL, Spring Data JDBC, HikariCP |
 | 캐시 | Spring Cache, Caffeine(서버 메모리), Redis(공용 저장소) |
 | 주문 중복 방지 | Redis에 요청 키를 보관한다. |
 | 아키텍처 | 마이크로서비스 아키텍처(MSA) |

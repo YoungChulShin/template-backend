@@ -6,6 +6,26 @@ spring:
     url: jdbc:mysql://127.0.0.1:${MEMBER_MYSQL_PORT:13306}/member
     username: member
     password: member-local
+    hikari:
+      maximum-pool-size: 10
+      connection-timeout: 3000
+      # connection-timeout보다 짧아야 한다.
+      validation-timeout: 1000
+      leak-detection-threshold: 5000
+      data-source-properties:
+        connectTimeout: 3000
+        socketTimeout: 10000
+  jdbc:
+    template:
+      # 트랜잭션 안에서는 이 값 대신 트랜잭션에 남은 시간이 적용된다.
+      query-timeout: 3s
+  transaction:
+    default-timeout: 5s
+  flyway:
+    # 오래 걸리는 마이그레이션이 socketTimeout에 끊기지 않도록 별도 연결을 쓴다.
+    url: ${spring.datasource.url}
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
   threads:
     virtual:
       enabled: true

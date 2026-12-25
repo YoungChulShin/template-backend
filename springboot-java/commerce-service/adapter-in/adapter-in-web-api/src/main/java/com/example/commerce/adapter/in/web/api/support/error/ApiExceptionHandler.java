@@ -15,11 +15,18 @@ import com.example.commerce.application.domain.product.exception.ProductNotOnSal
 import com.example.commerce.application.support.error.ErrorCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.NestedExceptionUtils;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.QueryTimeoutException;
+import org.springframework.dao.RecoverableDataAccessException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.TransactionSystemException;
+import org.springframework.transaction.TransactionTimedOutException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -47,6 +54,33 @@ public class ApiExceptionHandler {
     ResponseEntity<ApiResponse<Void>> handleInvalidParameters(HandlerMethodValidationException exception) {
         // 반환값 검증 실패는 요청이 아니라 서버의 잘못이다.
         return exception.isForReturnValue() ? handleException(exception) : handleInvalidRequest();
+    }
+
+    /** 커넥션 풀이 가득 찼거나, 제한 시간을 넘겼거나, DB가 응답하지 않는 경우다. */
+    @ExceptionHandler({
+        CannotCreateTransactionException.class,
+        DataAccessResourceFailureException.class,
+        RecoverableDataAccessException.class,
+        QueryTimeoutException.class,
+        TransactionTimedOutException.class
+    })
+    ResponseEntity<ApiResponse<Void>> handleDatabaseUnavailable(Exception exception) {
+        log.atWarn()
+                .addKeyValue(
+                        "cause",
+                        NestedExceptionUtils.getMostSpecificCause(exception).toString())
+                .log("DB가 제때 응답하지 않아 요청을 처리하지 못했습니다.");
+        return fail(ErrorCode.SERVICE_UNAVAILABLE);
+    }
+
+    /** 쿼리 중에 연결이 끊기면 롤백도 실패해 원래 예외가 이 예외 안에 담긴다. */
+    @ExceptionHandler(TransactionSystemException.class)
+    ResponseEntity<ApiResponse<Void>> handleRollbackFailure(TransactionSystemException exception) {
+        return switch (exception.getApplicationException()) {
+            case DataAccessResourceFailureException cause -> handleDatabaseUnavailable(cause);
+            case RecoverableDataAccessException cause -> handleDatabaseUnavailable(cause);
+            case null, default -> handleException(exception);
+        };
     }
 
     /** 따로 처리하지 않은 예외도 같은 형식으로 응답한다. */
