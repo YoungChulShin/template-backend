@@ -3,9 +3,11 @@ package com.example.commerce.adapter.in.web.api.support.error;
 import com.example.commerce.adapter.in.web.api.support.auth.InvalidUserHeaderException;
 import com.example.commerce.adapter.in.web.api.support.response.ApiResponse;
 import com.example.commerce.application.domain.order.exception.OrderConcurrentModificationException;
+import com.example.commerce.application.domain.order.exception.OrderIdempotencyUnavailableException;
 import com.example.commerce.application.domain.order.exception.OrderMemberLookupException;
 import com.example.commerce.application.domain.order.exception.OrderMemberNotFoundException;
 import com.example.commerce.application.domain.order.exception.OrderNotFoundException;
+import com.example.commerce.application.domain.order.exception.OrderRequestDuplicatedException;
 import com.example.commerce.application.domain.order.exception.OrderStatusNotAllowedException;
 import com.example.commerce.application.domain.product.exception.InsufficientStockException;
 import com.example.commerce.application.domain.product.exception.ProductNotFoundException;
@@ -108,6 +110,17 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(OrderMemberLookupException.class)
     ResponseEntity<ApiResponse<Void>> handleOrderMemberLookupFailure(OrderMemberLookupException exception) {
+        return fail(exception.getErrorCode());
+    }
+
+    @ExceptionHandler(OrderRequestDuplicatedException.class)
+    ResponseEntity<ApiResponse<Void>> handleOrderRequestDuplicated(OrderRequestDuplicatedException exception) {
+        return fail(exception.getErrorCode());
+    }
+
+    @ExceptionHandler(OrderIdempotencyUnavailableException.class)
+    ResponseEntity<ApiResponse<Void>> handleOrderIdempotencyUnavailable(
+            OrderIdempotencyUnavailableException exception) {
         return fail(exception.getErrorCode());
     }
 

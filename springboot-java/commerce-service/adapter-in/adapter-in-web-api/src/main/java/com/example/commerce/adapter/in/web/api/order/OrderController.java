@@ -21,6 +21,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -45,17 +47,30 @@ public class OrderController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "주문하기", operationId = "placeOrder", description = "주문 단가는 서버가 상품에서 조회해 확정한다.")
+    @Operation(
+            summary = "주문하기",
+            operationId = "placeOrder",
+            description = "주문 단가는 서버가 상품에서 조회해 확정한다. 같은 Idempotency-Key로 다시 요청하면 주문하지 않고 409를 반환한다.")
     @ApiErrors({
         ErrorCode.INVALID_REQUEST,
         ErrorCode.ORDER_MEMBER_NOT_FOUND,
         ErrorCode.PRODUCT_NOT_FOUND,
         ErrorCode.PRODUCT_NOT_ON_SALE,
         ErrorCode.INSUFFICIENT_STOCK,
-        ErrorCode.ORDER_MEMBER_LOOKUP_UNAVAILABLE
+        ErrorCode.ORDER_REQUEST_DUPLICATED,
+        ErrorCode.ORDER_MEMBER_LOOKUP_UNAVAILABLE,
+        ErrorCode.ORDER_IDEMPOTENCY_UNAVAILABLE
     })
-    ApiResponse<PlaceOrderResponse> place(User user, @Valid @RequestBody PlaceOrderRequest request) {
-        var order = orderPlacer.place(user, request.toCommand());
+    ApiResponse<PlaceOrderResponse> place(
+            User user,
+            @Parameter(
+                            description = "중복 주문을 막는 고유한 값. 주문마다 새로 만들고, 같은 주문을 다시 보낼 때는 같은 값을 쓴다. UUID를 권장한다",
+                            example = "3f2b8c1e-6d4a-4f0b-9a57-1c2d3e4f5a6b")
+                    @RequestHeader("Idempotency-Key")
+                    @Pattern(regexp = "[A-Za-z0-9_-]{1,64}", message = "요청 키는 64자 이하의 영문, 숫자, -, _여야 합니다.")
+                    String idempotencyKey,
+            @Valid @RequestBody PlaceOrderRequest request) {
+        var order = orderPlacer.place(user, idempotencyKey, request.toCommand());
 
         return ApiResponse.ok(PlaceOrderResponse.from(order));
     }

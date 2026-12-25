@@ -19,7 +19,6 @@ management:
   endpoints:
     web:
       exposure:
-        # 환경 변수나 설정값을 보여 주는 다른 기능은 공개하지 않는다.
         include: health
   endpoint:
     health:
@@ -33,7 +32,6 @@ management:
   otlp:
     metrics:
       export:
-        # 지표를 보낼 곳이 정해지기 전까지 내보내지 않는다.
         enabled: false
 
 springdoc:

@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterAll;
@@ -126,6 +127,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
                 .uri("/api/v1/orders")
                 .header("traceparent", "00-" + traceId + "-00f067aa0ba902b7-01")
                 .header("User-Id", "45")
+                .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
                         {"items":[{"productId":%d,"quantity":1}]}
@@ -264,7 +266,9 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
                 .isEqualTo("#/components/schemas/PlaceOrderRequestItem");
         document.hasPath("$.components.schemas.PlaceOrderRequestItem.properties.quantity");
         document.doesNotHavePath("$.components.schemas.PlaceOrderRequest.properties.memberId");
-        document.extractingPath(operation + ".parameters[*].name").asArray().containsExactly("User-Id");
+        document.extractingPath(operation + ".parameters[*].name")
+                .asArray()
+                .containsExactlyInAnyOrder("User-Id", "Idempotency-Key");
         document.hasPath(operation + ".requestBody.content['application/json'].schema");
         document.hasPath(operation + ".responses['201'].content['application/json'].schema");
         for (var status : List.of("400", "404", "409", "503")) {
@@ -277,7 +281,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     void rollsBackStockAndOrderWithoutNotifying() {
         var productId = registerProduct();
 
-        var failure = catchThrowable(() -> orderPlacer.place(new User(43L), command(productId, 3)));
+        var failure = catchThrowable(() -> orderPlacer.place(new User(43L), "rollback", command(productId, 3)));
 
         assertThat(failure).isInstanceOfSatisfying(ForcedOrderFailure.class, exception -> {
             assertThat(orders.findById(exception.orderId)).isEmpty();
@@ -310,6 +314,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         return client.post()
                 .uri("/api/v1/orders")
                 .header("User-Id", userId)
+                .header("Idempotency-Key", UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(request)
                 .exchange();

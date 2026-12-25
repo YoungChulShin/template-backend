@@ -31,7 +31,11 @@ public enum ErrorCode {
     /** 존재하지 않는 주문자 */
     ORDER_MEMBER_NOT_FOUND("ORDER_MEMBER_NOT_FOUND", "주문할 회원을 찾을 수 없습니다."),
     /** 회원 서비스 조회 실패 */
-    ORDER_MEMBER_LOOKUP_UNAVAILABLE("ORDER_MEMBER_LOOKUP_UNAVAILABLE", "주문자 정보를 확인할 수 없습니다.");
+    ORDER_MEMBER_LOOKUP_UNAVAILABLE("ORDER_MEMBER_LOOKUP_UNAVAILABLE", "주문자 정보를 확인할 수 없습니다."),
+    /** 이미 받은 주문 요청 */
+    ORDER_REQUEST_DUPLICATED("ORDER_REQUEST_DUPLICATED", "이미 처리했거나 처리 중인 주문 요청입니다."),
+    /** 중복 요청 여부를 확인할 수 없음 */
+    ORDER_IDEMPOTENCY_UNAVAILABLE("ORDER_IDEMPOTENCY_UNAVAILABLE", "일시적으로 주문할 수 없습니다. 잠시 후 다시 시도해 주세요.");
 
     private final String code;
     private final String message;

@@ -6,6 +6,7 @@ import com.example.commerce.application.domain.order.event.OrderCanceled;
 import com.example.commerce.application.domain.order.event.OrderPlaced;
 import com.example.commerce.application.domain.order.event.OrderShipped;
 import com.example.commerce.application.domain.order.exception.OrderMemberNotFoundException;
+import com.example.commerce.application.domain.order.exception.OrderRequestDuplicatedException;
 import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.user.User;
 import com.example.commerce.application.port.in.order.OrderCanceler;
@@ -15,6 +16,7 @@ import com.example.commerce.application.port.in.order.OrderPlacementCommand;
 import com.example.commerce.application.port.in.order.OrderPlacer;
 import com.example.commerce.application.port.in.product.ProductFinder;
 import com.example.commerce.application.port.out.member.MemberClient;
+import com.example.commerce.application.port.out.order.OrderIdempotencyStore;
 import com.example.commerce.application.port.out.order.OrderRepository;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.support.transaction.TransactionRunner;
@@ -35,13 +37,28 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
     private final OrderFinder orderFinder;
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
+    private final OrderIdempotencyStore idempotencyStore;
     private final TransactionRunner transactionRunner;
     private final ApplicationEventPublisher events;
 
     @Override
-    public Order place(User user, OrderPlacementCommand command) {
+    public Order place(User user, String idempotencyKey, OrderPlacementCommand command) {
+        Assert.hasText(idempotencyKey, "주문 요청 키는 필수입니다.");
         Assert.notNull(command, "주문 명령은 필수입니다.");
 
+        if (!idempotencyStore.store(user.id(), idempotencyKey)) {
+            throw new OrderRequestDuplicatedException();
+        }
+
+        try {
+            return placeNewOrder(user, command);
+        } catch (RuntimeException exception) {
+            idempotencyStore.remove(user.id(), idempotencyKey);
+            throw exception;
+        }
+    }
+
+    private Order placeNewOrder(User user, OrderPlacementCommand command) {
         if (memberClient.find(user.id()).isEmpty()) {
             throw new OrderMemberNotFoundException();
         }
