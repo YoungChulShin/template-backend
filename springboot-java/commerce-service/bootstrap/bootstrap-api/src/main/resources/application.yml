@@ -28,9 +28,7 @@ spring:
     execution:
       # 실행기를 직접 등록해도 기본 실행기를 함께 만든다.
       mode: force
-      # 비동기 작업에도 요청의 trace ID를 이어 준다.
       propagate-context: true
-      # 실행기를 지정하지 않은 비동기 작업의 동시 실행 수. 상한에 닿으면 호출한 쪽이 기다린다.
       simple:
         concurrency-limit: 100
       shutdown:
@@ -46,18 +44,15 @@ commerce:
     masked-fields: ""
   async:
     notification:
-      # 동시에 보내는 주문 알림 수. 상한에 닿으면 호출한 쪽이 기다린다.
       concurrency-limit: 100
   order:
     idempotency:
       ttl: 1m
   cache:
-    # 서버마다 메모리에 따로 저장하는 캐시. 이름별로 보관 시간과 최대 개수를 정한다.
     local:
       member:
         ttl: 1m
         max-size: 10000
-    # 모든 서버가 함께 쓰는 캐시. 이름별로 보관 시간을 정한다.
     shared:
       productDetail:
         ttl: 1m
@@ -70,7 +65,6 @@ management:
   endpoints:
     web:
       exposure:
-        # 환경 변수나 설정값을 보여 주는 다른 기능은 공개하지 않는다.
         include: health
   endpoint:
     health:
@@ -84,7 +78,6 @@ management:
   otlp:
     metrics:
       export:
-        # 지표를 보낼 곳이 정해지기 전까지 내보내지 않는다.
         enabled: false
 
 springdoc:
