@@ -355,7 +355,12 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
             memberRequestIds.add(memberId);
             var status = memberStatuses.get(memberId);
             if (status != null) {
-                exchange.sendResponseHeaders(status, -1);
+                var failure = "{\"success\":false,\"data\":null,\"error\":{\"code\":\"%s\",\"message\":\"\"}}"
+                        .formatted(status == 404 ? "MEMBER_NOT_FOUND" : "SERVICE_UNAVAILABLE")
+                        .getBytes(StandardCharsets.UTF_8);
+                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.sendResponseHeaders(status, failure.length);
+                exchange.getResponseBody().write(failure);
                 return;
             }
 

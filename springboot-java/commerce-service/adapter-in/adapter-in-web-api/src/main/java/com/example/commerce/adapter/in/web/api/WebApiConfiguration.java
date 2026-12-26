@@ -8,6 +8,7 @@ import com.example.commerce.adapter.in.web.api.support.concurrency.RequestConcur
 import com.example.commerce.adapter.in.web.api.support.error.ApiErrorsDocumentation;
 import com.example.commerce.adapter.in.web.api.support.error.ApiExceptionHandler;
 import com.example.commerce.adapter.in.web.api.support.logging.HttpLoggingFilter;
+import com.example.commerce.adapter.in.web.api.support.request.RequestBodySizeLimit;
 import com.example.commerce.adapter.in.web.api.support.trace.TraceIdHeaderFilter;
 import io.micrometer.tracing.Tracer;
 import java.util.List;
@@ -27,6 +28,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
     ApiErrorsDocumentation.class,
     ApiExceptionHandler.class,
     HttpLoggingFilter.class,
+    RequestBodySizeLimit.class,
     RequestConcurrencyLimitFilter.class,
     UserHeaderDocumentation.class
 })

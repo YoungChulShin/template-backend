@@ -6,10 +6,13 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 import java.util.List;
 
 public record PlaceOrderRequest(
-        @NotEmpty(message = "주문항목은 한 개 이상이어야 합니다.") @Schema(description = "주문할 상품과 수량")
+        @NotEmpty(message = "주문항목은 한 개 이상이어야 합니다.")
+        @Size(min = 1, max = OrderPlacementCommand.MAX_ITEMS, message = "주문항목은 100개 이하여야 합니다.")
+        @Schema(description = "주문할 상품과 수량")
         List<@NotNull(message = "주문항목은 필수입니다.") @Valid Item> items) {
     public OrderPlacementCommand toCommand() {
         var orderItems = items.stream()

@@ -1,0 +1,75 @@
+# DB 스키마
+
+모든 구현이 같은 테이블을 쓴다. MySQL 8.4 기준이며, 마이그레이션을 모두 적용한 결과가 아래와 같아야 한다. 마이그레이션 파일을 나누는 방법과 이력 테이블은 구현마다 달라도 된다.
+
+- 이름 있는 제약과 인덱스는 이름까지 같게 만든다.
+- 시각은 UTC 값을 `DATETIME(6)`에 저장한다. 서버나 DB의 시간대 설정에 따라 값이 바뀌면 안 된다.
+- 상태는 영문 대문자 문자열로 저장한다.
+- 값의 규칙은 [도메인 정의](domain.md)를 따르고, 코드에서 먼저 검사한다. DB의 제약은 마지막 안전장치다.
+
+## 회원 서비스
+
+DB 이름은 `member`다.
+
+```sql
+CREATE TABLE members (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    name VARCHAR(255) NOT NULL,
+    phone_number VARCHAR(255) CHARACTER SET ascii NOT NULL,
+    gender VARCHAR(6) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    registered_at DATETIME(6) NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT uk_members_phone_number UNIQUE (phone_number),
+    CONSTRAINT ck_members_gender CHECK (gender IN ('MALE', 'FEMALE'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+동시에 같은 번호로 가입하면 `uk_members_phone_number`가 하나만 통과시킨다. 이 제약을 위반한 오류는 `DUPLICATE_PHONE_NUMBER`로 바꾼다.
+
+## 상품·주문 서비스
+
+DB 이름은 `commerce`다.
+
+```sql
+CREATE TABLE products (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    name VARCHAR(255) NOT NULL,
+    price DECIMAL(19, 2) NOT NULL,
+    stock_quantity INT NOT NULL,
+    sale_status VARCHAR(7) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT ck_products_price CHECK (price >= 0),
+    CONSTRAINT ck_products_stock_quantity CHECK (stock_quantity >= 0),
+    CONSTRAINT ck_products_sale_status CHECK (sale_status IN ('ON_SALE', 'STOPPED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE orders (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    member_id BIGINT NOT NULL,
+    status VARCHAR(9) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    ordered_at DATETIME(6) NOT NULL,
+    version BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    INDEX idx_orders_member_id_id (member_id, id),
+    CONSTRAINT ck_orders_member_id CHECK (member_id > 0),
+    CONSTRAINT ck_orders_status CHECK (status IN ('ORDERED', 'SHIPPING', 'DELIVERED', 'CANCELED'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE order_items (
+    id BIGINT NOT NULL AUTO_INCREMENT,
+    order_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    order_price DECIMAL(19, 2) NOT NULL,
+    quantity INT NOT NULL,
+    PRIMARY KEY (id),
+    INDEX idx_order_items_order_id (order_id),
+    CONSTRAINT fk_order_items_order FOREIGN KEY (order_id) REFERENCES orders (id),
+    CONSTRAINT fk_order_items_product FOREIGN KEY (product_id) REFERENCES products (id),
+    CONSTRAINT ck_order_items_price CHECK (order_price >= 0),
+    CONSTRAINT ck_order_items_quantity CHECK (quantity > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+```
+
+- `orders.version`은 주문을 동시에 바꾸는 것을 막는다. 주문을 바꿀 때 읽은 값과 비교하고 1 올린다.
+- `orders.member_id`는 다른 서비스의 회원을 가리키므로 외래 키를 두지 않는다.
+- 주문 총액은 저장하지 않고 `order_price × quantity`의 합으로 구한다.
