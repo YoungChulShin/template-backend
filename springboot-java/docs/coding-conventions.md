@@ -57,6 +57,8 @@ HTTP 요청·응답 DTO는 엔드포인트의 `operationId`를 PascalCase로 바
 
 ## HTTP API 문서화
 
+컨트롤러의 `@RequestMapping`에는 `produces = MediaType.APPLICATION_JSON_VALUE`를 지정한다. 빠뜨리면 JSON을 받지 않는 요청을 처리한 뒤에야 `406`으로 응답한다.
+
 컨트롤러에 엔드포인트를 추가하거나 기존 엔드포인트의 HTTP 계약을 변경할 때는 같은 변경에서 Swagger 문서 어노테이션을 작성하거나 갱신한다. springdoc-openapi는 컨트롤러와 DTO에서 OpenAPI 명세를 생성한다.
 
 - `@Operation`에 한글 요약과 고유한 `operationId`를 작성한다. 기존 엔드포인트의 `operationId`는 유지한다.

@@ -79,6 +79,7 @@ commerce:
   http:
     # 서버 한 대가 동시에 처리하는 API 요청 수. 넘치면 503으로 거절한다.
     concurrency-limit: 500
+    max-request-body-size: 1MB
   http-logging:
     # 요청·응답 로그에서 값을 가릴 JSON 필드. 쉼표로 구분하며, 본문에 개인정보를 추가하면 여기에도 추가한다.
     masked-fields: ""
@@ -109,7 +110,6 @@ resilience4j:
         slow-call-duration-threshold: 2s
         wait-duration-in-open-state: 10s
         permitted-number-of-calls-in-half-open-state: 3
-        record-failure-predicate: com.example.commerce.support.http.client.circuitbreaker.CircuitBreakerFailurePredicate
         ignore-exceptions:
           # 동시 호출 제한에 걸려 상대 서비스에 보내지 않은 요청
           - org.springframework.resilience.InvocationRejectedException

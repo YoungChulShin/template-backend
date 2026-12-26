@@ -21,5 +21,10 @@ interface MemberHttpApi {
     /** 회원 서비스의 공통 응답 중 성공한 결과. 실패는 HTTP 상태로 구분한다. */
     record MemberResult(MemberResponse data) {}
 
+    /** 회원 서비스의 공통 응답 중 실패한 결과 */
+    record MemberFailure(Error error) {
+        record Error(String code) {}
+    }
+
     record MemberResponse(long id, String phoneNumber) {}
 }

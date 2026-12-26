@@ -23,6 +23,7 @@ import com.example.commerce.application.support.transaction.TransactionRunner;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -50,20 +51,29 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
             throw new OrderRequestDuplicatedException();
         }
 
+        var committing = new AtomicBoolean();
         try {
-            return placeNewOrder(user, command);
+            return placeNewOrder(user, command, committing);
         } catch (RuntimeException exception) {
-            idempotencyStore.remove(user.id(), idempotencyKey);
+            // 커밋하다 실패하면 주문이 저장됐을 수 있다. 키를 지우면 같은 키로 두 번 주문된다.
+            if (!committing.get()) {
+                idempotencyStore.remove(user.id(), idempotencyKey);
+            }
             throw exception;
         }
     }
 
-    private Order placeNewOrder(User user, OrderPlacementCommand command) {
+    private Order placeNewOrder(User user, OrderPlacementCommand command, AtomicBoolean committing) {
         if (memberClient.find(user.id()).isEmpty()) {
             throw new OrderMemberNotFoundException();
         }
 
-        return transactionRunner.run(() -> placeAndReserveStock(user.id(), command));
+        return transactionRunner.run(() -> {
+            var order = placeAndReserveStock(user.id(), command);
+            committing.set(true);
+
+            return order;
+        });
     }
 
     private Order placeAndReserveStock(long memberId, OrderPlacementCommand command) {

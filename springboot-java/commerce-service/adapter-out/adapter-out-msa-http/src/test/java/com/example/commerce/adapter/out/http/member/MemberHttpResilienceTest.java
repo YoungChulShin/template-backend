@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.example.commerce.application.domain.order.exception.OrderMemberLookupException;
 import com.example.commerce.application.port.out.member.MemberClient;
-import com.example.commerce.support.http.client.circuitbreaker.CircuitBreakerFailurePredicate;
 import com.example.commerce.support.http.client.circuitbreaker.CircuitBreakerLoggingConfiguration;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -16,6 +15,7 @@ import io.github.resilience4j.springboot.circuitbreaker.autoconfigure.CircuitBre
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -25,6 +25,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.http.client.autoconfigure.HttpClientAutoConfiguration;
 import org.springframework.boot.http.client.autoconfigure.imperative.ImperativeHttpClientAutoConfiguration;
@@ -38,6 +40,8 @@ import org.springframework.resilience.InvocationRejectedException;
 
 @DisplayName("회원 서비스 호출 제어")
 class MemberHttpResilienceTest {
+    private static final String MEMBER = "{\"data\":{\"id\":42,\"phoneNumber\":\"01012345678\"}}";
+
     private final AtomicInteger requests = new AtomicInteger();
     private final ExecutorService serverExecutor = Executors.newVirtualThreadPerTaskExecutor();
     private volatile Responder responder = MemberHttpResilienceTest::respondMember;
@@ -77,8 +81,6 @@ class MemberHttpResilienceTest {
                         "resilience4j.circuitbreaker.configs.default.slow-call-duration-threshold=2s",
                         "resilience4j.circuitbreaker.configs.default.wait-duration-in-open-state=300ms",
                         "resilience4j.circuitbreaker.configs.default.permitted-number-of-calls-in-half-open-state=1",
-                        "resilience4j.circuitbreaker.configs.default.record-failure-predicate="
-                                + CircuitBreakerFailurePredicate.class.getName(),
                         "resilience4j.circuitbreaker.configs.default.ignore-exceptions="
                                 + InvocationRejectedException.class.getName(),
                         "resilience4j.circuitbreaker.instances.member.base-config=default");
@@ -128,7 +130,10 @@ class MemberHttpResilienceTest {
     @Test
     @DisplayName("없는 회원은 재시도하지 않고, 반복해서 조회해도 호출을 막지 않는다")
     void treatsNotFoundAsSuccess() {
-        responder = (exchange, count) -> exchange.sendResponseHeaders(404, -1);
+        responder = (exchange, count) -> respond(
+                exchange,
+                404,
+                "{\"success\":false,\"data\":null,\"error\":{\"code\":\"MEMBER_NOT_FOUND\",\"message\":\"\"}}");
 
         contextRunner.run(context -> {
             var memberClient = context.getBean(MemberClient.class);
@@ -229,6 +234,76 @@ class MemberHttpResilienceTest {
         });
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"error\":{\"code\":\"RESOURCE_NOT_FOUND\"}}", "{}", "<html>"})
+    @DisplayName("없는 회원이라는 오류 코드가 없는 404는 조회 실패로 처리하고 서킷 브레이커의 실패로 센다")
+    void treatsUnknownNotFoundAsFailure(String body) {
+        responder = (exchange, count) -> respond(exchange, 404, body);
+
+        contextRunner.run(context -> {
+            assertLookupFails(context.getBean(MemberClient.class));
+
+            assertThat(requests).hasValue(1);
+            assertThat(circuitBreaker(context).getMetrics().getNumberOfFailedCalls())
+                    .isEqualTo(1);
+        });
+    }
+
+    @Test
+    @DisplayName("본문을 조금씩 보내는 응답도 전체 제한 시간을 넘으면 실패한다")
+    void limitsWholeResponseTime() {
+        responder = (exchange, count) -> {
+            var body = MEMBER.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            for (var value : body) {
+                exchange.getResponseBody().write(value);
+                exchange.getResponseBody().flush();
+                sleep(50);
+            }
+        };
+
+        contextRunner
+                .withPropertyValues("spring.http.serviceclient.member.read-timeout=300ms")
+                .run(context -> {
+                    var startedAt = System.nanoTime();
+
+                    assertLookupFails(context.getBean(MemberClient.class));
+
+                    assertThat(Duration.ofNanos(System.nanoTime() - startedAt)).isLessThan(Duration.ofMillis(1500));
+                });
+    }
+
+    @Test
+    @DisplayName("재시도가 끝날 때까지 동시 호출 한 자리를 차지한다")
+    void holdsPermitWhileRetrying() throws Exception {
+        var failed = new CountDownLatch(1);
+        responder = (exchange, count) -> {
+            if (count == 1) {
+                exchange.sendResponseHeaders(503, -1);
+                failed.countDown();
+            } else {
+                respondMember(exchange, count);
+            }
+        };
+
+        contextRunner
+                .withPropertyValues("commerce.member-service.concurrency-limit=1")
+                .run(context -> {
+                    var memberClient = context.getBean(MemberClient.class);
+                    try (var caller = Executors.newVirtualThreadPerTaskExecutor()) {
+                        var retrying = caller.submit(() -> memberClient.find(42L));
+                        await(failed);
+                        sleep(30);
+
+                        assertThatExceptionOfType(OrderMemberLookupException.class)
+                                .isThrownBy(() -> memberClient.find(42L))
+                                .withCauseInstanceOf(InvocationRejectedException.class);
+                        assertThat(retrying.get()).isPresent();
+                    }
+                });
+    }
+
     @Test
     @DisplayName("서킷 브레이커 설정에 회원 서비스가 없으면 서비스가 시작되지 않는다")
     void requiresCircuitBreakerInstance() {
@@ -259,9 +334,13 @@ class MemberHttpResilienceTest {
     }
 
     private static void respondMember(HttpExchange exchange, int count) throws IOException {
-        var body = "{\"data\":{\"id\":42,\"phoneNumber\":\"01012345678\"}}".getBytes(StandardCharsets.UTF_8);
+        respond(exchange, 200, MEMBER);
+    }
+
+    private static void respond(HttpExchange exchange, int status, String json) throws IOException {
+        var body = json.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json");
-        exchange.sendResponseHeaders(200, body.length);
+        exchange.sendResponseHeaders(status, body.length);
         exchange.getResponseBody().write(body);
     }
 

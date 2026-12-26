@@ -17,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.dao.RecoverableDataAccessException;
 import org.springframework.dao.TransientDataAccessResourceException;
@@ -57,13 +58,14 @@ public class ApiExceptionHandler {
         return exception.isForReturnValue() ? handleException(exception) : handleInvalidRequest();
     }
 
-    /** 커넥션 풀이 가득 찼거나, 제한 시간을 넘겼거나, DB가 응답하지 않는 경우다. */
+    /** 커넥션 풀이 가득 찼거나, 제한 시간을 넘겼거나, 다른 트랜잭션과 교착에 빠졌거나, DB가 응답하지 않는 경우다. */
     @ExceptionHandler({
         CannotCreateTransactionException.class,
         DataAccessResourceFailureException.class,
         RecoverableDataAccessException.class,
         TransientDataAccessResourceException.class,
         QueryTimeoutException.class,
+        PessimisticLockingFailureException.class,
         TransactionTimedOutException.class
     })
     ResponseEntity<ApiResponse<Void>> handleDatabaseUnavailable(Exception exception) {
