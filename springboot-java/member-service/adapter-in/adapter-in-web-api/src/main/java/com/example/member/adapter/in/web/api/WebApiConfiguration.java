@@ -1,6 +1,7 @@
 package com.example.member.adapter.in.web.api;
 
 import com.example.member.adapter.in.web.api.member.MemberController;
+import com.example.member.adapter.in.web.api.support.concurrency.RequestConcurrencyLimitFilter;
 import com.example.member.adapter.in.web.api.support.error.ApiErrorsDocumentation;
 import com.example.member.adapter.in.web.api.support.error.ApiExceptionHandler;
 import com.example.member.adapter.in.web.api.support.logging.HttpLoggingFilter;
@@ -14,7 +15,13 @@ import org.springframework.context.annotation.Import;
 
 @AutoConfiguration
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-@Import({MemberController.class, ApiErrorsDocumentation.class, ApiExceptionHandler.class, HttpLoggingFilter.class})
+@Import({
+    MemberController.class,
+    ApiErrorsDocumentation.class,
+    ApiExceptionHandler.class,
+    HttpLoggingFilter.class,
+    RequestConcurrencyLimitFilter.class
+})
 public class WebApiConfiguration {
     @Bean
     TraceIdHeaderFilter traceIdHeaderFilter(ObjectProvider<Tracer> tracer) {

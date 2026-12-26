@@ -78,7 +78,7 @@ springboot-java/
         └── notification/      OrderNotificationSender
 ```
 
-회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. Web API 어댑터는 `order`, `product`처럼 도메인별 패키지에 컨트롤러와 DTO를 두고, 여러 컨트롤러가 함께 쓰는 코드는 `support` 아래에 `auth`(요청 사용자), `error`(오류 응답), `logging`(요청 로그), `response`(공통 응답), `trace`(추적 헤더)처럼 용도별로 둔다. 영속성 어댑터도 `order`, `product`처럼 도메인별로 나누고, 모듈 전체에 적용하는 설정은 `config` 아래에 `datasource`(DB 연결)처럼, 여러 도메인이 함께 쓰는 코드는 `support` 아래에 `conversion`(값 변환)처럼 용도별로 둔다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
+회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. Web API 어댑터는 `order`, `product`처럼 도메인별 패키지에 컨트롤러와 DTO를 두고, 여러 컨트롤러가 함께 쓰는 코드는 `support` 아래에 `auth`(요청 사용자), `concurrency`(동시 처리 제한), `error`(오류 응답), `logging`(요청 로그), `response`(공통 응답), `trace`(추적 헤더)처럼 용도별로 둔다. 영속성 어댑터도 `order`, `product`처럼 도메인별로 나누고, 모듈 전체에 적용하는 설정은 `config` 아래에 `datasource`(DB 연결)처럼, 여러 도메인이 함께 쓰는 코드는 `support` 아래에 `conversion`(값 변환)처럼 용도별로 둔다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
 
 `application` 바로 아래의 패키지는 다음 네 가지다.
 
@@ -171,6 +171,16 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 - 이름을 지정하지 않은 작업은 기본 실행기에서 실행된다. 직접 등록한 실행기가 있어도 기본 실행기를 만들도록 `spring.task.execution.mode`를 `force`로 두고, `spring.task.execution.simple.concurrency-limit`으로 상한을 정한다.
 - 비동기 작업의 예외는 호출한 쪽에 전달되지 않으므로 작업 안에서 처리하고 로그를 남긴다.
 - 종료할 때는 `spring.task.execution.shutdown` 설정에 따라 진행 중인 작업을 기다린다. 서버가 비정상 종료되면 아직 끝나지 않은 작업은 유실된다. 유실되면 안 되는 작업은 보낼 내용을 같은 트랜잭션에서 DB에 저장하는 방식(아웃박스)을 검토한다.
+
+## 트래픽 제어
+
+진입 어댑터의 `RequestConcurrencyLimitFilter`가 서버 한 대가 동시에 처리하는 `/api/` 요청 수를 제한한다. 가상 스레드를 쓰면 톰캣의 스레드 수 설정이 적용되지 않아, 제한하지 않으면 DB 연결을 기다리는 요청이 계속 쌓인다.
+
+- 상한은 `{서비스}.http.concurrency-limit`으로 정한다. DB와 외부 서비스는 커넥션 풀과 `@ConcurrencyLimit`이 따로 보호하므로, 이 값은 서버를 지키는 마지막 안전장치로 넉넉하게 둔다. DB와 CPU에 여유가 있는데 거절이 나오면 올린다.
+- 넘친 요청은 기다리지 않고 `503 SERVICE_UNAVAILABLE`로 거절한다. 특정 사용자가 많이 보낸 것이 아니라 서버가 바쁜 것이므로 `429`를 쓰지 않는다.
+- 상태 확인 주소는 제한하지 않는다. 바쁜 서버를 멈춘 서버로 판단하면 안 된다.
+- 필터는 추적 헤더, 요청 로그, 동시 처리 제한 순서로 실행한다. 거절한 요청도 로그와 `Trace-Id`로 확인할 수 있다.
+- 사용자별 요청 횟수 제한은 서비스에 두지 않고 앞단의 API 게이트웨이에서 처리한다.
 
 ## 외부 호출 제어
 

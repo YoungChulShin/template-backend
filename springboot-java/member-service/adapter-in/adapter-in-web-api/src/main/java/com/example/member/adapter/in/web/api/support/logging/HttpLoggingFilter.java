@@ -15,6 +15,8 @@ import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -22,6 +24,7 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
 import org.springframework.web.util.ServletRequestPathUtils;
 
 /** API 요청과 응답을 한 줄씩 로그로 남긴다. 본문은 설정한 필드의 값을 가려 남긴다. */
+@Order(Ordered.LOWEST_PRECEDENCE - 1)
 public class HttpLoggingFilter extends OncePerRequestFilter {
     private static final Logger log = LoggerFactory.getLogger(HttpLoggingFilter.class);
     private static final int MAX_REQUEST_BODY_BYTES = 10 * 1024;
