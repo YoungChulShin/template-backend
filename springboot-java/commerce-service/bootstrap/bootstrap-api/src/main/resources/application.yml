@@ -44,7 +44,7 @@ spring:
     serviceclient:
       member:
         base-url: "${commerce.member-service.base-url:http://127.0.0.1:8080}"
-        connect-timeout: 3s
+        connect-timeout: 1s
         read-timeout: 3s
   data:
     redis:
@@ -73,6 +73,9 @@ spring:
       enabled: true
 
 commerce:
+  member-service:
+    # 서버 한 대가 동시에 호출하는 수
+    concurrency-limit: 50
   http-logging:
     # 요청·응답 로그에서 값을 가릴 JSON 필드. 쉼표로 구분하며, 본문에 개인정보를 추가하면 여기에도 추가한다.
     masked-fields: ""
@@ -90,6 +93,26 @@ commerce:
     shared:
       productDetail:
         ttl: 1m
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        slow-call-rate-threshold: 50
+        # 재시도까지 포함한 시간. read-timeout보다 짧아야 한다.
+        slow-call-duration-threshold: 2s
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        record-failure-predicate: com.example.commerce.support.http.client.circuitbreaker.CircuitBreakerFailurePredicate
+        ignore-exceptions:
+          # 동시 호출 제한에 걸려 상대 서비스에 보내지 않은 요청
+          - org.springframework.resilience.InvocationRejectedException
+    instances:
+      member:
+        base-config: default
 
 management:
   health:

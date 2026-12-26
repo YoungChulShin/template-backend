@@ -7,6 +7,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.example.commerce.application.domain.order.exception.OrderMemberLookupException;
 import com.example.commerce.application.port.out.member.MemberClient;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EmptySource;
@@ -35,7 +36,7 @@ class MemberHttpClientTest {
         var memberHttpApi = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(builder.build()))
                 .build()
                 .createClient(MemberHttpApi.class);
-        MemberClient memberClient = new MemberHttpClient(memberHttpApi);
+        MemberClient memberClient = new MemberHttpClient(memberHttpApi, CircuitBreaker.ofDefaults("member"));
 
         memberServer
                 .expect(requestTo("http://localhost/api/v1/members/42"))

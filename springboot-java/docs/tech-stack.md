@@ -13,13 +13,14 @@
 | 주문 중복 방지 | Redis에 요청 키를 보관한다. |
 | 아키텍처 | 마이크로서비스 아키텍처(MSA) |
 | 서비스 간 통신 | HTTP/JSON 동기 호출에 Spring HTTP Service Client와 `RestClient`를 사용한다. |
+| 외부 호출 제어 | 재시도와 동시 호출 제한은 Spring Framework(`@Retryable`, `@ConcurrencyLimit`), 서킷 브레이커는 Resilience4j를 사용한다. |
 | 상태 확인 | Spring Boot Actuator |
 | 요청 추적 | Micrometer Tracing, OpenTelemetry. 서비스 사이에는 W3C Trace Context(`traceparent`)로 전달한다. |
 | 로그 | SLF4J, Logback. 로컬이 아닌 환경에서는 logstash-logback-encoder로 JSON을 출력한다. |
 | 개발용 API 문서화 | Spring MVC 컨트롤러와 DTO에서 springdoc-openapi로 OpenAPI 명세를 생성하고 Swagger UI로 제공한다. |
 | 외부 API 문서화 | 생성된 OpenAPI 명세를 Redocly CLI로 빌드해 Redoc 2 정적 HTML로 제공한다. |
 
-상품·주문 서비스의 회원 조회 URL은 `commerce.member-service.base-url`로 지정한다. 기본 주소는 `http://127.0.0.1:8080`이다. 연결·읽기 타임아웃은 `spring.http.serviceclient.member` 설정에서 각각 3초로 지정한다.
+상품·주문 서비스의 회원 조회 URL은 `commerce.member-service.base-url`로 지정한다. 기본 주소는 `http://127.0.0.1:8080`이다. `spring.http.serviceclient.member` 설정에서 연결 타임아웃은 1초, 읽기 타임아웃은 3초로 지정한다. 동시 호출 수는 `commerce.member-service.concurrency-limit`, 서킷 브레이커 기준은 `resilience4j.circuitbreaker`에서 조정한다.
 
 ## 환경별 설정
 

@@ -35,14 +35,16 @@ springboot-java/
     │   ├── adapter-out-msa-http/             # 회원 서비스 조회
     │   ├── adapter-out-notification-dummy/   # 알림톡·문자 더미 발송
     │   └── adapter-out-redis/                # 공용 캐시, 주문 요청 키
-    └── support/support-logging/              # 로그 형식
+    └── support/
+        ├── support-http-client/              # 외부 HTTP 호출 공통 코드(서킷 브레이커 규칙과 상태 로그)
+        └── support-logging/                  # 로그 형식
 ```
 
 - `application`은 도메인 모델, 유스케이스 구현, 포트 인터페이스를 소유한다. 도메인 값 검증에는 Spring Core의 `Assert` 같은 유틸리티를 사용할 수 있다. 서비스에서 트랜잭션 경계를 선언한다.
 - `adapter-in-web-api`는 HTTP 입력을 유스케이스의 입력 모델로 변환하고 진입 포트를 호출한다. `MemberController`는 `adapter.in.web.api.member`에 두고 요청·응답 모델은 하위 `dto` 패키지에 둔다. 내부 조회 API는 `adapter.in.web.api.internal`에 둔다.
 - `adapter-out-*`은 외부 연동 포트를 구현한다. 영속성 어댑터는 Spring Data JDBC로 도메인 모델을 직접 저장하고, 리포지토리 위임, 저장 전 컬럼 범위 검증, 저장 후 재조회, 페이징 타입 변환, DB 오류의 도메인 예외 변환을 맡는다. `Money`, `PhoneNumber`, `Instant`처럼 컬럼 값과 모양이 다른 값은 어댑터의 변환기로 매핑한다. 어댑터는 `application`에 의존하며, 어댑터 간 직접 참조는 금지한다.
 - `bootstrap-api`는 실행점이다. `application`은 컴파일 의존성으로, 선택한 어댑터는 `runtimeOnly`로 포함한다. 실행점에서 애플리케이션 서비스의 빈 등록 범위를 명시하고, 각 어댑터는 Spring Boot 자동 구성으로 자신의 빈을 등록한다. JDBC 리포지토리의 스캔 범위와 변환기 등록은 영속성 어댑터가 지정한다. 변환기는 서비스마다 `adapter.out.jdbc.support.conversion.JdbcConversionsConfiguration` 한 곳에서 등록하고, 리포지토리와 포트 구현체는 도메인별 설정(`MemberJdbcConfiguration` 등)에서 등록한다.
-- `support-*`는 업무와 관계없이 여러 실행점이 함께 쓰는 설정을 담는다. 서비스를 독립적으로 빌드하도록 두 서비스가 모듈을 공유하지 않고 각자 둔다.
+- `support-*`는 업무와 관계없이 여러 실행점이나 어댑터가 함께 쓰는 설정을 담는다. 외부 HTTP 호출에 함께 쓰는 코드는 `support-http-client`에 `circuitbreaker`처럼 용도별 패키지로 나눈다. 서비스를 독립적으로 빌드하도록 두 서비스가 모듈을 공유하지 않고 각자 둔다.
 
 ## 애플리케이션 패키지
 
@@ -169,6 +171,20 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 - 이름을 지정하지 않은 작업은 기본 실행기에서 실행된다. 직접 등록한 실행기가 있어도 기본 실행기를 만들도록 `spring.task.execution.mode`를 `force`로 두고, `spring.task.execution.simple.concurrency-limit`으로 상한을 정한다.
 - 비동기 작업의 예외는 호출한 쪽에 전달되지 않으므로 작업 안에서 처리하고 로그를 남긴다.
 - 종료할 때는 `spring.task.execution.shutdown` 설정에 따라 진행 중인 작업을 기다린다. 서버가 비정상 종료되면 아직 끝나지 않은 작업은 유실된다. 유실되면 안 되는 작업은 보낼 내용을 같은 트랜잭션에서 DB에 저장하는 방식(아웃박스)을 검토한다.
+
+## 외부 호출 제어
+
+다른 서비스가 느려지거나 멈춰도 우리 요청이 쌓이지 않도록 외부 연동 어댑터에서 호출을 제어한다. 회원 조회는 캐시, 서킷 브레이커, 동시 호출 제한과 재시도, HTTP 호출 순서로 거친다.
+
+재시도와 동시 호출 제한처럼 Spring이 제공하는 기능은 Spring 것을 쓰고, 서킷 브레이커처럼 없는 것만 Resilience4j를 쓴다. Resilience4j의 `@Retry`, `@Bulkhead`는 쓰지 않는다.
+
+- 타임아웃: 연결과 읽기 타임아웃을 서비스마다 반드시 지정한다.
+- 재시도: HTTP Service 인터페이스의 메서드에 `@Retryable`을 붙인다. 연결 실패, 시간 초과, 5xx만 한 번 더 호출한다. 값을 바꾸는 호출은 두 번 처리될 수 있으므로, 상대 서비스가 중복 요청을 막아 줄 때만 재시도한다.
+- 동시 호출 제한: 같은 메서드에 `@ConcurrencyLimit`을 붙이고 `policy`를 `REJECT`로 지정한다. 기본값은 자리가 날 때까지 기다려 요청이 쌓인다. 제한은 서버 한 대 기준이며, 애너테이션을 붙인 메서드마다 따로 센다.
+- 서킷 브레이커: 서비스마다 하나씩 두고, 어댑터 구현체에서 HTTP Service 호출만 감싼다. 재시도까지 끝난 결과를 한 번으로 센다. 느린 응답도 실패처럼 다룬다. 상태는 서버마다 따로 가지며, 바뀌면 `support-http-client` 모듈이 `WARN` 로그를 남긴다.
+- 404처럼 상대 서비스가 정상으로 판단한 응답은 성공으로 센다. 동시 호출 제한에 걸린 요청은 상대 서비스에 보내지 않았으므로 세지 않는다.
+- 외부 서비스를 추가하면 `resilience4j.circuitbreaker.instances`에 이름을 등록하고 공통 기준인 `default`를 `base-config`로 지정한다. 다른 값만 덮어쓴다. 어댑터는 이름을 상수로 두고 `CircuitBreakerRegistry.find`로 찾아, 설정에 없으면 서비스가 시작되지 않게 한다.
+- 호출하지 못한 경우도 어댑터가 `OrderMemberLookupException` 같은 도메인 예외로 바꾼다. 이전 값이나 빈 값으로 대신 응답하지 않는다.
 
 ## 캐시
 
