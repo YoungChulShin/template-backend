@@ -6,11 +6,13 @@ import com.example.commerce.bootstrap.api.testsupport.OrderHttpIntegrationTest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -20,7 +22,8 @@ import org.springframework.test.web.servlet.client.assertj.RestTestClientRespons
 @DisplayName("내 주문 목록 조회 HTTP 통합 테스트")
 class OrderListIntegrationTest extends OrderHttpIntegrationTest {
     @Autowired
-    private JdbcClient jdbcClient;
+    @Qualifier("writerDataSource")
+    private DataSource writer;
 
     @Test
     @DisplayName("요청 회원의 주문만 최신순으로 나누어 조회하고 주문 상태로 필터링할 수 있다")
@@ -31,7 +34,7 @@ class OrderListIntegrationTest extends OrderHttpIntegrationTest {
         var third = saveOrder(42L, productId);
         saveOrder(43L, productId);
         // 상태 변경 API가 아직 없어 취소 상태는 DB로 만든다.
-        jdbcClient
+        JdbcClient.create(writer)
                 .sql("UPDATE orders SET status = 'CANCELED' WHERE id = ?")
                 .param(second)
                 .update();

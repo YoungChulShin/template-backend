@@ -10,6 +10,7 @@ import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.dao.RecoverableDataAccessException;
+import org.springframework.dao.TransientDataAccessResourceException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -49,6 +50,7 @@ public class ApiExceptionHandler {
         CannotCreateTransactionException.class,
         DataAccessResourceFailureException.class,
         RecoverableDataAccessException.class,
+        TransientDataAccessResourceException.class,
         QueryTimeoutException.class,
         TransactionTimedOutException.class
     })

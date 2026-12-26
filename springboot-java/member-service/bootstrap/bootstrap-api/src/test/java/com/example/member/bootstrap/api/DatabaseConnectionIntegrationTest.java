@@ -13,6 +13,7 @@ import javax.sql.DataSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpStatus;
@@ -22,19 +23,24 @@ import org.springframework.test.web.servlet.client.assertj.RestTestClientRespons
 
 @TestPropertySource(
         properties = {
-            "spring.datasource.hikari.data-source-properties.socketTimeout=2000",
+            "spring.datasource.reader.hikari.data-source-properties.socketTimeout=2000",
             "spring.jdbc.template.query-timeout=1s",
             "spring.transaction.default-timeout=1s"
         })
 @DisplayName("DB 연결 통합 테스트")
 class DatabaseConnectionIntegrationTest extends HttpIntegrationTest {
     @Autowired
-    private DataSource dataSource;
+    @Qualifier("writerDataSource")
+    private DataSource writer;
+
+    @Autowired
+    @Qualifier("readerDataSource")
+    private DataSource reader;
 
     @Autowired
     private JdbcClient jdbc;
 
-    @Value("${spring.datasource.hikari.maximum-pool-size}")
+    @Value("${spring.datasource.reader.hikari.maximum-pool-size}")
     private int maximumPoolSize;
 
     @Test
@@ -43,7 +49,7 @@ class DatabaseConnectionIntegrationTest extends HttpIntegrationTest {
         List<Connection> borrowed = new ArrayList<>();
         try {
             for (var i = 0; i < maximumPoolSize; i++) {
-                borrowed.add(dataSource.getConnection());
+                borrowed.add(reader.getConnection());
             }
 
             assertUnavailable();
@@ -75,7 +81,7 @@ class DatabaseConnectionIntegrationTest extends HttpIntegrationTest {
     @Test
     @DisplayName("트랜잭션이 제한 시간을 넘기면 쿼리를 멈추고 503을 반환한다")
     void cutsSlowTransaction() throws Exception {
-        try (var connection = dataSource.getConnection();
+        try (var connection = writer.getConnection();
                 var statement = connection.createStatement()) {
             statement.execute("LOCK TABLES members WRITE");
             try {

@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.tuple;
 
-import com.example.commerce.adapter.out.jdbc.JdbcConversionsConfiguration;
 import com.example.commerce.adapter.out.jdbc.product.ProductJdbcConfiguration;
+import com.example.commerce.adapter.out.jdbc.support.conversion.JdbcConversionsConfiguration;
 import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.OrderItem;
 import com.example.commerce.application.domain.order.OrderSearch;

@@ -3,7 +3,7 @@ package com.example.member.adapter.out.jdbc.member;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-import com.example.member.adapter.out.jdbc.JdbcConversionsConfiguration;
+import com.example.member.adapter.out.jdbc.support.conversion.JdbcConversionsConfiguration;
 import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.MemberFixture;
 import com.example.member.application.domain.member.RegisterMemberCommand;

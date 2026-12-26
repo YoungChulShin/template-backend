@@ -18,7 +18,8 @@ java -jar bootstrap/bootstrap-api/build/libs/bootstrap-api.jar --server.port=180
 
 `application.yml`의 기본 접속 정보가 Compose의 MySQL과 Redis를 가리킨다. 포트를 바꾸려면 Compose와 서버를 시작하기 전에 `COMMERCE_MYSQL_PORT`, `COMMERCE_REDIS_PORT`를 설정한다. 다른 환경에서는 다음 환경 변수로 접속 정보를 바꾼다.
 
-- `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`
+- `SPRING_DATASOURCE_WRITER_URL`, `SPRING_DATASOURCE_WRITER_USERNAME`, `SPRING_DATASOURCE_WRITER_PASSWORD`
+- `SPRING_DATASOURCE_READER_URL`, `SPRING_DATASOURCE_READER_USERNAME`, `SPRING_DATASOURCE_READER_PASSWORD`. 설정하지 않으면 writer에 연결한다.
 - `SPRING_DATA_REDIS_HOST`, `SPRING_DATA_REDIS_PORT`
 
 서버가 시작되면 상품을 등록할 수 있다. 성공 응답은 `201`과 상품 ID를 반환한다.

@@ -41,7 +41,7 @@ springboot-java/
 - `application`은 도메인 모델, 유스케이스 구현, 포트 인터페이스를 소유한다. 도메인 값 검증에는 Spring Core의 `Assert` 같은 유틸리티를 사용할 수 있다. 서비스에서 트랜잭션 경계를 선언한다.
 - `adapter-in-web-api`는 HTTP 입력을 유스케이스의 입력 모델로 변환하고 진입 포트를 호출한다. `MemberController`는 `adapter.in.web.api.member`에 두고 요청·응답 모델은 하위 `dto` 패키지에 둔다. 내부 조회 API는 `adapter.in.web.api.internal`에 둔다.
 - `adapter-out-*`은 외부 연동 포트를 구현한다. 영속성 어댑터는 Spring Data JDBC로 도메인 모델을 직접 저장하고, 리포지토리 위임, 저장 전 컬럼 범위 검증, 저장 후 재조회, 페이징 타입 변환, DB 오류의 도메인 예외 변환을 맡는다. `Money`, `PhoneNumber`, `Instant`처럼 컬럼 값과 모양이 다른 값은 어댑터의 변환기로 매핑한다. 어댑터는 `application`에 의존하며, 어댑터 간 직접 참조는 금지한다.
-- `bootstrap-api`는 실행점이다. `application`은 컴파일 의존성으로, 선택한 어댑터는 `runtimeOnly`로 포함한다. 실행점에서 애플리케이션 서비스의 빈 등록 범위를 명시하고, 각 어댑터는 Spring Boot 자동 구성으로 자신의 빈을 등록한다. JDBC 리포지토리의 스캔 범위와 변환기 등록은 영속성 어댑터가 지정한다. 변환기는 서비스마다 `adapter.out.jdbc.JdbcConversionsConfiguration` 한 곳에서 등록하고, 리포지토리와 포트 구현체는 도메인별 설정(`MemberJdbcConfiguration` 등)에서 등록한다.
+- `bootstrap-api`는 실행점이다. `application`은 컴파일 의존성으로, 선택한 어댑터는 `runtimeOnly`로 포함한다. 실행점에서 애플리케이션 서비스의 빈 등록 범위를 명시하고, 각 어댑터는 Spring Boot 자동 구성으로 자신의 빈을 등록한다. JDBC 리포지토리의 스캔 범위와 변환기 등록은 영속성 어댑터가 지정한다. 변환기는 서비스마다 `adapter.out.jdbc.support.conversion.JdbcConversionsConfiguration` 한 곳에서 등록하고, 리포지토리와 포트 구현체는 도메인별 설정(`MemberJdbcConfiguration` 등)에서 등록한다.
 - `support-*`는 업무와 관계없이 여러 실행점이 함께 쓰는 설정을 담는다. 서비스를 독립적으로 빌드하도록 두 서비스가 모듈을 공유하지 않고 각자 둔다.
 
 ## 애플리케이션 패키지
@@ -76,7 +76,7 @@ springboot-java/
         └── notification/      OrderNotificationSender
 ```
 
-회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. Web API 어댑터는 `order`, `product`처럼 도메인별 패키지에 컨트롤러와 DTO를 두고, 여러 컨트롤러가 함께 쓰는 코드는 `support` 아래에 `auth`(요청 사용자), `error`(오류 응답), `logging`(요청 로그), `response`(공통 응답), `trace`(추적 헤더)처럼 용도별로 둔다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
+회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. Web API 어댑터는 `order`, `product`처럼 도메인별 패키지에 컨트롤러와 DTO를 두고, 여러 컨트롤러가 함께 쓰는 코드는 `support` 아래에 `auth`(요청 사용자), `error`(오류 응답), `logging`(요청 로그), `response`(공통 응답), `trace`(추적 헤더)처럼 용도별로 둔다. 영속성 어댑터도 `order`, `product`처럼 도메인별로 나누고, 모듈 전체에 적용하는 설정은 `config` 아래에 `datasource`(DB 연결)처럼, 여러 도메인이 함께 쓰는 코드는 `support` 아래에 `conversion`(값 변환)처럼 용도별로 둔다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
 
 `application` 바로 아래의 패키지는 다음 네 가지다.
 
@@ -261,11 +261,32 @@ Spring Boot Actuator의 상태 확인만 공개한다. 응답에는 상태만 �
 
 ## DB 연결
 
-DB 연결은 HikariCP 커넥션 풀로 관리한다. 풀은 `spring.datasource.hikari`, 쿼리와 트랜잭션의 제한 시간은 `spring.jdbc.template`과 `spring.transaction`에서 설정한다. 가상 스레드에서는 동시에 처리하는 요청 수가 스레드 수로 제한되지 않으므로, 풀에서 기다리는 요청이 쌓이지 않도록 대기 시간을 짧게 둔다.
+DB 연결은 HikariCP 커넥션 풀로 관리한다. 쿼리와 트랜잭션의 제한 시간은 `spring.jdbc.template`과 `spring.transaction`에서 설정한다. 가상 스레드에서는 동시에 처리하는 요청 수가 스레드 수로 제한되지 않으므로, 풀에서 기다리는 요청이 쌓이지 않도록 대기 시간을 짧게 둔다.
+
+### writer와 reader
+
+영속성 어댑터의 `DataSourceConfiguration`이 writer와 reader에 커넥션 풀을 하나씩 만들고, 트랜잭션 애너테이션에 따라 연결을 고른다.
+
+| 실행하는 곳 | 연결 |
+|---|---|
+| `@Transactional` | writer |
+| `@Transactional(readOnly = true)` | reader |
+| `@Transactional` 안에서 부른 `@Transactional(readOnly = true)` | writer. 바깥 트랜잭션을 따른다 |
+| 트랜잭션 밖 | reader |
+
+- 주소는 `spring.datasource.writer`와 `spring.datasource.reader`에 적는다. reader를 설정하지 않으면 writer에 연결한다.
+- reader 풀은 읽기 전용이다. 변경하는 코드에 `@Transactional`을 빠뜨리면 reader에 연결돼 바로 실패하므로, writer와 reader가 같은 로컬에서도 실수를 찾을 수 있다.
+- 연결은 트랜잭션을 시작할 때가 아니라 첫 쿼리를 실행할 때 빌린다.
+- reader는 writer의 변경이 늦게 반영될 수 있다. 방금 바꾼 내용을 바로 읽어야 하는 조회나 캐시에 저장할 값을 읽는 조회는 `@Transactional`로 writer에서 읽는다.
+- Flyway는 writer에서 실행한다.
+
+### 풀 크기와 제한 시간
+
+풀은 `spring.datasource.writer.hikari`와 `spring.datasource.reader.hikari`에서 따로 설정한다. 지금은 두 값이 같다.
 
 | 설정 | 값 | 넘기면 |
 |---|---|---|
-| `maximum-pool-size` | 10개 | 연결이 돌아올 때까지 기다린다 |
+| `maximum-pool-size` | writer와 reader에 각각 10개 | 연결이 돌아올 때까지 기다린다 |
 | `connection-timeout` | 3초 | 기다리지 않고 실패한다 |
 | `connectTimeout` | 3초 | DB 접속을 포기한다 |
 | `spring.transaction.default-timeout` | 5초 | 실행 중인 쿼리를 DB에서도 멈추고 롤백한다 |

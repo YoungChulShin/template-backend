@@ -31,9 +31,9 @@ public abstract class HttpIntegrationTest {
 
     @DynamicPropertySource
     static void configureMySql(DynamicPropertyRegistry properties) {
-        properties.add("spring.datasource.url", mysql::getJdbcUrl);
-        properties.add("spring.datasource.username", mysql::getUsername);
-        properties.add("spring.datasource.password", mysql::getPassword);
+        properties.add("spring.datasource.writer.url", mysql::getJdbcUrl);
+        properties.add("spring.datasource.writer.username", mysql::getUsername);
+        properties.add("spring.datasource.writer.password", mysql::getPassword);
     }
 
     @BeforeEach

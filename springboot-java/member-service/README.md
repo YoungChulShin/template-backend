@@ -37,7 +37,7 @@ export SPRING_PROFILES_ACTIVE=local
 java -jar bootstrap/bootstrap-api/build/libs/bootstrap-api.jar
 ```
 
-다른 환경에서는 `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` 환경 변수로 접속 정보를 바꾼다.
+다른 환경에서는 `SPRING_DATASOURCE_WRITER_URL`, `SPRING_DATASOURCE_WRITER_USERNAME`, `SPRING_DATASOURCE_WRITER_PASSWORD` 환경 변수로 접속 정보를 바꾼다. 읽기 전용 DB가 따로 있으면 `WRITER`를 `READER`로 바꾼 환경 변수도 설정한다. 설정하지 않으면 writer에 연결한다.
 
 Flyway가 시작할 때 테이블을 준비한다. HTTP 포트 기본값은 `8080`이다. 포트가 사용 중이면 애플리케이션을 시작하기 전에 `export SERVER_PORT=18081`처럼 설정하고, 요청을 보내는 터미널에도 같은 값을 설정한다.
 

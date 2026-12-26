@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
-import com.example.commerce.adapter.out.jdbc.JdbcConversionsConfiguration;
+import com.example.commerce.adapter.out.jdbc.support.conversion.JdbcConversionsConfiguration;
 import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.product.ProductSearch;
 import com.example.commerce.application.domain.product.RegisterProductCommand;
