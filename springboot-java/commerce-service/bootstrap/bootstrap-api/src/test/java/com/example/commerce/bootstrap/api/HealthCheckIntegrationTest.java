@@ -3,14 +3,14 @@ package com.example.commerce.bootstrap.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.commerce.bootstrap.api.testsupport.HttpIntegrationTest;
-import javax.sql.DataSource;
+import com.zaxxer.hikari.HikariDataSource;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.client.assertj.RestTestClientResponse;
 
 @DisplayName("상태 확인 HTTP 통합 테스트")
@@ -20,7 +20,7 @@ class HealthCheckIntegrationTest extends HttpIntegrationTest {
     private static final String READINESS = "/actuator/health/readiness";
 
     @Autowired
-    private DataSource dataSource;
+    private List<HikariDataSource> pools;
 
     @ParameterizedTest
     @ValueSource(strings = {HEALTH, LIVENESS, READINESS})
@@ -31,19 +31,24 @@ class HealthCheckIntegrationTest extends HttpIntegrationTest {
     }
 
     @Test
-    @DirtiesContext
     @DisplayName("DB에 연결할 수 없으면 전체 상태만 503이고, 생존과 준비 상태는 200을 유지해 요청을 계속 받는다")
-    void keepsReceivingRequestsWithoutDatabase() throws Exception {
-        ((AutoCloseable) dataSource).close();
+    void keepsReceivingRequestsWithoutDatabase() {
+        var docker = mysql.getDockerClient();
+        docker.pauseContainerCmd(mysql.getContainerId()).exec();
+        try {
+            pools.forEach(pool -> pool.getHikariPoolMXBean().softEvictConnections());
 
-        assertHealth(HEALTH, HttpStatus.SERVICE_UNAVAILABLE, "DOWN");
-        assertHealth(LIVENESS, HttpStatus.OK, "UP");
-        assertHealth(READINESS, HttpStatus.OK, "UP");
-        assertThat(get("/api/v1/products/1"))
-                .hasStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-                .bodyJson()
-                .extractingPath("$.error.code")
-                .isEqualTo("INTERNAL_ERROR");
+            assertHealth(HEALTH, HttpStatus.SERVICE_UNAVAILABLE, "DOWN");
+            assertHealth(LIVENESS, HttpStatus.OK, "UP");
+            assertHealth(READINESS, HttpStatus.OK, "UP");
+            assertThat(get("/api/v1/products/1"))
+                    .hasStatus(HttpStatus.SERVICE_UNAVAILABLE)
+                    .bodyJson()
+                    .extractingPath("$.error.code")
+                    .isEqualTo("SERVICE_UNAVAILABLE");
+        } finally {
+            docker.unpauseContainerCmd(mysql.getContainerId()).exec();
+        }
     }
 
     @ParameterizedTest

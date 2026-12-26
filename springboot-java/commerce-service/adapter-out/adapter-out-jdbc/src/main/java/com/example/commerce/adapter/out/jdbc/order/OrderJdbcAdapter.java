@@ -1,6 +1,6 @@
 package com.example.commerce.adapter.out.jdbc.order;
 
-import com.example.commerce.adapter.out.jdbc.StoredMoney;
+import com.example.commerce.adapter.out.jdbc.support.conversion.StoredMoney;
 import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderStatus;

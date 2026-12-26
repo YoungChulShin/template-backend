@@ -1,3 +1,4 @@
-com.example.commerce.adapter.out.jdbc.JdbcConversionsConfiguration
+com.example.commerce.adapter.out.jdbc.config.datasource.DataSourceConfiguration
+com.example.commerce.adapter.out.jdbc.support.conversion.JdbcConversionsConfiguration
 com.example.commerce.adapter.out.jdbc.product.ProductJdbcConfiguration
 com.example.commerce.adapter.out.jdbc.order.OrderJdbcConfiguration

@@ -7,9 +7,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /** 문의받은 요청의 로그를 찾을 수 있도록 모든 응답 헤더에 trace ID를 담는다. */
+@Order(Ordered.LOWEST_PRECEDENCE - 2)
 @RequiredArgsConstructor
 public class TraceIdHeaderFilter extends OncePerRequestFilter {
     static final String TRACE_ID_HEADER = "Trace-Id";

@@ -4,6 +4,7 @@ import com.example.commerce.adapter.in.web.api.order.OrderController;
 import com.example.commerce.adapter.in.web.api.product.ProductController;
 import com.example.commerce.adapter.in.web.api.support.auth.UserArgumentResolver;
 import com.example.commerce.adapter.in.web.api.support.auth.UserHeaderDocumentation;
+import com.example.commerce.adapter.in.web.api.support.concurrency.RequestConcurrencyLimitFilter;
 import com.example.commerce.adapter.in.web.api.support.error.ApiErrorsDocumentation;
 import com.example.commerce.adapter.in.web.api.support.error.ApiExceptionHandler;
 import com.example.commerce.adapter.in.web.api.support.logging.HttpLoggingFilter;
@@ -26,6 +27,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
     ApiErrorsDocumentation.class,
     ApiExceptionHandler.class,
     HttpLoggingFilter.class,
+    RequestConcurrencyLimitFilter.class,
     UserHeaderDocumentation.class
 })
 public class WebApiConfiguration implements WebMvcConfigurer {

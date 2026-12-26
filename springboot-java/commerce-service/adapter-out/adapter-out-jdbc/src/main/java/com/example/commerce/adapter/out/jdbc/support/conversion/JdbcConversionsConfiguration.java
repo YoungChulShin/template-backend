@@ -1,4 +1,4 @@
-package com.example.member.adapter.out.jdbc;
+package com.example.commerce.adapter.out.jdbc.support.conversion;
 
 import java.util.List;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -13,7 +13,7 @@ public class JdbcConversionsConfiguration {
         return new JdbcCustomConversions(List.of(
                 new InstantConverters.InstantToLocalDateTime(),
                 new InstantConverters.LocalDateTimeToInstant(),
-                new PhoneNumberConverters.PhoneNumberToString(),
-                new PhoneNumberConverters.StringToPhoneNumber()));
+                new MoneyConverters.MoneyToBigDecimal(),
+                new MoneyConverters.BigDecimalToMoney()));
     }
 }

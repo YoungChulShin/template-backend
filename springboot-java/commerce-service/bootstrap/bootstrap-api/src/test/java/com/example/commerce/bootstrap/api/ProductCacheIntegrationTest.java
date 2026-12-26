@@ -9,11 +9,13 @@ import com.example.commerce.application.port.in.product.ProductManager;
 import com.example.commerce.bootstrap.api.testsupport.OrderHttpIntegrationTest;
 import java.math.BigDecimal;
 import java.time.Duration;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -28,7 +30,8 @@ class ProductCacheIntegrationTest extends OrderHttpIntegrationTest {
     private StringRedisTemplate redis;
 
     @Autowired
-    private JdbcClient jdbc;
+    @Qualifier("writerDataSource")
+    private DataSource writer;
 
     @Autowired
     private ProductManager productManager;
@@ -41,7 +44,8 @@ class ProductCacheIntegrationTest extends OrderHttpIntegrationTest {
     void cachesProduct() {
         var productId = registerProduct();
         var first = readProduct(productId);
-        jdbc.sql("UPDATE products SET name = '캐시를 거치지 않은 변경' WHERE id = ?")
+        JdbcClient.create(writer)
+                .sql("UPDATE products SET name = '캐시를 거치지 않은 변경' WHERE id = ?")
                 .param(productId)
                 .update();
 

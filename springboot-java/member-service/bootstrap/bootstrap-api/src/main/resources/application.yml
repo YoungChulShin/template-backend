@@ -2,15 +2,52 @@ spring:
   application:
     name: member-service
   datasource:
-    # compose.yaml로 띄운 로컬 DB. 다른 환경에서는 SPRING_DATASOURCE_URL 같은 환경 변수로 바꾼다.
-    url: jdbc:mysql://127.0.0.1:${MEMBER_MYSQL_PORT:13306}/member
-    username: member
-    password: member-local
+    # compose.yaml로 띄운 로컬 DB. 다른 환경에서는 SPRING_DATASOURCE_WRITER_URL 같은 환경 변수로 바꾼다.
+    writer:
+      url: jdbc:mysql://127.0.0.1:${MEMBER_MYSQL_PORT:13306}/member
+      username: member
+      password: member-local
+      hikari:
+        maximum-pool-size: 10
+        connection-timeout: 3000
+        # connection-timeout보다 짧아야 한다.
+        validation-timeout: 1000
+        leak-detection-threshold: 5000
+        data-source-properties:
+          connectTimeout: 3000
+          socketTimeout: 10000
+    reader:
+      url: ${spring.datasource.writer.url}
+      username: ${spring.datasource.writer.username}
+      password: ${spring.datasource.writer.password}
+      hikari:
+        maximum-pool-size: 10
+        connection-timeout: 3000
+        # connection-timeout보다 짧아야 한다.
+        validation-timeout: 1000
+        leak-detection-threshold: 5000
+        data-source-properties:
+          connectTimeout: 3000
+          socketTimeout: 10000
+  jdbc:
+    template:
+      # 트랜잭션 안에서는 이 값 대신 트랜잭션에 남은 시간이 적용된다.
+      query-timeout: 3s
+  transaction:
+    default-timeout: 5s
+  flyway:
+    # 오래 걸리는 마이그레이션이 socketTimeout에 끊기지 않도록 별도 연결을 쓴다.
+    url: ${spring.datasource.writer.url}
+    user: ${spring.datasource.writer.username}
+    password: ${spring.datasource.writer.password}
   threads:
     virtual:
       enabled: true
 
 member:
+  http:
+    # 서버 한 대가 동시에 처리하는 API 요청 수. 넘치면 503으로 거절한다.
+    concurrency-limit: 500
   http-logging:
     # 요청·응답 로그에서 값을 가릴 JSON 필드. 쉼표로 구분하며, 본문에 개인정보를 추가하면 여기에도 추가한다.
     masked-fields: name, phoneNumber

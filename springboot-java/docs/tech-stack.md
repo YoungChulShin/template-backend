@@ -8,22 +8,23 @@
 | 프레임워크 | Spring Boot 4.2.0 |
 | Java 포맷 검사 | Spotless, Palantir Java Format |
 | 아키텍처 테스트 | ArchUnit |
-| 데이터 저장·접근 | MySQL, Spring Data JDBC |
+| 데이터 저장·접근 | MySQL, Spring Data JDBC, HikariCP |
 | 캐시 | Spring Cache, Caffeine(서버 메모리), Redis(공용 저장소) |
 | 주문 중복 방지 | Redis에 요청 키를 보관한다. |
 | 아키텍처 | 마이크로서비스 아키텍처(MSA) |
 | 서비스 간 통신 | HTTP/JSON 동기 호출에 Spring HTTP Service Client와 `RestClient`를 사용한다. |
+| 외부 호출 제어 | 재시도와 동시 호출 제한은 Spring Framework(`@Retryable`, `@ConcurrencyLimit`), 서킷 브레이커는 Resilience4j를 사용한다. |
 | 상태 확인 | Spring Boot Actuator |
 | 요청 추적 | Micrometer Tracing, OpenTelemetry. 서비스 사이에는 W3C Trace Context(`traceparent`)로 전달한다. |
 | 로그 | SLF4J, Logback. 로컬이 아닌 환경에서는 logstash-logback-encoder로 JSON을 출력한다. |
 | 개발용 API 문서화 | Spring MVC 컨트롤러와 DTO에서 springdoc-openapi로 OpenAPI 명세를 생성하고 Swagger UI로 제공한다. |
 | 외부 API 문서화 | 생성된 OpenAPI 명세를 Redocly CLI로 빌드해 Redoc 2 정적 HTML로 제공한다. |
 
-상품·주문 서비스의 회원 조회 URL은 `commerce.member-service.base-url`로 지정한다. 기본 주소는 `http://127.0.0.1:8080`이다. 연결·읽기 타임아웃은 `spring.http.serviceclient.member` 설정에서 각각 3초로 지정한다.
+상품·주문 서비스의 회원 조회 URL은 `commerce.member-service.base-url`로 지정한다. 기본 주소는 `http://127.0.0.1:8080`이다. `spring.http.serviceclient.member` 설정에서 연결 타임아웃은 1초, 읽기 타임아웃은 3초로 지정한다. 동시 호출 수는 `commerce.member-service.concurrency-limit`, 서킷 브레이커 기준은 `resilience4j.circuitbreaker`에서 조정한다.
 
 ## 환경별 설정
 
-DB와 Redis의 접속 정보는 `application.yml` 한 곳에 적고, 프로필별 파일이나 구역으로 나누지 않는다. 기본값은 Compose로 띄운 로컬 환경이다. 다른 환경에서는 `SPRING_DATASOURCE_URL`, `SPRING_DATA_REDIS_HOST`처럼 Spring 설정 이름을 대문자와 밑줄로 바꾼 환경 변수로 덮어쓴다. 다른 환경의 계정이나 비밀번호는 저장소에 두지 않는다.
+DB와 Redis의 접속 정보는 `application.yml` 한 곳에 적고, 프로필별 파일이나 구역으로 나누지 않는다. 기본값은 Compose로 띄운 로컬 환경이다. 다른 환경에서는 `SPRING_DATASOURCE_WRITER_URL`, `SPRING_DATA_REDIS_HOST`처럼 Spring 설정 이름을 대문자와 밑줄로 바꾼 환경 변수로 덮어쓴다. 다른 환경의 계정이나 비밀번호는 저장소에 두지 않는다.
 
 배포할 때 Redis 환경 변수를 빠뜨려도 서버는 시작되고, 로컬 주소에 연결하지 못했다는 `WARN` 로그만 남는다.
 

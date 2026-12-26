@@ -1,4 +1,4 @@
-package com.example.commerce.adapter.out.jdbc;
+package com.example.commerce.adapter.out.jdbc.support.conversion;
 
 import com.example.commerce.application.domain.shared.Money;
 import java.math.BigDecimal;
