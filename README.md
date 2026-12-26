@@ -47,3 +47,5 @@
 
 - [도메인 정의](docs/domain.md): 도메인별 정의·속성·동작, 유스케이스
 - [용어사전](docs/glossary.md)
+- [API 공통 규칙](docs/api/conventions.md): 헤더, 응답 형식, 목록 조회, 오류 코드
+- API 명세(OpenAPI): [회원 서비스](docs/api/member.yaml), [상품·주문 서비스](docs/api/commerce.yaml)

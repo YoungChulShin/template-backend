@@ -1,0 +1,154 @@
+openapi: 3.1.0
+info:
+  title: 회원 서비스 API
+  version: 0.6.0
+  description: >-
+    공통 규칙과 모든 API에서 나올 수 있는 오류는 conventions.md를 따른다.
+servers:
+  - url: http://127.0.0.1:8080
+    description: 로컬
+# 인증은 앞단의 게이트웨이가 맡는다.
+security: []
+paths:
+  /api/v1/members:
+    post:
+      tags: [회원]
+      summary: 회원 가입
+      operationId: registerMember
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterMemberRequest'
+      responses:
+        '201':
+          description: 생성됨
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, error]
+                properties:
+                  success: { type: boolean, const: true }
+                  data: { $ref: '#/components/schemas/RegisteredMember' }
+                  error: { type: 'null' }
+        '400':
+          description: INVALID_REQUEST
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
+        '409':
+          description: DUPLICATE_PHONE_NUMBER
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                DUPLICATE_PHONE_NUMBER: { $ref: '#/components/examples/DUPLICATE_PHONE_NUMBER' }
+  /api/v1/members/{memberId}:
+    get:
+      tags: [회원]
+      summary: 회원 조회
+      operationId: findMember
+      parameters:
+        - $ref: '#/components/parameters/MemberId'
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, error]
+                properties:
+                  success: { type: boolean, const: true }
+                  data: { $ref: '#/components/schemas/Member' }
+                  error: { type: 'null' }
+        '400':
+          description: INVALID_REQUEST
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
+        '404':
+          description: MEMBER_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                MEMBER_NOT_FOUND: { $ref: '#/components/examples/MEMBER_NOT_FOUND' }
+components:
+  parameters:
+    MemberId:
+      name: memberId
+      in: path
+      required: true
+      description: 회원 식별자
+      schema: { type: integer, format: int64, minimum: 1 }
+  schemas:
+    RegisterMemberRequest:
+      type: object
+      required: [name, phoneNumber, gender]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255, pattern: '\S', description: 회원 이름. 공백만으로 이루어질 수 없다, example: 김회원 }
+        phoneNumber:
+          type: string
+          pattern: '^-*([0-9]-*){1,255}$'
+          description: 휴대폰 번호. 하이픈은 어디에 있어도 되며 제거하고 저장한다. 하이픈을 뺀 숫자는 1~255자리다
+          example: 010-1234-5678
+        gender: { $ref: '#/components/schemas/Gender' }
+    RegisteredMember:
+      type: object
+      required: [id]
+      properties:
+        id: { type: integer, format: int64, minimum: 1, description: 생성된 회원 식별자, example: 42 }
+    Member:
+      type: object
+      required: [id, name, phoneNumber, gender, registeredAt]
+      properties:
+        id: { type: integer, format: int64, minimum: 1, example: 42 }
+        name: { type: string, example: 김회원 }
+        phoneNumber: { type: string, description: 하이픈을 제거한 휴대폰 번호, example: '01012345678' }
+        gender: { $ref: '#/components/schemas/Gender' }
+        registeredAt: { type: string, format: date-time, description: 가입일시(UTC), example: '2026-12-06T09:00:00Z' }
+    Gender:
+      type: string
+      enum: [MALE, FEMALE]
+      example: FEMALE
+    ErrorResponse:
+      type: object
+      required: [success, data, error]
+      properties:
+        success: { type: boolean, const: false }
+        data: { type: 'null' }
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, description: 오류를 구분하는 코드 }
+            message: { type: string, description: 사용자에게 보여 줄 수 있는 메시지 }
+  examples:
+    INVALID_REQUEST:
+      value:
+        success: false
+        data: null
+        error:
+          code: INVALID_REQUEST
+          message: 요청 내용을 확인해 주세요.
+    DUPLICATE_PHONE_NUMBER:
+      value:
+        success: false
+        data: null
+        error:
+          code: DUPLICATE_PHONE_NUMBER
+          message: 이미 가입된 휴대폰 번호입니다.
+    MEMBER_NOT_FOUND:
+      value:
+        success: false
+        data: null
+        error:
+          code: MEMBER_NOT_FOUND
+          message: 회원을 찾을 수 없습니다.
