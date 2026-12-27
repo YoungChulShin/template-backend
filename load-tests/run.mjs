@@ -134,17 +134,17 @@ async function measure(scenario, env) {
   return { throughput: passes / seconds, p50: duration['p(50)'], p95: duration['p(95)'], p99: duration['p(99)'], requests: passes + fails, failed: fails, dropped: metrics.dropped_iterations?.count ?? 0, usage };
 }
 
-/** 성능은 처리량이 가운데인 회차의 값을 쓴다. 실패는 한 회차에만 있어도 드러나도록 모든 회차를 더한다. */
-async function repeat(title, scenario, env) {
+/** 성능은 기준 값(처리량, 부하를 고정하면 p95)이 가운데인 회차의 값을 쓴다. 실패는 한 회차에만 있어도 드러나도록 모든 회차를 더한다. */
+async function repeat(title, scenario, env, criterion) {
   const runs = [];
   for (let i = 1; i <= repeats; i++) {
     const run = await measure(scenario, env);
     console.log(`${title} ${i}/${repeats}: ${run.throughput.toFixed(0)}건/초, p95 ${run.p95.toFixed(1)}ms, 실패 ${run.failed}건`);
     runs.push(run);
   }
-  const middle = median(runs.map((run) => run.throughput));
+  const middle = median(runs.map((run) => run[criterion]));
   const sum = (key) => runs.reduce((total, run) => total + run[key], 0);
-  return { ...runs.find((run) => run.throughput === middle), requests: sum('requests'), failed: sum('failed'), dropped: sum('dropped'), throughputRange: [Math.min(...runs.map((r) => r.throughput)), Math.max(...runs.map((r) => r.throughput))] };
+  return { ...runs.find((run) => run[criterion] === middle), requests: sum('requests'), failed: sum('failed'), dropped: sum('dropped'), throughputRange: [Math.min(...runs.map((r) => r.throughput)), Math.max(...runs.map((r) => r.throughput))] };
 }
 
 const startup = {};
@@ -160,8 +160,8 @@ const warmupFailures = warmup.fails / (warmup.passes + warmup.fails);
 console.log(`예열 중 실패 ${(warmupFailures * 100).toFixed(2)}%`);
 
 const maximum = {};
-for (const scenario of Object.keys(labels)) maximum[scenario] = await repeat(`최대 처리량 ${labels[scenario]}`, scenario, { VUS: users });
-const fixed = await repeat(`1초에 ${rate}건`, 'mixed', { RATE: rate });
+for (const scenario of Object.keys(labels)) maximum[scenario] = await repeat(`최대 처리량 ${labels[scenario]}`, scenario, { VUS: users }, 'throughput');
+const fixed = await repeat(`1초에 ${rate}건`, 'mixed', { RATE: rate }, 'p95');
 
 const limits = docker('inspect', '-f', '{{.HostConfig.NanoCpus}} {{.HostConfig.Memory}}', containers['commerce-service']).split(' ').map(Number);
 const environment = {
@@ -182,7 +182,7 @@ const report = `# ${implementation} 부하 테스트 결과
 
 - 측정: ${environment.date}, 커밋 ${environment.commit}
 - 컴퓨터: ${environment.machine}. Docker: ${environment.docker}. 서비스 컨테이너: ${environment.container}
-- 예열 ${warmupSeconds}초 뒤 ${seconds}초씩 ${repeats}번 재서 처리량이 가운데인 회차를 적었다. 실패는 모든 회차를 더한 값이다.
+- 예열 ${warmupSeconds}초 뒤 ${seconds}초씩 ${repeats}번 재서 처리량이 가운데인 회차를 적었다. 부하를 고정한 측정은 처리량이 같으므로 p95가 가운데인 회차를 적었다. 실패는 모든 회차를 더한 값이다.
 - 시작하자마자 사용자 ${users}명이 몰린 예열 구간에서는 요청의 ${(warmupFailures * 100).toFixed(2)}%가 실패했다. 아래 표에는 넣지 않는다.
 
 ## 최대 처리량
