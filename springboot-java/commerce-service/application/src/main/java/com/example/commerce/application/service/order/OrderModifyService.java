@@ -8,13 +8,13 @@ import com.example.commerce.application.domain.order.event.OrderShipped;
 import com.example.commerce.application.domain.order.exception.OrderMemberNotFoundException;
 import com.example.commerce.application.domain.order.exception.OrderRequestDuplicatedException;
 import com.example.commerce.application.domain.product.Product;
+import com.example.commerce.application.domain.product.exception.ProductNotFoundException;
 import com.example.commerce.application.domain.user.User;
 import com.example.commerce.application.port.in.order.OrderCanceler;
 import com.example.commerce.application.port.in.order.OrderFinder;
 import com.example.commerce.application.port.in.order.OrderManager;
 import com.example.commerce.application.port.in.order.OrderPlacementCommand;
 import com.example.commerce.application.port.in.order.OrderPlacer;
-import com.example.commerce.application.port.in.product.ProductFinder;
 import com.example.commerce.application.port.out.member.MemberClient;
 import com.example.commerce.application.port.out.order.OrderIdempotencyStore;
 import com.example.commerce.application.port.out.order.OrderRepository;
@@ -22,7 +22,11 @@ import com.example.commerce.application.port.out.product.ProductRepository;
 import com.example.commerce.application.support.transaction.TransactionRunner;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Optional;
+import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -34,7 +38,6 @@ import org.springframework.util.Assert;
 @RequiredArgsConstructor
 public class OrderModifyService implements OrderPlacer, OrderManager, OrderCanceler {
     private final MemberClient memberClient;
-    private final ProductFinder productFinder;
     private final OrderFinder orderFinder;
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
@@ -77,10 +80,12 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
     }
 
     private Order placeAndReserveStock(long memberId, OrderPlacementCommand command) {
-        var products = new TreeMap<Long, Product>();
+        var products = findProductsForUpdate(command.items().stream()
+                .map(OrderPlacementCommand.Item::productId)
+                .toList());
         var orderItems = new ArrayList<PlaceOrderCommand.Item>();
         for (var item : command.items()) {
-            var product = products.computeIfAbsent(item.productId(), productFinder::find);
+            var product = findIn(products, item.productId());
             product.decreaseStock(item.quantity());
 
             orderItems.add(new PlaceOrderCommand.Item(product.getId(), product.getPrice(), item.quantity()));
@@ -138,11 +143,27 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
         var quantities = new TreeMap<Long, Integer>();
         order.getItems().forEach(item -> quantities.merge(item.getProductId(), item.getQuantity(), Integer::sum));
 
+        var products = findProductsForUpdate(quantities.keySet());
         quantities.forEach((productId, quantity) -> {
-            var product = productFinder.find(productId);
+            var product = findIn(products, productId);
             product.increaseStock(quantity);
 
             productRepository.update(product);
         });
+    }
+
+    /** 여러 주문이 같은 상품들을 서로 다른 순서로 잠가 교착에 빠지지 않도록 상품 ID 순서로 잠근다. */
+    private SortedMap<Long, Product> findProductsForUpdate(Collection<Long> productIds) {
+        var products = new TreeMap<Long, Product>();
+        new TreeSet<>(productIds)
+                .forEach(productId -> productRepository
+                        .findByIdForUpdate(productId)
+                        .ifPresent(product -> products.put(productId, product)));
+
+        return products;
+    }
+
+    private static Product findIn(SortedMap<Long, Product> products, long productId) {
+        return Optional.ofNullable(products.get(productId)).orElseThrow(ProductNotFoundException::new);
     }
 }

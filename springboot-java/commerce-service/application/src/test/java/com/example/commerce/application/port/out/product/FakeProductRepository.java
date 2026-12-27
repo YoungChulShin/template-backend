@@ -29,6 +29,11 @@ public final class FakeProductRepository implements ProductRepository {
     }
 
     @Override
+    public Optional<Product> findByIdForUpdate(long id) {
+        return findById(id);
+    }
+
+    @Override
     public Slice<Product> findAll(ProductSearch search) {
         var products = Optional.ofNullable(savedProduct)
                 .filter(product -> search.saleStatus()

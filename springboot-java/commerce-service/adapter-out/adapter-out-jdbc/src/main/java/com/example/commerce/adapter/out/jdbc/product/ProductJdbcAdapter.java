@@ -31,6 +31,15 @@ class ProductJdbcAdapter implements ProductRepository {
         return repository.findById(id);
     }
 
+    /** 트랜잭션이 없으면 읽자마자 잠금이 풀리므로 쓰기 트랜잭션 안에서만 부를 수 있다. */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Product> findByIdForUpdate(long id) {
+        requireWritableTransaction();
+
+        return repository.findWithLockById(id);
+    }
+
     @Override
     public Slice<Product> findAll(ProductSearch search) {
         // 앞의 상품을 건너뛰며 읽지 않도록 항상 첫 페이지를 읽고, 시작 위치는 상품 ID 조건으로 정한다.
@@ -57,7 +66,7 @@ class ProductJdbcAdapter implements ProductRepository {
     @Transactional(propagation = Propagation.MANDATORY)
     public Product update(Product product) {
         Assert.notNull(product.getId(), "저장된 상품만 수정할 수 있습니다.");
-        Assert.state(!TransactionSynchronizationManager.isCurrentTransactionReadOnly(), "상품을 수정하려면 쓰기 트랜잭션이 필요합니다.");
+        requireWritableTransaction();
         StoredMoney.requireStorable(product.getPrice(), PRICE);
 
         if (!repository.existsById(product.getId())) {
@@ -65,6 +74,10 @@ class ProductJdbcAdapter implements ProductRepository {
         }
 
         return reload(repository.save(product));
+    }
+
+    private static void requireWritableTransaction() {
+        Assert.state(!TransactionSynchronizationManager.isCurrentTransactionReadOnly(), "상품을 수정하려면 쓰기 트랜잭션이 필요합니다.");
     }
 
     /** 저장된 컬럼 값(금액 자릿수 등)으로 다시 읽어 반환한다. */
