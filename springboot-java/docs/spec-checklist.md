@@ -10,7 +10,7 @@
 
 ## 남은 일
 
-- **테스트 필요:** REQ-5, DATA-2, DATA-9, CACHE-4, ASYNC-2, OPS-1, OPS-2, OPS-3, OPS-4, ARCH-4
+- **테스트 필요:** REQ-5, DATA-2, DATA-9, CACHE-4, ASYNC-2, OPS-1, OPS-2, OPS-3, OPS-4, ARCH-4, TEST-3
 
 ## 요청 처리
 
@@ -95,3 +95,4 @@
 | ARCH-4 API 문서 | 테스트 필요 | springdoc-openapi | 만들어진 문서와 API 명세를 비교하고 실제 응답 31건을 명세의 스키마로 검사했다. 자동으로 비교하지는 않는다 |
 | TEST-1 통합 테스트 | 완료 | Testcontainers의 MySQL과 Redis, 테스트용 HTTP 서버 | [HTTP 통합 테스트](testing-conventions.md#http-통합-테스트) |
 | TEST-2 공통 시나리오 | 완료 | [API 테스트](../../api-tests/README.md) | 두 서비스를 띄우고 시나리오를 실행했다 |
+| TEST-3 부하 테스트 | 테스트 필요 | [부하 테스트](../../load-tests/README.md) | 짧게 시험해 실패 없이 끝나는 것을 확인했다. 기준이 될 결과는 아직 남기지 않았다 |

@@ -3,7 +3,7 @@ name: template-backend-monitoring
 services:
   prometheus:
     image: prom/prometheus:v3.8.0
-    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=1d"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=1d", "--web.enable-remote-write-receiver"]
     ports:
       - "127.0.0.1:${PROMETHEUS_PORT:-19090}:9090"
     volumes:
@@ -61,6 +61,7 @@ services:
       - --whitelisted_container_labels=com.docker.compose.project
       - --enable_metrics=cpu,memory
       - --housekeeping_interval=5s
+      - --allow_dynamic_housekeeping=false
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro
