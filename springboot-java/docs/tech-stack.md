@@ -16,6 +16,7 @@
 | 외부 호출 제어 | 재시도와 동시 호출 제한은 Spring Framework(`@Retryable`, `@ConcurrencyLimit`), 서킷 브레이커는 Resilience4j를 사용한다. |
 | 상태 확인 | Spring Boot Actuator |
 | 요청 추적 | Micrometer Tracing, OpenTelemetry. 서비스 사이에는 W3C Trace Context(`traceparent`)로 전달한다. |
+| 컨테이너 이미지 | Jib Gradle 플러그인, Eclipse Temurin JRE 25 |
 | 로그 | SLF4J, Logback. 로컬이 아닌 환경에서는 logstash-logback-encoder로 JSON을 출력한다. |
 | 개발용 API 문서화 | Spring MVC 컨트롤러와 DTO에서 springdoc-openapi로 OpenAPI 명세를 생성하고 Swagger UI로 제공한다. |
 | 외부 API 문서화 | 생성된 OpenAPI 명세를 Redocly CLI로 빌드해 Redoc 2 정적 HTML로 제공한다. |

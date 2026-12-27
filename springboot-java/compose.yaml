@@ -1,0 +1,38 @@
+name: template-backend
+
+# 두 서비스를 컨테이너로 실행한다. DB와 Redis는 각 서비스의 compose.yaml로 먼저 띄운다.
+x-service: &service
+  cpus: ${CONTAINER_CPUS:-2}
+  mem_limit: ${CONTAINER_MEMORY:-1g}
+  # 처리 중인 요청(30초)과 알림(10초)을 마칠 때까지 기다린다. Docker의 기본값은 10초다.
+  stop_grace_period: 45s
+
+services:
+  member-service:
+    <<: *service
+    image: template-backend/member-service:springboot-java
+    ports:
+      - "127.0.0.1:${MEMBER_SERVICE_PORT:-18081}:8080"
+    environment:
+      SPRING_DATASOURCE_WRITER_URL: jdbc:mysql://mysql:3306/member
+    networks: [default, member-db]
+
+  commerce-service:
+    <<: *service
+    image: template-backend/commerce-service:springboot-java
+    ports:
+      - "127.0.0.1:${COMMERCE_SERVICE_PORT:-18082}:8080"
+    environment:
+      SPRING_DATASOURCE_WRITER_URL: jdbc:mysql://mysql:3306/commerce
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      COMMERCE_MEMBER_SERVICE_BASE_URL: http://member-service:8080
+    networks: [default, commerce-db]
+
+networks:
+  member-db:
+    name: member-service_default
+    external: true
+  commerce-db:
+    name: commerce-service_default
+    external: true

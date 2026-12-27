@@ -10,7 +10,7 @@
 
 ## 남은 일
 
-- **테스트 필요:** REQ-5, DATA-2, DATA-9, CACHE-4, ASYNC-2, OPS-1, OPS-2, OPS-3, ARCH-4
+- **테스트 필요:** REQ-5, DATA-2, DATA-9, CACHE-4, ASYNC-2, OPS-1, OPS-2, OPS-3, OPS-4, ARCH-4, TEST-3
 
 ## 요청 처리
 
@@ -83,6 +83,7 @@
 | OPS-1 그레이스풀 셧다운 | 테스트 필요 | 요청은 Spring Boot의 기본 동작, 비동기 작업은 `spring.task.execution.shutdown` | 처리 중인 주문에 응답한 뒤 종료하고 새 연결은 받지 않는 것을 확인했다. 비동기 작업을 기다리는지는 확인하지 않았다 |
 | OPS-2 환경별 설정 | 테스트 필요 | `application.yml` | 환경 변수로 동시 요청 제한을 0으로 바꾸면 시작에 실패하는 것을 확인했다 |
 | OPS-3 독립 실행 | 테스트 필요 | 서비스별 Gradle 빌드와 `compose.yaml` | Redis가 없으면 시작하고 MySQL이 없으면 종료하는 것을 확인했다. reader 주소를 따로 두면 시작할 때 reader에도 연결할 수 있어야 한다 |
+| OPS-4 컨테이너 | 테스트 필요 | Jib Gradle 플러그인, `compose.yaml` | 컨테이너로 띄워 시나리오를 통과하고, 처리 중에 멈춰도 응답을 끝까지 받는 것을 확인했다 |
 
 ## 구조와 테스트
 
@@ -94,3 +95,4 @@
 | ARCH-4 API 문서 | 테스트 필요 | springdoc-openapi | 만들어진 문서와 API 명세를 비교하고 실제 응답 31건을 명세의 스키마로 검사했다. 자동으로 비교하지는 않는다 |
 | TEST-1 통합 테스트 | 완료 | Testcontainers의 MySQL과 Redis, 테스트용 HTTP 서버 | [HTTP 통합 테스트](testing-conventions.md#http-통합-테스트) |
 | TEST-2 공통 시나리오 | 완료 | [API 테스트](../../api-tests/README.md) | 두 서비스를 띄우고 시나리오를 실행했다 |
+| TEST-3 부하 테스트 | 테스트 필요 | [부하 테스트](../../load-tests/README.md) | 짧게 시험해 실패 없이 끝나는 것을 확인했다. 기준이 될 결과는 아직 남기지 않았다 |

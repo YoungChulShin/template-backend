@@ -36,6 +36,14 @@
 
 모든 구현을 같은 시나리오로 검증하는 테스트는 [api-tests](api-tests/)에 있다.
 
+## 부하 테스트
+
+같은 요청을 보내 구현끼리 처리량, 응답 시간, CPU와 메모리를 비교하는 테스트는 [load-tests](load-tests/)에 있다.
+
+## 모니터링
+
+서비스 컨테이너의 CPU와 메모리, DB와 Redis의 상태를 보는 Prometheus와 Grafana는 [monitoring](monitoring/)에 있다.
+
 ## 스펙
 
 모든 구현은 [docs](docs/README.md)의 스펙을 기준으로 만든다. 도메인, API, DB 스키마, 백엔드 기술 체크리스트와 새 구현을 만드는 순서가 있다.

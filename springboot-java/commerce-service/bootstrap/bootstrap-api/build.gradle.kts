@@ -1,6 +1,7 @@
 plugins {
     java
     id("org.springframework.boot") version "4.2.0"
+    id("com.google.cloud.tools.jib") version "3.5.6"
 }
 
 val serviceProject = requireNotNull(parent?.parent)
@@ -51,6 +52,28 @@ tasks.register<Exec>("generateApiDocs") {
     val baseUrl = providers.gradleProperty("apiDocsBaseUrl").orElse("http://127.0.0.1:18082")
     workingDir(serviceDir.asFile)
     commandLine("sh", serviceDir.file("scripts/build-api-docs.sh").asFile, baseUrl.get())
+}
+
+jib {
+    from {
+        image = "eclipse-temurin:25-jre"
+        platforms {
+            platform {
+                os = "linux"
+                // 지정하지 않으면 Jib은 항상 amd64 이미지를 만든다.
+                architecture = if (System.getProperty("os.arch") == "aarch64") "arm64" else "amd64"
+            }
+        }
+    }
+    to {
+        image = "template-backend/commerce-service:springboot-java"
+    }
+    container {
+        user = "1000:1000"
+        ports = listOf("8080")
+        // 기본값은 컨테이너 메모리의 25%만 힙으로 쓴다.
+        jvmFlags = listOf("-XX:MaxRAMPercentage=70")
+    }
 }
 
 java {
