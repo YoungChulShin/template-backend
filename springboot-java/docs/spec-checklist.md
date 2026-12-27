@@ -10,7 +10,6 @@
 
 ## 남은 일
 
-- **DATA-8(미완료):** 같은 상품을 동시에 주문하면 여러 요청이 같은 재고를 읽고 덮어써 재고가 덜 줄어든다. 주문 41건에 재고가 6개만 줄어드는 것을 확인했다. 재고를 바꾸는 방법을 정해야 한다.
 - **테스트 필요:** REQ-5, DATA-2, DATA-9, CACHE-4, ASYNC-2, OPS-1, OPS-2, OPS-3, ARCH-4
 
 ## 요청 처리
@@ -46,7 +45,7 @@
 | DATA-5 제한 시간 | 완료 | `spring.transaction`, `spring.jdbc.template`, 드라이버 설정 | `DatabaseConnectionIntegrationTest`. 제한 시간이 지난 쿼리가 DB에 남지 않는 것은 직접 확인했다 |
 | DATA-6 트랜잭션 범위 | 완료 | `OrderModifyService` | `OrderPlacerIntegrationTest`, `OrderCancelIntegrationTest` |
 | DATA-7 주문 동시 변경 | 완료 | `OrderJdbcRepository.updateStatus`의 버전 조건 | `OrderRepositoryTest`, `OrderCancelIntegrationTest`, `OrderShipIntegrationTest` |
-| DATA-8 재고 동시 변경 | **미완료** | 교착은 `SERVICE_UNAVAILABLE`로 응답하지만 재고를 읽은 뒤 덮어쓴다 | 위의 남은 일 참고 |
+| DATA-8 재고 동시 변경 | 완료 | `ProductRepository.findByIdForUpdate`의 비관적 잠금. 교착은 `SERVICE_UNAVAILABLE`로 응답한다 | `StockConcurrencyIntegrationTest`, `OrderIdempotencyIntegrationTest` |
 | DATA-9 목록 조회 | 테스트 필요 | 상품은 쿼리 한 번, 주문은 목록과 전체 건수 두 번 | 코드에서 확인했다 |
 
 ## 캐시
@@ -56,7 +55,7 @@
 | CACHE-1 서버 메모리 캐시 | 완료 | `adapter-out-cache-caffeine`, `MemberHttpClient` | `OrderPlacerIntegrationTest`, `CaffeineCacheConfigurationTest` |
 | CACHE-2 공용 캐시 | 완료 | `ProductQueryService.findDetail`, `SharedCacheConfiguration` | `ProductCacheIntegrationTest` |
 | CACHE-3 캐시 지우기 | 완료 | `ProductJdbcAdapter.update` | `ProductCacheIntegrationTest`, `RedisOutageIntegrationTest` |
-| CACHE-4 판단에 쓰지 않기 | 테스트 필요 | 주문과 상품 변경은 `ProductFinder.find`를 쓴다 | 캐시에만 재고를 넣고 주문해 재고 부족으로 거부되는 것을 확인했다 |
+| CACHE-4 판단에 쓰지 않기 | 테스트 필요 | 주문과 상품 변경은 `ProductRepository.findByIdForUpdate`를 쓴다 | 캐시에만 재고를 넣고 주문해 재고 부족으로 거부되는 것을 확인했다 |
 | CACHE-5 Redis 장애 | 완료 | `FaultTolerantRedisCache` | `RedisOutageIntegrationTest` |
 
 ## 비동기 처리

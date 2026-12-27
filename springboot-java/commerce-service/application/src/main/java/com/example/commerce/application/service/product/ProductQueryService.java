@@ -13,7 +13,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.Assert;
 
 @Service
 @RequiredArgsConstructor
@@ -21,18 +20,13 @@ public class ProductQueryService implements ProductFinder {
     private final ProductRepository productRepository;
 
     @Override
-    @Transactional(readOnly = true)
-    public Product find(Long productId) {
-        Assert.notNull(productId, "상품 ID는 필수입니다.");
-
-        return productRepository.findById(productId).orElseThrow(ProductNotFoundException::new);
-    }
-
-    @Override
     @Cacheable(cacheManager = CacheManagers.SHARED, cacheNames = CacheNames.PRODUCT_DETAIL)
     @Transactional(readOnly = true)
     public ProductDetail findDetail(long productId) {
-        return ProductDetail.from(find(productId));
+        return productRepository
+                .findById(productId)
+                .map(ProductDetail::from)
+                .orElseThrow(ProductNotFoundException::new);
     }
 
     @Override

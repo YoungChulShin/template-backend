@@ -11,7 +11,6 @@ import com.example.commerce.application.domain.product.exception.ProductNotFound
 import com.example.commerce.application.domain.shared.Money;
 import com.example.commerce.application.port.out.product.FakeProductRepository;
 import com.example.commerce.application.service.product.ProductModifyService;
-import com.example.commerce.application.service.product.ProductQueryService;
 import com.example.commerce.application.support.error.ErrorCode;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
@@ -25,8 +24,7 @@ class ProductManagerTest {
         var command = new RegisterProductCommand("텀블러", Money.of(new BigDecimal("12500.50")), 20);
         var savedProduct = Product.register(command);
         var repository = new FakeProductRepository(savedProduct);
-        var productFinder = new ProductQueryService(repository);
-        ProductManager productManager = new ProductModifyService(repository, productFinder);
+        ProductManager productManager = new ProductModifyService(repository);
 
         var result = productManager.register(command);
 
@@ -44,8 +42,7 @@ class ProductManagerTest {
     void updatesProductInfo() {
         var product = Product.of(42L, "텀블러", Money.of(BigDecimal.TEN), 20, SaleStatus.STOPPED);
         var repository = new FakeProductRepository(product, product);
-        var productFinder = new ProductQueryService(repository);
-        ProductManager productManager = new ProductModifyService(repository, productFinder);
+        ProductManager productManager = new ProductModifyService(repository);
         var newPrice = Money.of(new BigDecimal("11000.00"));
 
         var result = productManager.updateInfo(42L, new UpdateProductCommand("보온 텀블러", newPrice));
@@ -63,8 +60,7 @@ class ProductManagerTest {
     void rejectsMissingProduct() {
         var product = Product.of(42L, "텀블러", Money.of(BigDecimal.TEN), 20, SaleStatus.ON_SALE);
         var repository = new FakeProductRepository(product);
-        var productFinder = new ProductQueryService(repository);
-        ProductManager productManager = new ProductModifyService(repository, productFinder);
+        ProductManager productManager = new ProductModifyService(repository);
         var command = new UpdateProductCommand("보온 텀블러", Money.of(BigDecimal.ONE));
 
         assertThatExceptionOfType(ProductNotFoundException.class)
