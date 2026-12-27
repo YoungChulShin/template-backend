@@ -51,3 +51,18 @@ services:
       REDIS_ADDR: redis://host.docker.internal:${COMMERCE_REDIS_PORT:-16379}
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  # 컨테이너로 실행한 서비스, MySQL, Redis의 CPU와 메모리를 밖에서 잰다.
+  cadvisor:
+    image: ghcr.io/google/cadvisor:0.62.0
+    command:
+      - --docker_only=true
+      - --store_container_labels=false
+      - --whitelisted_container_labels=com.docker.compose.project
+      - --enable_metrics=cpu,memory
+      - --housekeeping_interval=5s
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro

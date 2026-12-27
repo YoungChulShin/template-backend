@@ -11,7 +11,7 @@
     {
       "id": 1,
       "type": "row",
-      "title": "MySQL",
+      "title": "컨테이너",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -24,7 +24,7 @@
     {
       "id": 2,
       "type": "timeseries",
-      "title": "1초당 쿼리 수",
+      "title": "CPU(1이면 CPU 한 개를 모두 사용)",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -34,6 +34,85 @@
         "w": 12,
         "x": 0,
         "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (name) (rate(container_cpu_usage_seconds_total[$__rate_interval]))",
+          "legendFormat": "{{name}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "메모리",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 1
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "container_memory_working_set_bytes",
+          "legendFormat": "{{name}}",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "row",
+      "title": "MySQL",
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "panels": []
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "1초당 쿼리 수",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 9
       },
       "fieldConfig": {
         "defaults": {
@@ -55,7 +134,7 @@
       ]
     },
     {
-      "id": 3,
+      "id": 13,
       "type": "timeseries",
       "title": "실행 중인 쿼리",
       "datasource": {
@@ -66,7 +145,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 1
+        "y": 9
       },
       "fieldConfig": {
         "defaults": {
@@ -88,7 +167,7 @@
       ]
     },
     {
-      "id": 4,
+      "id": 14,
       "type": "timeseries",
       "title": "연결 수",
       "datasource": {
@@ -99,7 +178,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 8
+        "y": 16
       },
       "fieldConfig": {
         "defaults": {
@@ -121,7 +200,7 @@
       ]
     },
     {
-      "id": 5,
+      "id": 15,
       "type": "timeseries",
       "title": "1초당 행 잠금 대기",
       "datasource": {
@@ -132,7 +211,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 8
+        "y": 16
       },
       "fieldConfig": {
         "defaults": {
@@ -154,7 +233,7 @@
       ]
     },
     {
-      "id": 6,
+      "id": 16,
       "type": "timeseries",
       "title": "행 잠금을 기다린 시간(1초당)",
       "datasource": {
@@ -165,7 +244,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 15
+        "y": 23
       },
       "fieldConfig": {
         "defaults": {
@@ -187,7 +266,7 @@
       ]
     },
     {
-      "id": 7,
+      "id": 17,
       "type": "timeseries",
       "title": "메모리에서 찾지 못해 디스크에서 읽은 비율",
       "datasource": {
@@ -198,7 +277,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 15
+        "y": 23
       },
       "fieldConfig": {
         "defaults": {
@@ -220,7 +299,7 @@
       ]
     },
     {
-      "id": 8,
+      "id": 18,
       "type": "row",
       "title": "Redis",
       "collapsed": false,
@@ -228,12 +307,12 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 22
+        "y": 30
       },
       "panels": []
     },
     {
-      "id": 9,
+      "id": 19,
       "type": "timeseries",
       "title": "1초당 명령 수",
       "datasource": {
@@ -244,7 +323,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 23
+        "y": 31
       },
       "fieldConfig": {
         "defaults": {
@@ -266,7 +345,7 @@
       ]
     },
     {
-      "id": 10,
+      "id": 20,
       "type": "timeseries",
       "title": "키를 찾은 비율(캐시와 주문 요청 키)",
       "datasource": {
@@ -277,7 +356,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 23
+        "y": 31
       },
       "fieldConfig": {
         "defaults": {
@@ -299,7 +378,7 @@
       ]
     },
     {
-      "id": 11,
+      "id": 21,
       "type": "timeseries",
       "title": "메모리",
       "datasource": {
@@ -310,7 +389,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 30
+        "y": 38
       },
       "fieldConfig": {
         "defaults": {
@@ -332,7 +411,7 @@
       ]
     },
     {
-      "id": 12,
+      "id": 22,
       "type": "timeseries",
       "title": "연결 수",
       "datasource": {
@@ -343,7 +422,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 30
+        "y": 38
       },
       "fieldConfig": {
         "defaults": {

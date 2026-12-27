@@ -38,7 +38,7 @@
 
 ## 모니터링
 
-DB와 Redis의 상태를 보는 Prometheus와 Grafana는 [monitoring](monitoring/)에 있다.
+서비스 컨테이너의 CPU와 메모리, DB와 Redis의 상태를 보는 Prometheus와 Grafana는 [monitoring](monitoring/)에 있다.
 
 ## 스펙
 

@@ -12,3 +12,12 @@ scrape_configs:
   - job_name: redis
     static_configs:
       - targets: ["redis-exporter:9121"]
+
+  - job_name: container
+    static_configs:
+      - targets: ["cadvisor:8080"]
+    metric_relabel_configs:
+      # 같은 컴퓨터의 다른 컨테이너는 저장하지 않는다.
+      - source_labels: [container_label_com_docker_compose_project]
+        regex: template-backend|member-service|commerce-service
+        action: keep
