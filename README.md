@@ -36,6 +36,10 @@
 
 모든 구현을 같은 시나리오로 검증하는 테스트는 [api-tests](api-tests/)에 있다.
 
+## 모니터링
+
+DB와 Redis의 상태를 보는 Prometheus와 Grafana는 [monitoring](monitoring/)에 있다.
+
 ## 스펙
 
 모든 구현은 [docs](docs/README.md)의 스펙을 기준으로 만든다. 도메인, API, DB 스키마, 백엔드 기술 체크리스트와 새 구현을 만드는 순서가 있다.

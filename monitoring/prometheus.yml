@@ -1,0 +1,14 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: mysql
+    static_configs:
+      - targets: ["member-mysql-exporter:9104"]
+        labels: { db: member }
+      - targets: ["commerce-mysql-exporter:9104"]
+        labels: { db: commerce }
+
+  - job_name: redis
+    static_configs:
+      - targets: ["redis-exporter:9121"]
