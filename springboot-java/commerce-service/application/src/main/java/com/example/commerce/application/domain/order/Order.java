@@ -62,7 +62,11 @@ public final class Order extends BaseEntity {
 
         var items = command.items().stream()
                 .map(item -> new OrderItem(
-                        null, AggregateReference.to(item.productId()), item.orderPrice(), item.quantity()))
+                        null,
+                        AggregateReference.to(item.productId()),
+                        item.productName(),
+                        item.orderPrice(),
+                        item.quantity()))
                 .toList();
 
         return new Order(null, command.memberId(), items, OrderStatus.ORDERED, orderedAt, 0);

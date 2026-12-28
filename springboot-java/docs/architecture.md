@@ -60,7 +60,7 @@ springboot-java/
 │   └── order/                 Order, OrderItem, OrderStatus, PlaceOrderCommand
 ├── service/
 │   ├── product/               ProductModifyService, ProductQueryService
-│   └── order/                 OrderModifyService, OrderNotificationService
+│   └── order/                 OrderModifyService, AdminOrderModifyService, OrderNotificationService
 ├── support/
 │   ├── async/                 AsyncConfiguration
 │   ├── cache/                 CacheConfiguration, CacheManagers, CacheNames
@@ -70,7 +70,7 @@ springboot-java/
 └── port/
     ├── in/
     │   ├── product/           ProductManager
-    │   └── order/             OrderPlacer, OrderPlacementCommand
+    │   └── order/             OrderPlacer, OrderPlacementCommand, AdminOrderManager
     └── out/
         ├── product/           ProductRepository
         ├── order/             OrderRepository, OrderIdempotencyStore
@@ -132,13 +132,13 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 진입 포트는 `application.port.in`에 둔다. 인터페이스 이름은 호출자가 쓸 역할을 드러내는 명사형으로 짓는다. 이름이 분명한 역할 하나는 `MemberRegister`, `MemberFinder`, `OrderPlacer`처럼 표현한다.
 
-같은 역할에서 함께 사용하는 유스케이스는 한 포트에 둘 수 있다. 예를 들어 `ProductManager`는 운영자의 상품 등록과 정보 수정을 제공하며, 판매 중지와 재개, 삭제도 같은 포트에 둔다. 목록과 상세 조회는 `ProductFinder`가 맡는다. 주문과 취소에 따른 재고 변경은 각 주문 유스케이스에서 처리한다.
+같은 역할에서 함께 사용하는 유스케이스는 한 포트에 둘 수 있다. 예를 들어 `ProductManager`는 운영자의 상품 등록과 정보 수정을 제공하며, 판매 중지와 재개, 삭제도 같은 포트에 둔다. 목록과 상세 조회는 `ProductFinder`가 맡는다. 운영자의 주문 조회, 발송, 배송 완료는 `AdminOrderManager` 하나에 두고 `AdminOrderModifyService`가 구현한다. 회원의 주문 조회 포트인 `OrderFinder`에는 요청한 회원을 받지 않는 메서드를 두지 않아, 고객용 API가 다른 회원의 주문을 읽지 못하게 한다. 주문과 취소에 따른 재고 변경은 각 주문 유스케이스에서 처리한다.
 
 메서드 이름은 용어사전의 도메인 동사를 사용한다. 상품 등록은 `ProductManager.register(command)`, 상품 정보 수정은 `ProductManager.updateInfo(productId, command)`, 주문하기는 `OrderPlacer.place(user, command)`, 주문 상세 조회는 `OrderFinder.find(user, orderId)`로 표현한다.
 
 Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 변환한다. 서비스와 도메인이 같은 명령을 사용하면 `RegisterMemberCommand`처럼 명령을 도메인 패키지에 두고 그대로 전달한다.
 
-상품의 단건 조회와 미존재 처리는 `ProductFinder`에 둔다. 상품을 수정할 때는 같은 쓰기 트랜잭션 안에서 `find`로 조회하고 변경한 `Product`를 `ProductRepository.update`에 전달한다. 주문도 같은 규칙을 따른다. 주문을 변경하는 유스케이스는 `OrderFinder.find(orderId)`로 조회하며, 저장소의 `findById`와 미존재 예외를 직접 다루지 않는다.
+상품의 단건 조회와 미존재 처리는 `ProductFinder`에 둔다. 상품을 수정할 때는 같은 쓰기 트랜잭션 안에서 `find`로 조회하고 변경한 `Product`를 `ProductRepository.update`에 전달한다. 주문을 취소할 때는 `OrderFinder.find(user, orderId)`로 본인의 주문만 조회하고, 운영자의 처리는 `AdminOrderManager.find(orderId)`로 조회한다.
 
 등록 포트는 저장된 도메인 객체를 반환한다. HTTP 응답에 공개할 필드는 컨트롤러의 응답 모델에서 선택한다.
 
@@ -338,7 +338,7 @@ DB 연결은 HikariCP 커넥션 풀로 관리한다. 쿼리와 트랜잭션의 �
 
 ## 목록 조회 모델
 
-자식 컬렉션을 가진 애그리거트의 목록은 애그리거트로 읽지 않는다. Spring Data JDBC는 페이지의 루트마다 자식 행을 따로 조회하고(N+1), 자식을 한 번에 읽는 Single Query Loading은 정렬·페이징 조회에 적용되지 않는다. 목록에 필요한 값만 담은 조회 모델을 도메인 패키지에 `record`로 두고, 영속성 어댑터가 `JdbcClient` SQL로 집계해 읽는다. 예를 들어 내 주문 목록은 `OrderSummary`를 반환하며, 총액은 `SUM(order_price * quantity)`로 계산한다.
+자식 컬렉션을 가진 애그리거트의 목록은 애그리거트로 읽지 않는다. Spring Data JDBC는 페이지의 루트마다 자식 행을 따로 조회하고(N+1), 자식을 한 번에 읽는 Single Query Loading은 정렬·페이징 조회에 적용되지 않는다. 목록에 필요한 값만 담은 조회 모델을 도메인 패키지에 `record`로 두고, 영속성 어댑터가 `JdbcClient` SQL로 집계해 읽는다. 예를 들어 내 주문 목록과 운영자 주문 목록은 `OrderSummary`를 반환하며, 총액은 `SUM(order_price * quantity)`로 계산한다.
 
 조회 모델의 계산 규칙이 도메인 규칙과 같아야 하면, 저장소 테스트에서 같은 데이터를 애그리거트로 읽은 값과 비교한다. 동적 조건이 많은 조회가 늘어나면 SQL 문자열 대신 jOOQ 도입을 검토한다.
 

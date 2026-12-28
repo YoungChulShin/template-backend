@@ -22,6 +22,13 @@ public final class FakeMemberRepository implements MemberRepository {
     }
 
     @Override
+    public Optional<Member> findByPhoneNumber(PhoneNumber phoneNumber) {
+        return Optional.ofNullable(saveResult)
+                .filter(member ->
+                        !saveRequests.isEmpty() && member.getPhoneNumber().equals(phoneNumber));
+    }
+
+    @Override
     public boolean existsByPhoneNumber(PhoneNumber phoneNumber) {
         return saveRequests.stream().anyMatch(member -> member.getPhoneNumber().equals(phoneNumber));
     }

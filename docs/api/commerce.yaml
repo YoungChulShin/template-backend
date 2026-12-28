@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: 상품·주문 서비스 API
-  version: 0.21.0
+  version: 0.22.0
   description: >-
     공통 규칙과 모든 API에서 나올 수 있는 오류는 conventions.md를 따른다.
 servers:
@@ -374,7 +374,7 @@ paths:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
               examples:
                 ORDER_NOT_FOUND: { $ref: '#/components/examples/ORDER_NOT_FOUND' }
-  /api/v1/orders/{orderId}/ship:
+  /api/v1/admin/orders/{orderId}/ship:
     post:
       tags: [주문]
       summary: 주문 발송 처리
@@ -417,7 +417,7 @@ paths:
               examples:
                 ORDER_STATUS_NOT_ALLOWED: { $ref: '#/components/examples/ORDER_STATUS_NOT_ALLOWED' }
                 ORDER_CONCURRENT_MODIFICATION: { $ref: '#/components/examples/ORDER_CONCURRENT_MODIFICATION' }
-  /api/v1/orders/{orderId}/deliver:
+  /api/v1/admin/orders/{orderId}/deliver:
     post:
       tags: [주문]
       summary: 주문 배송 완료 처리
@@ -504,6 +504,71 @@ paths:
               examples:
                 ORDER_STATUS_NOT_ALLOWED: { $ref: '#/components/examples/ORDER_STATUS_NOT_ALLOWED' }
                 ORDER_CONCURRENT_MODIFICATION: { $ref: '#/components/examples/ORDER_CONCURRENT_MODIFICATION' }
+  /api/v1/admin/orders:
+    get:
+      tags: [주문]
+      summary: 운영자 주문 목록 조회
+      operationId: listAdminOrders
+      description: >-
+        모든 회원의 주문을 최신순(식별자 내림차순)으로 조회한다.
+      parameters:
+        - $ref: '#/components/parameters/OrderStatusFilter'
+        - $ref: '#/components/parameters/LastOrderId'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, error]
+                properties:
+                  success: { type: boolean, const: true }
+                  data: { $ref: '#/components/schemas/AdminOrderSlice' }
+                  error: { type: 'null' }
+        '400':
+          description: INVALID_REQUEST
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
+  /api/v1/admin/orders/{orderId}:
+    get:
+      tags: [주문]
+      summary: 운영자 주문 상세 조회
+      operationId: findAdminOrder
+      description: >-
+        주문자와 관계없이 조회한다.
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, error]
+                properties:
+                  success: { type: boolean, const: true }
+                  data: { $ref: '#/components/schemas/Order' }
+                  error: { type: 'null' }
+        '400':
+          description: INVALID_REQUEST
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
+        '404':
+          description: ORDER_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                ORDER_NOT_FOUND: { $ref: '#/components/examples/ORDER_NOT_FOUND' }
 components:
   parameters:
     UserId:
@@ -539,6 +604,11 @@ components:
       name: lastProductId
       in: query
       description: 마지막으로 받은 상품의 식별자. 그다음 상품부터 조회하며, 처음에는 보내지 않는다
+      schema: { type: integer, format: int64, minimum: 1 }
+    LastOrderId:
+      name: lastOrderId
+      in: query
+      description: 마지막으로 받은 주문의 식별자. 그보다 먼저 받은 주문부터 조회하며, 처음에는 보내지 않는다
       schema: { type: integer, format: int64, minimum: 1 }
     OrderStatusFilter:
       name: status
@@ -635,9 +705,10 @@ components:
           description: 주문항목 식별자 오름차순
           items:
             type: object
-            required: [productId, orderPrice, quantity, itemAmount]
+            required: [productId, productName, orderPrice, quantity, itemAmount]
             properties:
               productId: { type: integer, format: int64, minimum: 1, example: 10 }
+              productName: { type: string, description: 주문 시점의 상품 이름, example: 텀블러 }
               orderPrice: { type: number, minimum: 0, description: 주문 시점의 상품 가격, example: 12500.50 }
               quantity: { type: integer, format: int32, minimum: 1, example: 2 }
               itemAmount: { type: number, minimum: 0, description: 주문 가격 × 수량, example: 25001.00 }
@@ -649,6 +720,23 @@ components:
         status: { $ref: '#/components/schemas/OrderStatus' }
         totalAmount: { type: number, minimum: 0, description: 모든 주문항목 금액의 합, example: 25001.00 }
         orderedAt: { type: string, format: date-time, description: 주문일시(UTC), example: '2026-12-20T01:23:45.123456Z' }
+    AdminOrderSummary:
+      type: object
+      required: [orderId, memberId, status, totalAmount, orderedAt]
+      properties:
+        orderId: { type: integer, format: int64, minimum: 1, example: 86 }
+        memberId: { type: integer, format: int64, minimum: 1, description: 주문자의 회원 식별자, example: 42 }
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        totalAmount: { type: number, minimum: 0, description: 모든 주문항목 금액의 합, example: 25001.00 }
+        orderedAt: { type: string, format: date-time, description: 주문일시(UTC), example: '2026-12-20T01:23:45.123456Z' }
+    AdminOrderSlice:
+      type: object
+      required: [content, hasNext]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/AdminOrderSummary' }
+        hasNext: { type: boolean, description: 이어서 조회할 주문이 있는지 }
     OrderPage:
       type: object
       required: [content, currentPage, totalPages, totalElements, size, hasNext, hasPrevious]

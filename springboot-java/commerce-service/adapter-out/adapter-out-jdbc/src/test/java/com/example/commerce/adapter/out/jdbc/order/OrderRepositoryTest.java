@@ -72,8 +72,8 @@ class OrderRepositoryTest extends MySqlContainerTest {
         var command = new PlaceOrderCommand(
                 42L,
                 List.of(
-                        new PlaceOrderCommand.Item(second.getId(), secondPrice, 3),
-                        new PlaceOrderCommand.Item(first.getId(), firstPrice, 2)));
+                        new PlaceOrderCommand.Item(second.getId(), "컵", secondPrice, 3),
+                        new PlaceOrderCommand.Item(first.getId(), "텀블러", firstPrice, 2)));
         var orderedAt = Instant.parse("2026-12-17T09:30:00.123456789Z");
         var order = Order.place(command, orderedAt);
 
@@ -92,8 +92,13 @@ class OrderRepositoryTest extends MySqlContainerTest {
         assertThat(reloaded.getItems()).extracting(OrderItem::getId).containsExactlyElementsOf(savedItemIds);
         assertThat(savedItemIds).isSorted();
         assertThat(reloaded.getItems())
-                .extracting(OrderItem::getProductId, OrderItem::getOrderPrice, OrderItem::getQuantity)
-                .containsExactly(tuple(second.getId(), secondPrice, 3), tuple(first.getId(), firstPrice, 2));
+                .extracting(
+                        OrderItem::getProductId,
+                        OrderItem::getProductName,
+                        OrderItem::getOrderPrice,
+                        OrderItem::getQuantity)
+                .containsExactly(
+                        tuple(second.getId(), "컵", secondPrice, 3), tuple(first.getId(), "텀블러", firstPrice, 2));
         assertThat(reloaded.getTotalAmount()).isEqualTo(Money.of(new BigDecimal("25901.60")));
     }
 
@@ -102,7 +107,8 @@ class OrderRepositoryTest extends MySqlContainerTest {
     @DisplayName("주문일시는 UTC 기준 마이크로초까지 DATETIME 컬럼에 저장된다")
     void storesOrderedAtAsUtc() {
         var product = productRepository.save(Product.register(new RegisterProductCommand("텀블러", Money.ZERO, 5)));
-        var command = new PlaceOrderCommand(42L, List.of(new PlaceOrderCommand.Item(product.getId(), Money.ZERO, 1)));
+        var command =
+                new PlaceOrderCommand(42L, List.of(new PlaceOrderCommand.Item(product.getId(), "텀블러", Money.ZERO, 1)));
         var saved = orderRepository.save(Order.place(command, Instant.parse("2026-12-17T09:30:00.123456789Z")));
 
         var stored = jdbcClient
@@ -118,7 +124,7 @@ class OrderRepositoryTest extends MySqlContainerTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     @DisplayName("한 주문에 같은 상품을 같은 수량으로 두 번 담아도 두 항목으로 저장한다")
     void keepsIdenticalItems() {
-        var item = new PlaceOrderCommand.Item(saveProduct(), Money.ZERO, 1);
+        var item = new PlaceOrderCommand.Item(saveProduct(), "텀블러", Money.ZERO, 1);
         var order = Order.place(new PlaceOrderCommand(42L, List.of(item, item)), Instant.parse("2026-12-17T09:30:00Z"));
 
         var saved = orderRepository.save(order);
@@ -147,7 +153,8 @@ class OrderRepositoryTest extends MySqlContainerTest {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     @DisplayName("존재하지 않는 상품을 참조하는 항목을 저장할 수 없으면 주문도 저장하지 않는다")
     void rollsBackOrderWhenItemCannotBeSaved() {
-        var command = new PlaceOrderCommand(42L, List.of(new PlaceOrderCommand.Item(Long.MAX_VALUE, Money.ZERO, 1)));
+        var command =
+                new PlaceOrderCommand(42L, List.of(new PlaceOrderCommand.Item(Long.MAX_VALUE, "텀블러", Money.ZERO, 1)));
         var order = Order.place(command, Instant.parse("2026-12-17T09:30:00Z"));
         var countBefore = orderJdbcRepository.count();
 
@@ -183,8 +190,8 @@ class OrderRepositoryTest extends MySqlContainerTest {
         var command = new PlaceOrderCommand(
                 1004L,
                 List.of(
-                        new PlaceOrderCommand.Item(first, Money.of(new BigDecimal("12500.50")), 2),
-                        new PlaceOrderCommand.Item(second, Money.of(new BigDecimal("300.25")), 3)));
+                        new PlaceOrderCommand.Item(first, "텀블러", Money.of(new BigDecimal("12500.50")), 2),
+                        new PlaceOrderCommand.Item(second, "텀블러", Money.of(new BigDecimal("300.25")), 3)));
         var saved = orderRepository.save(Order.place(command, Instant.parse("2026-12-20T01:23:45.123456789Z")));
 
         var summary = orderRepository
@@ -195,7 +202,11 @@ class OrderRepositoryTest extends MySqlContainerTest {
         var order = orderRepository.findById(saved.getId()).orElseThrow();
         assertThat(summary)
                 .isEqualTo(new OrderSummary(
-                        order.getId(), order.getStatus(), order.getTotalAmount(), order.getOrderedAt()));
+                        order.getId(),
+                        order.getMemberId(),
+                        order.getStatus(),
+                        order.getTotalAmount(),
+                        order.getOrderedAt()));
         assertThat(summary.totalAmount()).isEqualTo(Money.of(new BigDecimal("25901.75")));
     }
 
@@ -276,7 +287,7 @@ class OrderRepositoryTest extends MySqlContainerTest {
 
     private long placeOrder(long memberId, long productId) {
         var price = Money.of(new BigDecimal("1000.00"));
-        var command = new PlaceOrderCommand(memberId, List.of(new PlaceOrderCommand.Item(productId, price, 2)));
+        var command = new PlaceOrderCommand(memberId, List.of(new PlaceOrderCommand.Item(productId, "텀블러", price, 2)));
 
         return orderRepository
                 .save(Order.place(command, Instant.parse("2026-12-20T00:00:00Z")))

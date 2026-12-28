@@ -27,8 +27,8 @@ class OrderTest {
     @Test
     @DisplayName("주문자와 주문 시각을 보관하고 항목 금액의 합을 주문 총액으로 계산한다")
     void placesOrderAndCalculatesTotalAmount() {
-        var firstItem = new PlaceOrderCommand.Item(10L, Money.of(new BigDecimal("12500.50")), 2);
-        var secondItem = new PlaceOrderCommand.Item(20L, Money.of(new BigDecimal("300.20")), 3);
+        var firstItem = new PlaceOrderCommand.Item(10L, "텀블러", Money.of(new BigDecimal("12500.50")), 2);
+        var secondItem = new PlaceOrderCommand.Item(20L, "텀블러", Money.of(new BigDecimal("300.20")), 3);
 
         var command = new PlaceOrderCommand(1L, List.of(firstItem, secondItem));
 
@@ -48,7 +48,7 @@ class OrderTest {
     void keepsPriceAtOrderTime() {
         var originalPrice = Money.of(new BigDecimal("15.25"));
         var product = Product.of(10L, "텀블러", originalPrice, 5, SaleStatus.ON_SALE);
-        var item = new PlaceOrderCommand.Item(product.getId(), product.getPrice(), 2);
+        var item = new PlaceOrderCommand.Item(product.getId(), "텀블러", product.getPrice(), 2);
         var order = Order.place(new PlaceOrderCommand(1L, List.of(item)), ORDERED_AT);
 
         product.updateInfo(new UpdateProductCommand("텀블러", Money.of(new BigDecimal("20.00"))));
@@ -60,7 +60,7 @@ class OrderTest {
     @Test
     @DisplayName("주문항목은 주문을 통해서만 구성할 수 있다")
     void ownsOrderItems() {
-        var items = new ArrayList<>(List.of(new PlaceOrderCommand.Item(10L, Money.of(BigDecimal.TEN), 1)));
+        var items = new ArrayList<>(List.of(new PlaceOrderCommand.Item(10L, "텀블러", Money.of(BigDecimal.TEN), 1)));
         var order = Order.place(new PlaceOrderCommand(1L, items), ORDERED_AT);
 
         items.clear();
@@ -98,7 +98,7 @@ class OrderTest {
     @ValueSource(ints = {0, -1})
     @DisplayName("주문 수량이 1보다 작으면 주문할 수 없다")
     void rejectsNonPositiveQuantity(int quantity) {
-        var items = List.of(new PlaceOrderCommand.Item(10L, Money.of(BigDecimal.TEN), quantity));
+        var items = List.of(new PlaceOrderCommand.Item(10L, "텀블러", Money.of(BigDecimal.TEN), quantity));
 
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> Order.place(new PlaceOrderCommand(1L, items), ORDERED_AT))
@@ -109,7 +109,7 @@ class OrderTest {
     @DisplayName("주문 완료 상태의 주문을 발송하면 배송 중 상태로 바뀐다")
     void shipsOrderedOrder() {
         var order = Order.place(
-                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, "텀블러", Money.ZERO, 1))), ORDERED_AT);
 
         order.ship();
 
@@ -120,7 +120,7 @@ class OrderTest {
     @DisplayName("주문 완료 상태가 아닌 주문은 발송할 수 없다")
     void rejectsShippingNonOrderedOrder() {
         var order = Order.place(
-                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, "텀블러", Money.ZERO, 1))), ORDERED_AT);
         order.ship();
 
         assertThatThrownBy(order::ship).isInstanceOf(OrderStatusNotAllowedException.class);
@@ -131,7 +131,7 @@ class OrderTest {
     @DisplayName("배송 중인 주문을 배송 완료하면 배송 완료 상태로 바뀐다")
     void deliversShippingOrder() {
         var order = Order.place(
-                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, "텀블러", Money.ZERO, 1))), ORDERED_AT);
         order.ship();
 
         order.deliver();
@@ -143,7 +143,7 @@ class OrderTest {
     @DisplayName("발송 전이거나 이미 배송 완료한 주문은 배송 완료할 수 없다")
     void rejectsDeliveringNonShippingOrder() {
         var order = Order.place(
-                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, "텀블러", Money.ZERO, 1))), ORDERED_AT);
 
         assertThatThrownBy(order::deliver).isInstanceOf(OrderStatusNotAllowedException.class);
         assertThat(order.getStatus()).isEqualTo(OrderStatus.ORDERED);
@@ -159,7 +159,7 @@ class OrderTest {
     @DisplayName("주문 완료 상태의 주문을 취소하면 취소 상태로 바뀐다")
     void cancelsOrderedOrder() {
         var order = Order.place(
-                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, "텀블러", Money.ZERO, 1))), ORDERED_AT);
 
         order.cancel();
 
@@ -170,14 +170,14 @@ class OrderTest {
     @DisplayName("배송 중, 배송 완료, 이미 취소한 주문은 취소할 수 없다")
     void rejectsCancelingNonOrderedOrder() {
         var shipping = Order.place(
-                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, "텀블러", Money.ZERO, 1))), ORDERED_AT);
         shipping.ship();
         var delivered = Order.place(
-                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, "텀블러", Money.ZERO, 1))), ORDERED_AT);
         delivered.ship();
         delivered.deliver();
         var canceled = Order.place(
-                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, Money.ZERO, 1))), ORDERED_AT);
+                new PlaceOrderCommand(1L, List.of(new PlaceOrderCommand.Item(10L, "텀블러", Money.ZERO, 1))), ORDERED_AT);
         canceled.cancel();
 
         for (var order : List.of(shipping, delivered, canceled)) {

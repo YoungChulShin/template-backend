@@ -33,8 +33,8 @@ public record RegisterMemberRequest(
                 allowableValues = {"MALE", "FEMALE"},
                 example = "FEMALE")
         String gender) {
-    private static final int MAX_LENGTH = 255;
-    private static final String PHONE_NUMBER_PATTERN = "^-*(?:[0-9]-*){1," + MAX_LENGTH + "}(?![\\s\\S])";
+    static final int MAX_LENGTH = 255;
+    static final String PHONE_NUMBER_PATTERN = "^-*(?:[0-9]-*){1," + MAX_LENGTH + "}(?![\\s\\S])";
 
     public RegisterMemberCommand toCommand() {
         return new RegisterMemberCommand(name, new PhoneNumber(phoneNumber), Gender.valueOf(gender));

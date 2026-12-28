@@ -23,6 +23,11 @@ class MemberJdbcAdapter implements MemberRepository {
     }
 
     @Override
+    public Optional<Member> findByPhoneNumber(PhoneNumber phoneNumber) {
+        return repository.findByPhoneNumber(phoneNumber);
+    }
+
+    @Override
     public boolean existsByPhoneNumber(PhoneNumber phoneNumber) {
         return repository.existsByPhoneNumber(phoneNumber);
     }

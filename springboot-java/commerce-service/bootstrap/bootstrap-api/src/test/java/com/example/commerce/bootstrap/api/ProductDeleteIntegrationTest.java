@@ -86,7 +86,11 @@ class ProductDeleteIntegrationTest extends OrderHttpIntegrationTest {
                 .uri("/api/v1/orders/{orderId}", orderId)
                 .header("User-Id", "42")
                 .exchange();
-        assertThat(RestTestClientResponse.from(found)).hasStatusOk();
+        assertThat(RestTestClientResponse.from(found))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.data.items[0].productName")
+                .isEqualTo("텀블러");
         var canceled = client.post()
                 .uri("/api/v1/orders/{orderId}/cancel", orderId)
                 .header("User-Id", "42")

@@ -12,6 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -21,6 +22,29 @@ import org.springframework.test.web.servlet.client.assertj.RestTestClientRespons
 
 @DisplayName("상품 등록 HTTP 통합 테스트")
 class ProductRegistrationIntegrationTest extends ProductHttpIntegrationTest {
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{\"name\":123,\"price\":1,\"stockQuantity\":1}",
+                "{\"name\":true,\"price\":1,\"stockQuantity\":1}",
+                "{\"name\":\"컵\",\"price\":\"1\",\"stockQuantity\":1}",
+                "{\"name\":\"컵\",\"price\":1,\"stockQuantity\":\"1\"}"
+            })
+    @DisplayName("값의 타입이 명세와 다르면 바꿔서 받지 않고 400을 반환한다")
+    void rejectsMismatchedTypes(String body) {
+        var result = client.post()
+                .uri("/api/v1/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .exchange();
+
+        assertThat(RestTestClientResponse.from(result))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.error.code")
+                .isEqualTo("INVALID_REQUEST");
+    }
+
     @Autowired
     private JdbcClient jdbc;
 

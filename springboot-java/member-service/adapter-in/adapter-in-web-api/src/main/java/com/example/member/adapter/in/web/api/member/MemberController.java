@@ -1,6 +1,8 @@
 package com.example.member.adapter.in.web.api.member;
 
 import com.example.member.adapter.in.web.api.member.dto.FindMemberResponse;
+import com.example.member.adapter.in.web.api.member.dto.LoginMemberRequest;
+import com.example.member.adapter.in.web.api.member.dto.LoginMemberResponse;
 import com.example.member.adapter.in.web.api.member.dto.RegisterMemberRequest;
 import com.example.member.adapter.in.web.api.member.dto.RegisterMemberResponse;
 import com.example.member.adapter.in.web.api.support.error.ApiErrors;
@@ -40,6 +42,18 @@ public class MemberController {
         var member = memberRegister.register(request.toCommand());
 
         return ApiResponse.ok(RegisterMemberResponse.from(member));
+    }
+
+    @PostMapping("/login")
+    @Operation(
+            summary = "회원 로그인",
+            operationId = "loginMember",
+            description = "가입한 휴대폰 번호로 회원을 찾아 반환한다. 비밀번호나 인증 번호로 본인인지 확인하지 않는다.")
+    @ApiErrors({ErrorCode.INVALID_REQUEST, ErrorCode.MEMBER_NOT_FOUND})
+    ApiResponse<LoginMemberResponse> login(@Valid @RequestBody LoginMemberRequest request) {
+        var member = memberFinder.find(request.toPhoneNumber());
+
+        return ApiResponse.ok(LoginMemberResponse.from(member));
     }
 
     @GetMapping("/{memberId}")

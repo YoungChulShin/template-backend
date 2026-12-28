@@ -8,6 +8,8 @@ import java.util.Optional;
 public interface MemberRepository {
     Optional<Member> findById(long id);
 
+    Optional<Member> findByPhoneNumber(PhoneNumber phoneNumber);
+
     boolean existsByPhoneNumber(PhoneNumber phoneNumber);
 
     Member save(Member member);
