@@ -128,7 +128,7 @@ class OrderIdempotencyIntegrationTest extends ProductHttpIntegrationTest {
             // MySQL은 바꾼 행이 적은 쪽을 되돌리므로 이 트랜잭션이 더 많이 바꾼다.
             for (var i = 0; i < 20; i++) {
                 statement.executeUpdate(
-                        "INSERT INTO products (name, price, stock_quantity, sale_status) VALUES ('교착', 1, 1, 'ON_SALE')");
+                        "INSERT INTO products (name, price, stock_quantity, sale_status, created_at, updated_at) VALUES ('교착', 1, 1, 'ON_SALE', NOW(6), NOW(6))");
             }
             statement.executeUpdate("UPDATE products SET stock_quantity = stock_quantity WHERE id = " + second);
             statement.executeUpdate("UPDATE products SET name = '잠금' WHERE id = " + second);

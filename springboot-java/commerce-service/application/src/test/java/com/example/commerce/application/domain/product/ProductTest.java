@@ -107,7 +107,7 @@ class ProductTest {
 
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> Product.of(id, "텀블러", price, 1, SaleStatus.ON_SALE))
-                .withMessage("상품 ID는 0보다 커야 합니다.");
+                .withMessage("ID는 0보다 커야 합니다.");
     }
 
     @ParameterizedTest

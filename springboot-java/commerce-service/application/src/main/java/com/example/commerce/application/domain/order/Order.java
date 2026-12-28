@@ -1,5 +1,6 @@
 package com.example.commerce.application.domain.order;
 
+import com.example.commerce.application.domain.BaseEntity;
 import com.example.commerce.application.domain.order.exception.OrderStatusNotAllowedException;
 import com.example.commerce.application.domain.shared.Money;
 import java.time.Instant;
@@ -11,7 +12,6 @@ import java.util.List;
 import java.util.Set;
 import lombok.AccessLevel;
 import lombok.Getter;
-import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.Transient;
 import org.springframework.data.jdbc.core.mapping.AggregateReference;
 import org.springframework.data.relational.core.mapping.MappedCollection;
@@ -20,10 +20,7 @@ import org.springframework.util.Assert;
 
 @Getter
 @Table("orders")
-public final class Order {
-    @Id
-    private final Long id;
-
+public final class Order extends BaseEntity {
     private final long memberId;
 
     /** 항목 ID 오름차순. 아직 저장되지 않은 항목은 입력 순서를 유지한다. */
@@ -42,14 +39,13 @@ public final class Order {
 
     private Order(
             Long id, long memberId, Collection<OrderItem> items, OrderStatus status, Instant orderedAt, long version) {
-        Assert.isTrue(id == null || id > 0, "주문 ID는 0보다 커야 합니다.");
+        super(id);
         Assert.isTrue(memberId > 0, "주문자 ID는 0보다 커야 합니다.");
         validateItems(items);
         Assert.notNull(status, "주문 상태는 필수입니다.");
         Assert.notNull(orderedAt, "주문일시는 필수입니다.");
         Assert.isTrue(version >= 0, "주문 버전은 0 이상이어야 합니다.");
 
-        this.id = id;
         this.memberId = memberId;
         this.items = Collections.unmodifiableSequencedSet(items.stream()
                 .sorted(Comparator.comparing(OrderItem::getId, Comparator.nullsLast(Comparator.naturalOrder())))
@@ -101,10 +97,6 @@ public final class Order {
 
     public List<OrderItem> getItems() {
         return List.copyOf(items);
-    }
-
-    private Order withId(Long id) {
-        return new Order(id, memberId, items, status, orderedAt, version);
     }
 
     private static void validateItems(Collection<?> items) {

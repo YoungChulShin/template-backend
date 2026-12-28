@@ -50,11 +50,11 @@ springboot-java/
 
 각 서비스에는 `application` 모듈을 하나 둔다. 그 안에서는 계층을 먼저 나누고, 각 계층 안에서 도메인별로 구분한다. 다음은 상품·주문 서비스의 대표 패키지와 클래스다.
 
-한 서비스의 여러 도메인에서 공유하는 모델은 `application.domain.shared`에 둔다. 상품·주문 서비스의 금액 타입 `Money`가 여기에 해당한다.
+한 서비스의 여러 도메인에서 공유하는 모델은 `application.domain.shared`에 둔다. 상품·주문 서비스의 금액 타입 `Money`가 여기에 해당한다. 엔티티의 공통 부모 `BaseEntity`와 삭제할 수 있는 엔티티의 부모 `StatefulEntity`는 `application.domain` 바로 아래에 둔다.
 
 ```text
 {base}.commerce.application
-├── domain/
+├── domain/                    BaseEntity, StatefulEntity, EntityStatus
 │   ├── shared/                Money
 │   ├── product/               Product, SaleStatus
 │   └── order/                 Order, OrderItem, OrderStatus, PlaceOrderCommand
@@ -78,7 +78,7 @@ springboot-java/
         └── notification/      OrderNotificationSender
 ```
 
-회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. Web API 어댑터는 `order`, `product`처럼 도메인별 패키지에 컨트롤러와 DTO를 두고, 여러 컨트롤러가 함께 쓰는 코드는 `support` 아래에 `auth`(요청 사용자), `concurrency`(동시 처리 제한), `error`(오류 응답), `logging`(요청 로그), `response`(공통 응답), `trace`(추적 헤더)처럼 용도별로 둔다. 영속성 어댑터도 `order`, `product`처럼 도메인별로 나누고, 모듈 전체에 적용하는 설정은 `config` 아래에 `datasource`(DB 연결)처럼, 여러 도메인이 함께 쓰는 코드는 `support` 아래에 `conversion`(값 변환)처럼 용도별로 둔다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
+회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. Web API 어댑터는 `order`, `product`처럼 도메인별 패키지에 컨트롤러와 DTO를 두고, 여러 컨트롤러가 함께 쓰는 코드는 `support` 아래에 `auth`(요청 사용자), `concurrency`(동시 처리 제한), `error`(오류 응답), `logging`(요청 로그), `response`(공통 응답), `trace`(추적 헤더)처럼 용도별로 둔다. 영속성 어댑터도 `order`, `product`처럼 도메인별로 나누고, 모듈 전체에 적용하는 설정은 `config` 아래에 `auditing`(생성·수정 시각), `datasource`(DB 연결)처럼, 여러 도메인이 함께 쓰는 코드는 `support` 아래에 `conversion`(값 변환)처럼 용도별로 둔다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
 
 `application` 바로 아래의 패키지는 다음 네 가지다.
 
@@ -132,7 +132,7 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 진입 포트는 `application.port.in`에 둔다. 인터페이스 이름은 호출자가 쓸 역할을 드러내는 명사형으로 짓는다. 이름이 분명한 역할 하나는 `MemberRegister`, `MemberFinder`, `OrderPlacer`처럼 표현한다.
 
-같은 역할에서 함께 사용하는 유스케이스는 한 포트에 둘 수 있다. 예를 들어 `ProductManager`는 운영자의 상품 등록과 정보 수정을 제공하며, 판매 중지와 재개도 구현 시 같은 포트에 둔다. 목록과 상세 조회는 `ProductFinder`가 맡는다. 주문과 취소에 따른 재고 변경은 각 주문 유스케이스에서 처리한다.
+같은 역할에서 함께 사용하는 유스케이스는 한 포트에 둘 수 있다. 예를 들어 `ProductManager`는 운영자의 상품 등록과 정보 수정을 제공하며, 판매 중지와 재개, 삭제도 같은 포트에 둔다. 목록과 상세 조회는 `ProductFinder`가 맡는다. 주문과 취소에 따른 재고 변경은 각 주문 유스케이스에서 처리한다.
 
 메서드 이름은 용어사전의 도메인 동사를 사용한다. 상품 등록은 `ProductManager.register(command)`, 상품 정보 수정은 `ProductManager.updateInfo(productId, command)`, 주문하기는 `OrderPlacer.place(user, command)`, 주문 상세 조회는 `OrderFinder.find(user, orderId)`로 표현한다.
 
@@ -372,7 +372,7 @@ DB 연결은 HikariCP 커넥션 풀로 관리한다. 쿼리와 트랜잭션의 �
 | 상품(재고, 가격, 판매 상태) | `ProductRepository.findByIdForUpdate`로 읽으면서 잠근다(`SELECT ... FOR UPDATE`) | 인기 상품은 주문이 자주 겹치고, 겹쳐도 재고가 있으면 모두 성공해야 하므로 차례로 처리한다 |
 | 주문 상태 | `orders.version`을 비교한다 | 겹치는 일이 드물고, 겹치면 하나만 성공해야 한다 |
 
-- 상품을 바꾸는 모든 유스케이스(주문, 취소, 정보 수정, 판매 중지·재개)는 `findByIdForUpdate`로 읽는다. 한 곳이라도 잠그지 않고 읽어 저장하면 그사이 바뀐 재고를 덮어쓴다.
+- 상품을 바꾸는 모든 유스케이스(주문, 취소, 정보 수정, 판매 중지·재개, 삭제)는 `findByIdForUpdate`로 읽는다. 취소만 삭제된 상품의 재고도 복원하도록 `findByIdForUpdateIncludingDeleted`로 읽는다. 한 곳이라도 잠그지 않고 읽어 저장하면 그사이 바뀐 재고를 덮어쓴다.
 - 잠그는 조회는 컨트롤러도 쓰는 `ProductFinder`에 두지 않고, 변경하는 서비스가 쓰기 트랜잭션 안에서 저장소를 직접 부른다.
 - 여러 상품은 상품 ID 순서로 잠근다. 순서가 다르면 서로 기다리다 교착에 빠진다.
 - 잠금은 트랜잭션이 끝나면 풀린다. 기다리는 요청도 DB 연결을 차지하므로, 회원 조회처럼 오래 걸리는 일은 잠그기 전에 끝낸다. 트랜잭션 제한 시간을 넘게 기다리면 `503`으로 응답한다.
@@ -380,5 +380,5 @@ DB 연결은 HikariCP 커넥션 풀로 관리한다. 쿼리와 트랜잭션의 �
 - 한 상품에 주문이 크게 몰려 기다리는 시간이 문제가 되면 재고를 여러 행으로 나누거나 조건부 `UPDATE`로 바꾸는 방법을 검토한다.
 
 - **주문하기** — 필요한 회원 조회를 마친 뒤 상품을 잠그고, 판매 상태·가격·재고를 MySQL 기준으로 확인한다. 유스케이스는 확인한 상품 가격과 주문 수량을 `PlaceOrderCommand`에 담아 `Order.place(command, orderedAt)`를 호출한다. 모든 상품의 재고 차감과 주문 저장을 함께 커밋한다. 한 항목이라도 실패하면 전체를 롤백한다.
-- **주문 취소** — 요청 회원의 주문을 조회하고 `Order.cancel()`로 주문 완료 상태를 확인해 취소한 뒤, 주문을 먼저 저장하고 재고를 복원한다. 주문 저장의 버전 검사에서 동시 취소 중 한 요청만 통과하므로 재고는 한 번만 복원된다. 같은 상품의 항목은 합쳐서 상품 ID 순서로 `Product.increaseStock`을 호출하며, 판매 중지 상품도 복원한다. 취소 상태 변경과 재고 복원은 하나의 트랜잭션으로 커밋한다.
+- **주문 취소** — 요청 회원의 주문을 조회하고 `Order.cancel()`로 주문 완료 상태를 확인해 취소한 뒤, 주문을 먼저 저장하고 재고를 복원한다. 주문 저장의 버전 검사에서 동시 취소 중 한 요청만 통과하므로 재고는 한 번만 복원된다. 같은 상품의 항목은 합쳐서 상품 ID 순서로 `Product.increaseStock`을 호출하며, 판매 중지되거나 삭제된 상품도 복원한다. 취소 상태 변경과 재고 복원은 하나의 트랜잭션으로 커밋한다.
 - **알림** — `OrderNotificationService`는 [커밋 후 비동기 처리](#커밋-후-비동기-처리) 규칙에 따라 주문 완료가 커밋되면 별도 스레드에서 `OrderNotificationSender`에 알림톡 발송을 요청한다. 더미 어댑터는 주문 ID만 로그에 기록한다. 발송에 실패하면 주문은 커밋된 상태로 남고 오류를 로그에 기록한다. 주문 취소와 발송 알림도 해당 주문 변경이 커밋된 뒤 처리한다. 주문자 휴대폰 번호는 알림 단계에서 `MemberClient`로 조회하며, 회원 조회에 실패해도 주문 변경은 커밋된 상태로 남는다.

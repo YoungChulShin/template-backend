@@ -25,8 +25,8 @@ class MemberSchemaMigrationTest extends MySqlContainerTest {
     @Test
     @DisplayName("같은 휴대폰 번호로 두 번째 회원을 저장하면 유일 제약이 적용된다")
     void rejectsDuplicatePhoneNumber() throws SQLException {
-        var insert = "INSERT INTO members (name, phone_number, gender, registered_at) "
-                + "VALUES ('김민수', '01012345678', 'MALE', UTC_TIMESTAMP(6))";
+        var insert = "INSERT INTO members (name, phone_number, gender, registered_at, created_at, updated_at) "
+                + "VALUES ('김민수', '01012345678', 'MALE', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))";
 
         try (var connection =
                         DriverManager.getConnection(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword());
@@ -39,7 +39,7 @@ class MemberSchemaMigrationTest extends MySqlContainerTest {
     }
 
     @Test
-    @DisplayName("회원 식별자와 모든 가입 정보 컬럼은 필수다")
+    @DisplayName("회원 식별자와 모든 가입 정보, 생성·수정 시각 컬럼은 필수다")
     void requiresAllMemberColumns() throws SQLException {
         var query = """
                 SELECT column_name FROM information_schema.columns
@@ -55,7 +55,9 @@ class MemberSchemaMigrationTest extends MySqlContainerTest {
             while (result.next()) {
                 columns.add(result.getString(1));
             }
-            assertThat(columns).containsExactlyInAnyOrder("id", "name", "phone_number", "gender", "registered_at");
+            assertThat(columns)
+                    .containsExactlyInAnyOrder(
+                            "id", "name", "phone_number", "gender", "registered_at", "created_at", "updated_at");
         }
     }
 }

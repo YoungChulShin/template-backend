@@ -24,6 +24,7 @@ import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -122,6 +123,19 @@ public class ProductController {
                     @PathVariable("productId")
                     long productId) {
         productManager.resumeSale(productId);
+
+        return ApiResponse.ok();
+    }
+
+    @DeleteMapping("/{productId}")
+    @Operation(summary = "상품 삭제", operationId = "deleteProduct", description = "삭제한 상품은 되살릴 수 없다. 이미 받은 주문에는 영향이 없다.")
+    @ApiErrors({ErrorCode.INVALID_REQUEST, ErrorCode.PRODUCT_NOT_FOUND})
+    ApiResponse<Void> delete(
+            @Parameter(description = "상품 ID", example = "42")
+                    @Min(value = 1, message = "상품 ID는 1 이상이어야 합니다.")
+                    @PathVariable("productId")
+                    long productId) {
+        productManager.delete(productId);
 
         return ApiResponse.ok();
     }

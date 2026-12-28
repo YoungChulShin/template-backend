@@ -35,7 +35,7 @@ class MemberTest {
 
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> Member.of(id, command.name(), command.phoneNumber(), command.gender(), registeredAt))
-                .withMessage("회원 ID는 0보다 커야 합니다.");
+                .withMessage("ID는 0보다 커야 합니다.");
     }
 
     @ParameterizedTest

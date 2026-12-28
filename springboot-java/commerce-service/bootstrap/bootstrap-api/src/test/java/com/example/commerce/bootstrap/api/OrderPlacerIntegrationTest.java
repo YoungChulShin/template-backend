@@ -145,6 +145,21 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     }
 
     @Test
+    @DisplayName("삭제된 상품이 섞인 주문은 상품 없음으로 거부하고 다른 상품의 재고도 바꾸지 않는다")
+    void rejectsDeletedProduct() {
+        var productId = registerProduct();
+        var deletedId = registerProduct();
+        client.delete().uri("/api/v1/products/{productId}", deletedId).exchange();
+
+        var result = placeOrder("42", """
+                {"items":[{"productId":%d,"quantity":1},{"productId":%d,"quantity":1}]}
+                """.formatted(productId, deletedId));
+
+        assertProblem(result, HttpStatus.NOT_FOUND, "PRODUCT_NOT_FOUND");
+        assertThat(readProduct(productId).stockQuantity()).isEqualTo(20);
+    }
+
+    @Test
     @DisplayName("같은 회원이 다시 주문하면 회원 서비스를 호출하지 않고 캐시한 회원을 쓴다")
     void cachesFoundMember() {
         var productId = registerProduct();

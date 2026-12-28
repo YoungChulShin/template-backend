@@ -25,7 +25,7 @@ public final class FakeProductRepository implements ProductRepository {
 
     @Override
     public Optional<Product> findById(long id) {
-        return Optional.ofNullable(savedProduct).filter(product -> Objects.equals(product.getId(), id));
+        return findByIdForUpdateIncludingDeleted(id).filter(product -> !product.isDeleted());
     }
 
     @Override
@@ -34,8 +34,14 @@ public final class FakeProductRepository implements ProductRepository {
     }
 
     @Override
+    public Optional<Product> findByIdForUpdateIncludingDeleted(long id) {
+        return Optional.ofNullable(savedProduct).filter(product -> Objects.equals(product.getId(), id));
+    }
+
+    @Override
     public Slice<Product> findAll(ProductSearch search) {
         var products = Optional.ofNullable(savedProduct)
+                .filter(product -> !product.isDeleted())
                 .filter(product -> search.saleStatus()
                         .map(status -> status == product.getSaleStatus())
                         .orElse(true))

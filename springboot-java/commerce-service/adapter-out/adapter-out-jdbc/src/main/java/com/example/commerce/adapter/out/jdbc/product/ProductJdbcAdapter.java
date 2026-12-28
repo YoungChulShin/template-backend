@@ -1,6 +1,7 @@
 package com.example.commerce.adapter.out.jdbc.product;
 
 import com.example.commerce.adapter.out.jdbc.support.conversion.StoredMoney;
+import com.example.commerce.application.domain.EntityStatus;
 import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.product.ProductSearch;
 import com.example.commerce.application.domain.product.exception.ProductNotFoundException;
@@ -28,13 +29,21 @@ class ProductJdbcAdapter implements ProductRepository {
 
     @Override
     public Optional<Product> findById(long id) {
-        return repository.findById(id);
+        return repository.findByIdAndEntityStatus(id, EntityStatus.ACTIVE);
     }
 
     /** 트랜잭션이 없으면 읽자마자 잠금이 풀리므로 쓰기 트랜잭션 안에서만 부를 수 있다. */
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<Product> findByIdForUpdate(long id) {
+        requireWritableTransaction();
+
+        return repository.findWithLockByIdAndEntityStatus(id, EntityStatus.ACTIVE);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<Product> findByIdForUpdateIncludingDeleted(long id) {
         requireWritableTransaction();
 
         return repository.findWithLockById(id);
@@ -46,8 +55,10 @@ class ProductJdbcAdapter implements ProductRepository {
         var pageable = PageRequest.of(0, search.size(), Sort.by("id"));
         long lastProductId = search.lastProductId().orElse(0L);
         var result = search.saleStatus()
-                .map(status -> repository.findAllBySaleStatusAndIdGreaterThan(status, lastProductId, pageable))
-                .orElseGet(() -> repository.findAllByIdGreaterThan(lastProductId, pageable));
+                .map(status -> repository.findAllByEntityStatusAndSaleStatusAndIdGreaterThan(
+                        EntityStatus.ACTIVE, status, lastProductId, pageable))
+                .orElseGet(() ->
+                        repository.findAllByEntityStatusAndIdGreaterThan(EntityStatus.ACTIVE, lastProductId, pageable));
 
         return new Slice<>(result.getContent(), result.hasNext());
     }
@@ -60,7 +71,7 @@ class ProductJdbcAdapter implements ProductRepository {
         return reload(repository.save(product));
     }
 
-    /** 정보 수정, 판매 상태 변경, 주문, 취소가 모두 이 메서드로 저장하므로 여기에서 상품 캐시를 지운다. */
+    /** 정보 수정, 판매 상태 변경, 삭제, 주문, 취소가 모두 이 메서드로 저장하므로 여기에서 상품 캐시를 지운다. */
     @Override
     @CacheEvict(cacheManager = CacheManagers.SHARED, cacheNames = CacheNames.PRODUCT_DETAIL, key = "#product.id")
     @Transactional(propagation = Propagation.MANDATORY)
