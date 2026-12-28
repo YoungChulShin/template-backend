@@ -12,7 +12,6 @@ import com.example.commerce.application.domain.order.OrderStatus;
 import com.example.commerce.application.domain.user.User;
 import com.example.commerce.application.port.in.order.OrderCanceler;
 import com.example.commerce.application.port.in.order.OrderFinder;
-import com.example.commerce.application.port.in.order.OrderManager;
 import com.example.commerce.application.port.in.order.OrderPlacer;
 import com.example.commerce.application.support.error.ErrorCode;
 import io.swagger.v3.oas.annotations.Operation;
@@ -43,7 +42,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class OrderController {
     private final OrderPlacer orderPlacer;
     private final OrderFinder orderFinder;
-    private final OrderManager orderManager;
     private final OrderCanceler orderCanceler;
 
     @PostMapping
@@ -111,45 +109,6 @@ public class OrderController {
         var search = new OrderSearch(Optional.ofNullable(status), page, size);
 
         return ApiResponse.ok(PageResponse.of(orderFinder.findAll(user, search), ListOrdersResponse::from));
-    }
-
-    @PostMapping("/{orderId}/ship")
-    @Operation(
-            summary = "주문 발송 처리",
-            operationId = "shipOrder",
-            description = "운영자가 주문 완료 상태의 주문을 배송 중으로 바꾼다. 커밋 후 주문자에게 발송 알림톡을 보내며, 알림 실패는 처리 결과에 영향을 주지 않는다.")
-    @ApiErrors({
-        ErrorCode.INVALID_REQUEST,
-        ErrorCode.ORDER_NOT_FOUND,
-        ErrorCode.ORDER_STATUS_NOT_ALLOWED,
-        ErrorCode.ORDER_CONCURRENT_MODIFICATION
-    })
-    ApiResponse<Void> ship(
-            @Parameter(description = "주문 ID", example = "86")
-                    @Min(value = 1, message = "주문 ID는 1 이상이어야 합니다.")
-                    @PathVariable("orderId")
-                    long orderId) {
-        orderManager.ship(orderId);
-
-        return ApiResponse.ok();
-    }
-
-    @PostMapping("/{orderId}/deliver")
-    @Operation(summary = "주문 배송 완료 처리", operationId = "deliverOrder", description = "운영자가 배송 중 상태의 주문을 배송 완료로 바꾼다.")
-    @ApiErrors({
-        ErrorCode.INVALID_REQUEST,
-        ErrorCode.ORDER_NOT_FOUND,
-        ErrorCode.ORDER_STATUS_NOT_ALLOWED,
-        ErrorCode.ORDER_CONCURRENT_MODIFICATION
-    })
-    ApiResponse<Void> deliver(
-            @Parameter(description = "주문 ID", example = "86")
-                    @Min(value = 1, message = "주문 ID는 1 이상이어야 합니다.")
-                    @PathVariable("orderId")
-                    long orderId) {
-        orderManager.deliver(orderId);
-
-        return ApiResponse.ok();
     }
 
     @PostMapping("/{orderId}/cancel")

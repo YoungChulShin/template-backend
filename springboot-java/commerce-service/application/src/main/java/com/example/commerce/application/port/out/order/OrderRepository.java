@@ -1,10 +1,12 @@
 package com.example.commerce.application.port.out.order;
 
+import com.example.commerce.application.domain.order.AdminOrderSearch;
 import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderSummary;
 import com.example.commerce.application.domain.order.exception.OrderConcurrentModificationException;
 import com.example.commerce.application.support.page.Page;
+import com.example.commerce.application.support.page.Slice;
 import java.util.Optional;
 
 /** 주문 저장 및 조회 */
@@ -22,4 +24,7 @@ public interface OrderRepository {
 
     /** 주문자의 주문 요약을 최신순(ID 내림차순)으로 반환한다. */
     Page<OrderSummary> findAll(long memberId, OrderSearch search);
+
+    /** 모든 회원의 주문 요약을 최신순(ID 내림차순)으로 반환한다. */
+    Slice<OrderSummary> findAll(AdminOrderSearch search);
 }

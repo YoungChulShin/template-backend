@@ -46,10 +46,10 @@
 | DATA-6 트랜잭션 범위 | 완료 | `OrderModifyService` | `OrderPlacerIntegrationTest`, `OrderCancelIntegrationTest` |
 | DATA-7 주문 동시 변경 | 완료 | `OrderJdbcRepository.updateStatus`의 버전 조건 | `OrderRepositoryTest`, `OrderCancelIntegrationTest`, `OrderShipIntegrationTest` |
 | DATA-8 재고 동시 변경 | 완료 | `ProductRepository.findByIdForUpdate`의 비관적 잠금. 교착은 `SERVICE_UNAVAILABLE`로 응답한다 | `StockConcurrencyIntegrationTest`, `OrderIdempotencyIntegrationTest` |
-| DATA-9 목록 조회 | 테스트 필요 | 상품은 쿼리 한 번, 주문은 목록과 전체 건수 두 번 | 코드에서 확인했다 |
+| DATA-9 목록 조회 | 테스트 필요 | 상품과 운영자 주문은 쿼리 한 번, 내 주문은 목록과 전체 건수 두 번 | 코드에서 확인했다 |
 | DATA-10 생성·수정 시각 | 완료 | `BaseEntity`, `JdbcAuditingConfiguration`, `OrderJdbcRepository.updateStatus` | `MemberRepositoryTest`, `ProductRepositoryTest`, `OrderRepositoryTest` |
 | DATA-11 삭제 | 완료 | `StatefulEntity`, `ProductJdbcAdapter`, `ProductRepository.findByIdForUpdateIncludingDeleted` | `ProductDeleteIntegrationTest`, `OrderPlacerIntegrationTest` |
-| DATA-12 무중단 스키마 변경 | 테스트 필요 | `V10__add_products_entity_status.sql`부터 지킨다 | 리뷰에서 본다. 규칙을 정하기 전에 생성·수정 시각을 추가한 회원 V2, 상품·주문 V8과 V9는 지키지 않아, 적용하는 동안 이전 서버를 멈춰야 한다 |
+| DATA-12 무중단 스키마 변경 | 테스트 필요 | `V10__add_products_entity_status.sql`부터 지킨다 | 리뷰에서 본다. 규칙을 정하기 전에 생성·수정 시각을 추가한 회원 V2, 상품·주문 V8과 V9는 지키지 않아, 적용하는 동안 이전 서버를 멈춰야 한다. 상품·주문 V11은 기존 주문항목을 한 번에 채우므로, 주문이 많은 DB에서는 적용하는 동안 주문이 늦어지거나 실패할 수 있다 |
 
 ## 캐시
 

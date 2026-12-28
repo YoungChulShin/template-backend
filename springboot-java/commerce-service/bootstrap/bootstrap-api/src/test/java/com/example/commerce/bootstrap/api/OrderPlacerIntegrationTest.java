@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.awaitility.Awaitility.await;
 
+import com.example.commerce.application.domain.order.AdminOrderSearch;
 import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.OrderSearch;
 import com.example.commerce.application.domain.order.OrderSummary;
@@ -15,6 +16,7 @@ import com.example.commerce.application.port.out.member.MemberClient;
 import com.example.commerce.application.port.out.notification.OrderNotificationSender;
 import com.example.commerce.application.port.out.order.OrderRepository;
 import com.example.commerce.application.support.page.Page;
+import com.example.commerce.application.support.page.Slice;
 import com.example.commerce.bootstrap.api.testsupport.ProductHttpIntegrationTest;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -142,6 +144,59 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         assertThat(memberRequestTraceparents)
                 .filteredOn(traceparent -> traceparent.contains(traceId))
                 .hasSize(1);
+    }
+
+    @Test
+    @DisplayName("주문한 뒤 상품 이름을 바꿔도 주문에는 주문할 때의 이름이 남는다")
+    void keepsProductNameAtOrderTime() {
+        var productId = registerProduct();
+        var orderId = placeOrder("42", "{\"items\":[{\"productId\":%d,\"quantity\":1}]}".formatted(productId))
+                .returnResult(bodyOf(PlacedOrderResponse.class))
+                .getResponseBody()
+                .data()
+                .orderId();
+        client.patch()
+                .uri("/api/v1/products/{productId}", productId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"컵\",\"price\":1}")
+                .exchange();
+
+        var found = client.get()
+                .uri("/api/v1/orders/{orderId}", orderId)
+                .header("User-Id", "42")
+                .exchange();
+
+        assertThat(RestTestClientResponse.from(found))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.data.items[0].productName")
+                .isEqualTo("텀블러");
+        assertThat(readProduct(productId).name()).isEqualTo("컵");
+    }
+
+    @Test
+    @DisplayName("수량을 문자열로 보내면 400으로 거부하고 요청 키를 쓰지 않아, 같은 키로 바로 주문할 수 있다")
+    void rejectsQuotedQuantity() {
+        var productId = registerProduct();
+        var key = UUID.randomUUID().toString();
+
+        assertProblem(
+                placeOrderWithKey(key, "{\"items\":[{\"productId\":%d,\"quantity\":\"1\"}]}".formatted(productId)),
+                HttpStatus.BAD_REQUEST,
+                "INVALID_REQUEST");
+
+        var retried = placeOrderWithKey(key, "{\"items\":[{\"productId\":%d,\"quantity\":1}]}".formatted(productId));
+        assertThat(RestTestClientResponse.from(retried)).hasStatus(HttpStatus.CREATED);
+    }
+
+    private RestTestClient.ResponseSpec placeOrderWithKey(String key, String body) {
+        return client.post()
+                .uri("/api/v1/orders")
+                .header("User-Id", "42")
+                .header("Idempotency-Key", key)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .exchange();
     }
 
     @Test
@@ -447,6 +502,11 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
                 @Override
                 public Page<OrderSummary> findAll(long memberId, OrderSearch search) {
                     return delegate.findAll(memberId, search);
+                }
+
+                @Override
+                public Slice<OrderSummary> findAll(AdminOrderSearch search) {
+                    return delegate.findAll(search);
                 }
             };
         }

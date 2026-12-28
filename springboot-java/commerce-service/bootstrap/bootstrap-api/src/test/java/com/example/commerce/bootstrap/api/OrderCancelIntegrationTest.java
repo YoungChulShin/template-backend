@@ -122,8 +122,9 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
     void rejectsCancelingShippedOrder() {
         var productId = registerProduct();
         var orderId = placeOrder(productId);
-        var shipped =
-                client.post().uri("/api/v1/orders/{orderId}/ship", orderId).exchange();
+        var shipped = client.post()
+                .uri("/api/v1/admin/orders/{orderId}/ship", orderId)
+                .exchange();
         assertThat(RestTestClientResponse.from(shipped)).hasStatus(HttpStatus.OK);
 
         assertProblem(cancel(orderId, "42"), HttpStatus.CONFLICT, "ORDER_STATUS_NOT_ALLOWED");

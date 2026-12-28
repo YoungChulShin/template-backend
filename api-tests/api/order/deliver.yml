@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{commerceUrl}}/api/v1/orders/:orderId/deliver"
+  url: "{{commerceUrl}}/api/v1/admin/orders/:orderId/deliver"
   params:
     - name: orderId
       value: "{{orderId}}"

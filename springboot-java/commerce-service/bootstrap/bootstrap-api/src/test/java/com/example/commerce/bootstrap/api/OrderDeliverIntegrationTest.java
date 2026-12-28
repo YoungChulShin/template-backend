@@ -64,7 +64,7 @@ class OrderDeliverIntegrationTest extends OrderHttpIntegrationTest {
         var response = client.get().uri("/v3/api-docs").exchange();
         var document =
                 assertThat(RestTestClientResponse.from(response)).hasStatusOk().bodyJson();
-        var operation = "$.paths['/api/v1/orders/{orderId}/deliver'].post";
+        var operation = "$.paths['/api/v1/admin/orders/{orderId}/deliver'].post";
 
         document.extractingPath(operation + ".operationId").isEqualTo("deliverOrder");
         document.hasPath(operation + ".responses['200']");
@@ -74,7 +74,9 @@ class OrderDeliverIntegrationTest extends OrderHttpIntegrationTest {
     }
 
     private RestTestClient.ResponseSpec post(Object orderId, String action) {
-        return client.post().uri("/api/v1/orders/{orderId}/" + action, orderId).exchange();
+        return client.post()
+                .uri("/api/v1/admin/orders/{orderId}/" + action, orderId)
+                .exchange();
     }
 
     private String status(long orderId) {

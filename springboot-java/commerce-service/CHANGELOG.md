@@ -1,5 +1,12 @@
 ## 변경 이력
 
+### v0.22.0 (2026-12-28)
+
+- 주문 상세의 주문항목에 주문할 때의 상품 이름 `productName`을 추가했다. 이후 상품 이름을 바꾸거나 상품을 삭제해도 바뀌지 않는다.
+- 운영자가 모든 회원의 주문을 조회하는 `GET /api/v1/admin/orders`와 `GET /api/v1/admin/orders/{orderId}`를 추가했다. 목록은 상태로 거를 수 있고, 마지막으로 받은 주문의 ID를 `lastOrderId`로 보내 이어서 조회한다.
+- 운영자가 쓰는 주문 발송과 배송 완료의 주소를 `POST /api/v1/admin/orders/{orderId}/ship`, `POST /api/v1/admin/orders/{orderId}/deliver`로 옮겼다. 이전 주소는 `404`를 반환한다.
+- 본문의 값이 명세와 타입이 다르면 `400 INVALID_REQUEST`를 반환한다. 전에는 문자열 자리의 숫자나 숫자 자리의 문자열을 바꿔서 받았다.
+
 ### v0.21.0 (2026-12-28)
 
 - 상품 삭제 `DELETE /api/v1/products/{productId}`를 추가했다. 삭제한 상품은 목록에서 빠지고, 조회·수정·판매 중지와 재개·주문·삭제하면 `404 PRODUCT_NOT_FOUND`를 반환한다. 이미 받은 주문은 그대로 조회하고 취소할 수 있다.

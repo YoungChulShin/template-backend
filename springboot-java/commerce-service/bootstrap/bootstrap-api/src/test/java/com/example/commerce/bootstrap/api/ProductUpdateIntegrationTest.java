@@ -16,6 +16,21 @@ import org.springframework.test.web.servlet.client.assertj.RestTestClientRespons
 @DisplayName("상품 정보 수정 HTTP 통합 테스트")
 class ProductUpdateIntegrationTest extends ProductHttpIntegrationTest {
     @Test
+    @DisplayName("가격을 문자열로 보내면 400으로 거부하고 상품을 바꾸지 않는다")
+    void rejectsQuotedPrice() {
+        var productId = registerProduct();
+
+        var result = client.patch()
+                .uri("/api/v1/products/{productId}", productId)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"컵\",\"price\":\"1\"}")
+                .exchange();
+
+        assertThat(RestTestClientResponse.from(result)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(readProduct(productId).name()).isEqualTo("텀블러");
+    }
+
+    @Test
     @DisplayName("상품 이름과 가격을 수정하면 200과 수정된 정보를 반환한다")
     void updatesProductInfo() {
         var productId = registerProduct();

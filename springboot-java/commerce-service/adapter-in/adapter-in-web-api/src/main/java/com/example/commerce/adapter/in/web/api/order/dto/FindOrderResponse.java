@@ -39,6 +39,9 @@ public record FindOrderResponse(
             @Schema(description = "상품 ID", minimum = "1", example = "10")
             long productId,
 
+            @Schema(description = "주문 시점의 상품 이름", example = "텀블러")
+            String productName,
+
             @Schema(description = "주문 시점의 상품 한 개 가격", example = "12500.50")
             BigDecimal orderPrice,
 
@@ -50,6 +53,7 @@ public record FindOrderResponse(
         static Item from(OrderItem item) {
             return new Item(
                     item.getProductId(),
+                    item.getProductName(),
                     item.getOrderPrice().getAmount(),
                     item.getQuantity(),
                     item.getItemAmount().getAmount());

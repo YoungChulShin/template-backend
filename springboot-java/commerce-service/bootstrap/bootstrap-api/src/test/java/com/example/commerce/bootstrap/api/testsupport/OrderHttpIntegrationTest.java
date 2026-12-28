@@ -22,8 +22,8 @@ public abstract class OrderHttpIntegrationTest extends ProductHttpIntegrationTes
         var command = new PlaceOrderCommand(
                 memberId,
                 List.of(
-                        new PlaceOrderCommand.Item(productId, price, 2),
-                        new PlaceOrderCommand.Item(productId, price, 1)));
+                        new PlaceOrderCommand.Item(productId, "텀블러", price, 2),
+                        new PlaceOrderCommand.Item(productId, "텀블러", price, 1)));
 
         return orders.save(Order.place(command, ORDERED_AT)).getId();
     }

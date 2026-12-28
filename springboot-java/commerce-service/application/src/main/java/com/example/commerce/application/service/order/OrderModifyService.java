@@ -4,7 +4,6 @@ import com.example.commerce.application.domain.order.Order;
 import com.example.commerce.application.domain.order.PlaceOrderCommand;
 import com.example.commerce.application.domain.order.event.OrderCanceled;
 import com.example.commerce.application.domain.order.event.OrderPlaced;
-import com.example.commerce.application.domain.order.event.OrderShipped;
 import com.example.commerce.application.domain.order.exception.OrderMemberNotFoundException;
 import com.example.commerce.application.domain.order.exception.OrderRequestDuplicatedException;
 import com.example.commerce.application.domain.product.Product;
@@ -12,7 +11,6 @@ import com.example.commerce.application.domain.product.exception.ProductNotFound
 import com.example.commerce.application.domain.user.User;
 import com.example.commerce.application.port.in.order.OrderCanceler;
 import com.example.commerce.application.port.in.order.OrderFinder;
-import com.example.commerce.application.port.in.order.OrderManager;
 import com.example.commerce.application.port.in.order.OrderPlacementCommand;
 import com.example.commerce.application.port.in.order.OrderPlacer;
 import com.example.commerce.application.port.out.member.MemberClient;
@@ -37,7 +35,7 @@ import org.springframework.util.Assert;
 
 @Service
 @RequiredArgsConstructor
-public class OrderModifyService implements OrderPlacer, OrderManager, OrderCanceler {
+public class OrderModifyService implements OrderPlacer, OrderCanceler {
     private final MemberClient memberClient;
     private final OrderFinder orderFinder;
     private final ProductRepository productRepository;
@@ -91,7 +89,8 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
             var product = findIn(products, item.productId());
             product.decreaseStock(item.quantity());
 
-            orderItems.add(new PlaceOrderCommand.Item(product.getId(), product.getPrice(), item.quantity()));
+            orderItems.add(new PlaceOrderCommand.Item(
+                    product.getId(), product.getName(), product.getPrice(), item.quantity()));
         }
 
         var order = Order.place(new PlaceOrderCommand(memberId, orderItems), Instant.now());
@@ -102,28 +101,6 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
         events.publishEvent(new OrderPlaced(saved.getId(), saved.getMemberId(), saved.getOrderedAt()));
 
         return saved;
-    }
-
-    @Override
-    @Transactional
-    public void ship(long orderId) {
-        var order = orderFinder.find(orderId);
-
-        order.ship();
-
-        orderRepository.update(order);
-
-        events.publishEvent(new OrderShipped(orderId, order.getMemberId()));
-    }
-
-    @Override
-    @Transactional
-    public void deliver(long orderId) {
-        var order = orderFinder.find(orderId);
-
-        order.deliver();
-
-        orderRepository.update(order);
     }
 
     @Override

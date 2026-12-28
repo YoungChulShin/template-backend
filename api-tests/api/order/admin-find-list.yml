@@ -1,0 +1,33 @@
+info:
+  name: 운영자 주문 목록 조회
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{commerceUrl}}/api/v1/admin/orders?size=20"
+  params:
+    - name: size
+      value: "20"
+      type: query
+    - name: status
+      value: ORDERED
+      type: query
+      disabled: true
+    - name: lastOrderId
+      value: "{{orderId}}"
+      type: query
+      disabled: true
+
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true

@@ -153,7 +153,7 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
         var response = client.get().uri("/v3/api-docs").exchange();
         var document =
                 assertThat(RestTestClientResponse.from(response)).hasStatusOk().bodyJson();
-        var operation = "$.paths['/api/v1/orders/{orderId}/ship'].post";
+        var operation = "$.paths['/api/v1/admin/orders/{orderId}/ship'].post";
 
         document.extractingPath(operation + ".operationId").isEqualTo("shipOrder");
         document.hasPath(operation + ".responses['200']");
@@ -163,7 +163,7 @@ class OrderShipIntegrationTest extends OrderHttpIntegrationTest {
     }
 
     private RestTestClient.ResponseSpec ship(Object orderId) {
-        return client.post().uri("/api/v1/orders/{orderId}/ship", orderId).exchange();
+        return client.post().uri("/api/v1/admin/orders/{orderId}/ship", orderId).exchange();
     }
 
     private String status(long orderId, long memberId) {

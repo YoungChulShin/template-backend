@@ -60,6 +60,7 @@ CREATE TABLE orders (
     updated_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     INDEX idx_orders_member_id_id (member_id, id),
+    INDEX idx_orders_status_id (status, id),
     CONSTRAINT ck_orders_member_id CHECK (member_id > 0),
     CONSTRAINT ck_orders_status CHECK (status IN ('ORDERED', 'SHIPPING', 'DELIVERED', 'CANCELED'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -70,6 +71,7 @@ CREATE TABLE order_items (
     product_id BIGINT NOT NULL,
     order_price DECIMAL(19, 2) NOT NULL,
     quantity INT NOT NULL,
+    product_name VARCHAR(255) NOT NULL DEFAULT '',
     PRIMARY KEY (id),
     INDEX idx_order_items_order_id (order_id),
     CONSTRAINT fk_order_items_order FOREIGN KEY (order_id) REFERENCES orders (id),
@@ -80,6 +82,7 @@ CREATE TABLE order_items (
 ```
 
 - `products.entity_status`는 삭제 여부다. 예전 주문항목이 참조하므로 행을 지우지 않는다. 삭제할 수 있는 테이블에만 둔다.
+- `order_items.product_name`은 주문할 때의 상품 이름이다. 주문을 저장할 때 항상 값을 넣는다. 기본값은 [무중단 스키마 변경](backend.md#데이터)을 위한 것이다. 배포하는 동안 이전 서버가 받은 주문은 빈 문자열로 남으므로, 모든 서버를 바꾼 뒤 다음 배포에서 다시 채운다.
 - `orders.version`은 주문을 동시에 바꾸는 것을 막는다. 주문을 바꿀 때 읽은 값과 비교하고 1 올린다.
 - `orders.member_id`는 다른 서비스의 회원을 가리키므로 외래 키를 두지 않는다.
 - 주문 총액은 저장하지 않고 `order_price × quantity`의 합으로 구한다.
