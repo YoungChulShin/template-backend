@@ -21,7 +21,7 @@ class ProductUpdateIntegrationTest extends ProductHttpIntegrationTest {
         var productId = registerProduct();
 
         var result = client.patch()
-                .uri("/api/v1/products/{productId}", productId)
+                .uri("/api/v1/admin/products/{productId}", productId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("{\"name\":\"컵\",\"price\":\"1\"}")
                 .exchange();
@@ -89,7 +89,7 @@ class ProductUpdateIntegrationTest extends ProductHttpIntegrationTest {
         var response =
                 RestTestClientResponse.from(client.get().uri("/v3/api-docs").exchange());
         var document = assertThat(response).hasStatusOk().bodyJson();
-        var operation = "$.paths['/api/v1/products/{productId}'].patch";
+        var operation = "$.paths['/api/v1/admin/products/{productId}'].patch";
 
         document.extractingPath(operation + ".operationId").isEqualTo("updateProductInfo");
         document.hasPath(operation + ".responses['200'].content['application/json'].schema");
@@ -99,7 +99,7 @@ class ProductUpdateIntegrationTest extends ProductHttpIntegrationTest {
 
     private RestTestClient.ResponseSpec update(Object productId, String requestBody) {
         return client.patch()
-                .uri("/api/v1/products/{productId}", productId)
+                .uri("/api/v1/admin/products/{productId}", productId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(requestBody)
                 .exchange();

@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -22,6 +23,31 @@ import org.springframework.test.web.servlet.client.assertj.RestTestClientRespons
 
 @DisplayName("상품 등록 HTTP 통합 테스트")
 class ProductRegistrationIntegrationTest extends ProductHttpIntegrationTest {
+    @ParameterizedTest
+    @CsvSource({
+        "POST, /api/v1/products, 405, METHOD_NOT_ALLOWED",
+        "PATCH, /api/v1/products/1, 405, METHOD_NOT_ALLOWED",
+        "DELETE, /api/v1/products/1, 405, METHOD_NOT_ALLOWED",
+        "POST, /api/v1/products/1/stop-sale, 404, RESOURCE_NOT_FOUND",
+        "POST, /api/v1/products/1/resume-sale, 404, RESOURCE_NOT_FOUND",
+        "POST, /api/v1/orders/1/ship, 404, RESOURCE_NOT_FOUND",
+        "POST, /api/v1/orders/1/deliver, 404, RESOURCE_NOT_FOUND"
+    })
+    @DisplayName("운영자 기능은 고객용 주소로 쓸 수 없다")
+    void rejectsAdminActionsOnCustomerPaths(HttpMethod method, String uri, int status, String code) {
+        var result = client.method(method)
+                .uri(uri)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"컵\",\"price\":1,\"stockQuantity\":1}")
+                .exchange();
+
+        assertThat(RestTestClientResponse.from(result))
+                .hasStatus(status)
+                .bodyJson()
+                .extractingPath("$.error.code")
+                .isEqualTo(code);
+    }
+
     @ParameterizedTest
     @ValueSource(
             strings = {
@@ -33,7 +59,7 @@ class ProductRegistrationIntegrationTest extends ProductHttpIntegrationTest {
     @DisplayName("값의 타입이 명세와 다르면 바꿔서 받지 않고 400을 반환한다")
     void rejectsMismatchedTypes(String body) {
         var result = client.post()
-                .uri("/api/v1/products")
+                .uri("/api/v1/admin/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .exchange();
@@ -94,7 +120,7 @@ class ProductRegistrationIntegrationTest extends ProductHttpIntegrationTest {
         var response =
                 RestTestClientResponse.from(client.get().uri("/v3/api-docs").exchange());
         var document = assertThat(response).hasStatusOk().bodyJson();
-        var operation = "$.paths['/api/v1/products'].post";
+        var operation = "$.paths['/api/v1/admin/products'].post";
 
         document.extractingPath(operation + ".operationId").isEqualTo("registerProduct");
         document.hasPath(operation + ".responses['201'].content['application/json'].schema");
@@ -137,7 +163,7 @@ class ProductRegistrationIntegrationTest extends ProductHttpIntegrationTest {
 
     private RestTestClient.ResponseSpec register(String requestBody) {
         return client.post()
-                .uri("/api/v1/products")
+                .uri("/api/v1/admin/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(requestBody)
                 .exchange();

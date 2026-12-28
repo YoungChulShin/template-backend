@@ -5,7 +5,7 @@ info:
 
 http:
   method: PATCH
-  url: "{{commerceUrl}}/api/v1/products/:productId"
+  url: "{{commerceUrl}}/api/v1/admin/products/:productId"
   params:
     - name: productId
       value: "{{productId}}"

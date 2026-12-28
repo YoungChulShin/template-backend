@@ -46,7 +46,7 @@ export const options = {
 export function setup() {
   const seed = Date.now().toString().slice(-8);
   const products = http
-    .batch(Array.from({ length: PRODUCTS }, (_, i) => post(`${COMMERCE}/api/v1/products`, { name: `부하 ${i}`, price: 1000, stockQuantity: 2000000000 })))
+    .batch(Array.from({ length: PRODUCTS }, (_, i) => post(`${COMMERCE}/api/v1/admin/products`, { name: `부하 ${i}`, price: 1000, stockQuantity: 2000000000 })))
     .map((response) => created(response).id)
     .sort((a, b) => a - b);
   const members =

@@ -156,7 +156,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
                 .data()
                 .orderId();
         client.patch()
-                .uri("/api/v1/products/{productId}", productId)
+                .uri("/api/v1/admin/products/{productId}", productId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("{\"name\":\"컵\",\"price\":1}")
                 .exchange();
@@ -204,7 +204,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
     void rejectsDeletedProduct() {
         var productId = registerProduct();
         var deletedId = registerProduct();
-        client.delete().uri("/api/v1/products/{productId}", deletedId).exchange();
+        client.delete().uri("/api/v1/admin/products/{productId}", deletedId).exchange();
 
         var result = placeOrder("42", """
                 {"items":[{"productId":%d,"quantity":1},{"productId":%d,"quantity":1}]}
@@ -284,7 +284,7 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
 
         assertProblem(placeOrder(42L, productId, 21), HttpStatus.CONFLICT, "INSUFFICIENT_STOCK");
         var stopped = client.post()
-                .uri("/api/v1/products/{productId}/stop-sale", productId)
+                .uri("/api/v1/admin/products/{productId}/stop-sale", productId)
                 .exchange();
         assertThat(RestTestClientResponse.from(stopped)).hasStatus(HttpStatus.OK);
         assertProblem(placeOrder(42L, productId, 1), HttpStatus.CONFLICT, "PRODUCT_NOT_ON_SALE");

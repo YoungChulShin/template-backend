@@ -100,7 +100,7 @@ class ProductListIntegrationTest extends ProductHttpIntegrationTest {
 
     private void stopSale(long productId) {
         var result = client.post()
-                .uri("/api/v1/products/{productId}/stop-sale", productId)
+                .uri("/api/v1/admin/products/{productId}/stop-sale", productId)
                 .exchange();
 
         assertThat(RestTestClientResponse.from(result)).hasStatusOk();

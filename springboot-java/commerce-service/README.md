@@ -25,7 +25,7 @@ java -jar bootstrap/bootstrap-api/build/libs/bootstrap-api.jar --server.port=180
 서버가 시작되면 상품을 등록할 수 있다. 성공 응답은 `201`과 상품 ID를 반환한다.
 
 ```sh
-curl -i http://127.0.0.1:18082/api/v1/products \
+curl -i http://127.0.0.1:18082/api/v1/admin/products \
   -H 'Content-Type: application/json' \
   -d '{"name":"텀블러","price":12500.50,"stockQuantity":20}'
 ```

@@ -52,7 +52,7 @@ class RequestFormatIntegrationTest extends HttpIntegrationTest {
     }
 
     private int post(BodyPublisher body, String accept) throws Exception {
-        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/products"))
+        var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1/admin/products"))
                 .header("Content-Type", "application/json")
                 .header("Accept", accept)
                 .POST(body)

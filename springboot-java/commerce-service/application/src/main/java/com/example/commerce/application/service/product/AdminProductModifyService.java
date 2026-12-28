@@ -4,7 +4,7 @@ import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.product.RegisterProductCommand;
 import com.example.commerce.application.domain.product.UpdateProductCommand;
 import com.example.commerce.application.domain.product.exception.ProductNotFoundException;
-import com.example.commerce.application.port.in.product.ProductManager;
+import com.example.commerce.application.port.in.product.AdminProductManager;
 import com.example.commerce.application.port.out.product.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-public class ProductModifyService implements ProductManager {
+public class AdminProductModifyService implements AdminProductManager {
     private final ProductRepository productRepository;
 
     @Override

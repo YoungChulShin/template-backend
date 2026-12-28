@@ -45,12 +45,12 @@ class ProductDeleteIntegrationTest extends OrderHttpIntegrationTest {
 
         assertNotFound(client.get().uri("/api/v1/products/{productId}", productId));
         assertNotFound(client.patch()
-                .uri("/api/v1/products/{productId}", productId)
+                .uri("/api/v1/admin/products/{productId}", productId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("{\"name\":\"컵\",\"price\":1}"));
-        assertNotFound(client.post().uri("/api/v1/products/{productId}/stop-sale", productId));
-        assertNotFound(client.post().uri("/api/v1/products/{productId}/resume-sale", productId));
-        assertNotFound(client.delete().uri("/api/v1/products/{productId}", productId));
+        assertNotFound(client.post().uri("/api/v1/admin/products/{productId}/stop-sale", productId));
+        assertNotFound(client.post().uri("/api/v1/admin/products/{productId}/resume-sale", productId));
+        assertNotFound(client.delete().uri("/api/v1/admin/products/{productId}", productId));
     }
 
     @Test
@@ -134,7 +134,9 @@ class ProductDeleteIntegrationTest extends OrderHttpIntegrationTest {
     }
 
     private RestTestClient.ResponseSpec delete(long productId) {
-        return client.delete().uri("/api/v1/products/{productId}", productId).exchange();
+        return client.delete()
+                .uri("/api/v1/admin/products/{productId}", productId)
+                .exchange();
     }
 
     private static void assertNotFound(RestTestClient.RequestHeadersSpec<?> request) {
