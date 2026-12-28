@@ -5,6 +5,7 @@
 - 이름 있는 제약과 인덱스는 이름까지 같게 만든다.
 - 시각은 UTC 값을 `DATETIME(6)`에 저장한다. 서버나 DB의 시간대 설정에 따라 값이 바뀌면 안 된다.
 - 상태는 영문 대문자 문자열로 저장한다.
+- 회원, 상품, 주문처럼 애그리거트 루트를 저장하는 테이블에는 생성 시각 `created_at`과 수정 시각 `updated_at`을 둔다. 주문항목은 주문과 함께 만들고 바뀌지 않으므로 두지 않는다. 규칙은 [DATA-10](backend.md#데이터)을 따른다.
 - 값의 규칙은 [도메인 정의](domain.md)를 따르고, 코드에서 먼저 검사한다. DB의 제약은 마지막 안전장치다.
 
 ## 회원 서비스
@@ -18,6 +19,8 @@ CREATE TABLE members (
     phone_number VARCHAR(255) CHARACTER SET ascii NOT NULL,
     gender VARCHAR(6) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     registered_at DATETIME(6) NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    updated_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT uk_members_phone_number UNIQUE (phone_number),
     CONSTRAINT ck_members_gender CHECK (gender IN ('MALE', 'FEMALE'))
@@ -37,6 +40,8 @@ CREATE TABLE products (
     price DECIMAL(19, 2) NOT NULL,
     stock_quantity INT NOT NULL,
     sale_status VARCHAR(7) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    updated_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     CONSTRAINT ck_products_price CHECK (price >= 0),
     CONSTRAINT ck_products_stock_quantity CHECK (stock_quantity >= 0),
@@ -49,6 +54,8 @@ CREATE TABLE orders (
     status VARCHAR(9) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     ordered_at DATETIME(6) NOT NULL,
     version BIGINT NOT NULL DEFAULT 0,
+    created_at DATETIME(6) NOT NULL,
+    updated_at DATETIME(6) NOT NULL,
     PRIMARY KEY (id),
     INDEX idx_orders_member_id_id (member_id, id),
     CONSTRAINT ck_orders_member_id CHECK (member_id > 0),

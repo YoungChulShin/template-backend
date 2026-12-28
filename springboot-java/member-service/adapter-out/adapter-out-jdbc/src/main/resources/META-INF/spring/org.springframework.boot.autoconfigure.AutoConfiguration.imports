@@ -1,3 +1,4 @@
 com.example.member.adapter.out.jdbc.config.datasource.DataSourceConfiguration
+com.example.member.adapter.out.jdbc.config.auditing.JdbcAuditingConfiguration
 com.example.member.adapter.out.jdbc.support.conversion.JdbcConversionsConfiguration
 com.example.member.adapter.out.jdbc.member.MemberJdbcConfiguration

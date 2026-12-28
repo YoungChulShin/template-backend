@@ -3,6 +3,7 @@ package com.example.member.adapter.out.jdbc.member;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import com.example.member.adapter.out.jdbc.config.auditing.JdbcAuditingConfiguration;
 import com.example.member.adapter.out.jdbc.support.conversion.JdbcConversionsConfiguration;
 import com.example.member.application.domain.member.Member;
 import com.example.member.application.domain.member.MemberFixture;
@@ -12,6 +13,8 @@ import com.example.member.application.port.out.member.MemberRepository;
 import com.example.member.testsupport.MySqlContainerTest;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,7 +27,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @DataJdbcTest
-@ContextConfiguration(classes = {JdbcConversionsConfiguration.class, MemberJdbcConfiguration.class})
+@ContextConfiguration(
+        classes = {JdbcAuditingConfiguration.class, JdbcConversionsConfiguration.class, MemberJdbcConfiguration.class})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @DisplayName("회원 저장 포트")
 class MemberRepositoryTest extends MySqlContainerTest {
@@ -74,6 +78,24 @@ class MemberRepositoryTest extends MySqlContainerTest {
     }
 
     @Test
+    @DisplayName("생성 시각과 수정 시각은 저장한 시각이며 UTC로 저장된다")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void recordsCreatedAndUpdatedAt() {
+        var before = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        var saved = repository.save(MemberFixture.createMember(Instant.parse("2026-11-29T09:00:00Z")));
+
+        var stored = jdbcClient
+                .sql("SELECT created_at FROM members WHERE id = ?")
+                .param(saved.getId())
+                .query(LocalDateTime.class)
+                .single();
+
+        assertThat(saved.getCreatedAt()).isBetween(before, Instant.now());
+        assertThat(saved.getUpdatedAt()).isEqualTo(saved.getCreatedAt());
+        assertThat(stored.toInstant(ZoneOffset.UTC)).isEqualTo(saved.getCreatedAt());
+    }
+
+    @Test
     @DisplayName("저장된 회원을 ID로 조회하면 가입 정보가 일치한다")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void findsMemberById() {
@@ -97,13 +119,15 @@ class MemberRepositoryTest extends MySqlContainerTest {
     @DisplayName("저장한 번호가 조회되고 같은 번호를 직접 저장해도 중복 가입 예외가 발생한다")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void detectsRegisteredPhoneNumber() {
-        var member = MemberFixture.createMember(Instant.parse("2026-11-29T09:00:00Z"));
+        var command = MemberFixture.createRegisterMemberCommand();
+        var member = Member.register(command, Instant.parse("2026-11-29T09:00:00Z"));
+        var duplicate = Member.register(command, Instant.parse("2026-11-29T09:00:00Z"));
         assertThat(repository.existsByPhoneNumber(member.getPhoneNumber())).isFalse();
 
         repository.save(member);
 
         assertThat(repository.existsByPhoneNumber(member.getPhoneNumber())).isTrue();
-        assertThatExceptionOfType(DuplicatePhoneNumberException.class).isThrownBy(() -> repository.save(member));
+        assertThatExceptionOfType(DuplicatePhoneNumberException.class).isThrownBy(() -> repository.save(duplicate));
     }
 
     @Test

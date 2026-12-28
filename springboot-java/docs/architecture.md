@@ -50,11 +50,11 @@ springboot-java/
 
 각 서비스에는 `application` 모듈을 하나 둔다. 그 안에서는 계층을 먼저 나누고, 각 계층 안에서 도메인별로 구분한다. 다음은 상품·주문 서비스의 대표 패키지와 클래스다.
 
-한 서비스의 여러 도메인에서 공유하는 모델은 `application.domain.shared`에 둔다. 상품·주문 서비스의 금액 타입 `Money`가 여기에 해당한다.
+한 서비스의 여러 도메인에서 공유하는 모델은 `application.domain.shared`에 둔다. 상품·주문 서비스의 금액 타입 `Money`가 여기에 해당한다. 엔티티의 공통 부모 `BaseEntity`는 `application.domain` 바로 아래에 둔다.
 
 ```text
 {base}.commerce.application
-├── domain/
+├── domain/                    BaseEntity
 │   ├── shared/                Money
 │   ├── product/               Product, SaleStatus
 │   └── order/                 Order, OrderItem, OrderStatus, PlaceOrderCommand
@@ -78,7 +78,7 @@ springboot-java/
         └── notification/      OrderNotificationSender
 ```
 
-회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. Web API 어댑터는 `order`, `product`처럼 도메인별 패키지에 컨트롤러와 DTO를 두고, 여러 컨트롤러가 함께 쓰는 코드는 `support` 아래에 `auth`(요청 사용자), `concurrency`(동시 처리 제한), `error`(오류 응답), `logging`(요청 로그), `response`(공통 응답), `trace`(추적 헤더)처럼 용도별로 둔다. 영속성 어댑터도 `order`, `product`처럼 도메인별로 나누고, 모듈 전체에 적용하는 설정은 `config` 아래에 `datasource`(DB 연결)처럼, 여러 도메인이 함께 쓰는 코드는 `support` 아래에 `conversion`(값 변환)처럼 용도별로 둔다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
+회원 서비스도 같은 규칙으로 `{base}.member.application` 아래에 `domain.member`, `service.member`, `port.in.member`, `port.out.member`, `support.error`를 둔다. 각 어댑터는 `adapter.in.web`, `adapter.out.jdbc`처럼 방향과 기술로 패키지를 구분한다. Web API 어댑터는 `order`, `product`처럼 도메인별 패키지에 컨트롤러와 DTO를 두고, 여러 컨트롤러가 함께 쓰는 코드는 `support` 아래에 `auth`(요청 사용자), `concurrency`(동시 처리 제한), `error`(오류 응답), `logging`(요청 로그), `response`(공통 응답), `trace`(추적 헤더)처럼 용도별로 둔다. 영속성 어댑터도 `order`, `product`처럼 도메인별로 나누고, 모듈 전체에 적용하는 설정은 `config` 아래에 `auditing`(생성·수정 시각), `datasource`(DB 연결)처럼, 여러 도메인이 함께 쓰는 코드는 `support` 아래에 `conversion`(값 변환)처럼 용도별로 둔다. HTTP DTO는 해당 어댑터가 소유한다. 영속성 매핑은 도메인 클래스에 Spring Data 매핑 애너테이션(`@Table`, `@Id`, `@MappedCollection` 등)으로 선언한다.
 
 `application` 바로 아래의 패키지는 다음 네 가지다.
 

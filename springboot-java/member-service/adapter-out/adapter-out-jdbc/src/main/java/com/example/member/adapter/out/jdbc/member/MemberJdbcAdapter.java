@@ -6,6 +6,7 @@ import com.example.member.application.domain.member.exception.DuplicatePhoneNumb
 import com.example.member.application.port.out.member.MemberRepository;
 import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.util.Assert;
 
 class MemberJdbcAdapter implements MemberRepository {
     private static final String PHONE_NUMBER_UNIQUE_KEY = "uk_members_phone_number";
@@ -28,6 +29,8 @@ class MemberJdbcAdapter implements MemberRepository {
 
     @Override
     public Member save(Member member) {
+        Assert.isNull(member.getId(), "신규 회원만 저장할 수 있습니다.");
+
         try {
             var saved = repository.save(member);
             return repository.findById(saved.getId()).orElseThrow();

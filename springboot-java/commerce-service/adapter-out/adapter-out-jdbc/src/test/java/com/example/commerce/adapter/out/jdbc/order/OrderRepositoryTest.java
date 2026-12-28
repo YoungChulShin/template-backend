@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.tuple;
 
+import com.example.commerce.adapter.out.jdbc.config.auditing.JdbcAuditingConfiguration;
 import com.example.commerce.adapter.out.jdbc.product.ProductJdbcConfiguration;
 import com.example.commerce.adapter.out.jdbc.support.conversion.JdbcConversionsConfiguration;
 import com.example.commerce.application.domain.order.Order;
@@ -37,7 +38,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 @DataJdbcTest
 @ContextConfiguration(
-        classes = {JdbcConversionsConfiguration.class, ProductJdbcConfiguration.class, OrderJdbcConfiguration.class})
+        classes = {
+            JdbcAuditingConfiguration.class,
+            JdbcConversionsConfiguration.class,
+            ProductJdbcConfiguration.class,
+            OrderJdbcConfiguration.class
+        })
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @DisplayName("주문 저장 포트")
 class OrderRepositoryTest extends MySqlContainerTest {
@@ -71,8 +77,6 @@ class OrderRepositoryTest extends MySqlContainerTest {
 
         var saved = orderRepository.save(order);
 
-        assertThat(order.getId()).isNull();
-        assertThat(order.getItems()).allSatisfy(item -> assertThat(item.getId()).isNull());
         assertThat(saved.getId()).isPositive();
         assertThat(saved.getItems()).allSatisfy(item -> assertThat(item.getId()).isPositive());
         var savedItemIds = saved.getItems().stream().map(OrderItem::getId).toList();
@@ -106,6 +110,18 @@ class OrderRepositoryTest extends MySqlContainerTest {
                 .single();
 
         assertThat(stored).isEqualTo(LocalDateTime.of(2026, 12, 17, 9, 30, 0, 123_456_000));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("한 주문에 같은 상품을 같은 수량으로 두 번 담아도 두 항목으로 저장한다")
+    void keepsIdenticalItems() {
+        var item = new PlaceOrderCommand.Item(saveProduct(), Money.ZERO, 1);
+        var order = Order.place(new PlaceOrderCommand(42L, List.of(item, item)), Instant.parse("2026-12-17T09:30:00Z"));
+
+        var saved = orderRepository.save(order);
+
+        assertThat(saved.getItems()).hasSize(2);
     }
 
     @Test
@@ -218,6 +234,8 @@ class OrderRepositoryTest extends MySqlContainerTest {
         assertThat(order.getVersion()).isZero();
         assertThat(reloaded.getStatus()).isEqualTo(OrderStatus.SHIPPING);
         assertThat(reloaded.getVersion()).isEqualTo(1);
+        assertThat(reloaded.getCreatedAt()).isEqualTo(order.getCreatedAt());
+        assertThat(reloaded.getUpdatedAt()).isAfter(order.getUpdatedAt());
         assertThat(reloaded.getItems()).extracting(OrderItem::getId).containsExactlyElementsOf(itemIds);
     }
 

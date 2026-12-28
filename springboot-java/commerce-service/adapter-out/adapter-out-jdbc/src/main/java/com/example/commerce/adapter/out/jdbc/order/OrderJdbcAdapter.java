@@ -11,6 +11,7 @@ import com.example.commerce.application.port.out.order.OrderRepository;
 import com.example.commerce.application.support.page.Page;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.Optional;
@@ -45,7 +46,7 @@ class OrderJdbcAdapter implements OrderRepository {
     public void update(Order order) {
         Assert.notNull(order.getId(), "저장된 주문만 수정할 수 있습니다.");
 
-        if (!repository.updateStatus(order.getId(), order.getStatus(), order.getVersion())) {
+        if (!repository.updateStatus(order.getId(), order.getStatus(), order.getVersion(), Instant.now())) {
             throw new OrderConcurrentModificationException();
         }
     }

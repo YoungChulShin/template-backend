@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import com.example.commerce.adapter.out.jdbc.config.auditing.JdbcAuditingConfiguration;
 import com.example.commerce.adapter.out.jdbc.support.conversion.JdbcConversionsConfiguration;
 import com.example.commerce.application.domain.product.Product;
 import com.example.commerce.application.domain.product.ProductSearch;
@@ -18,6 +19,8 @@ import com.example.commerce.application.service.product.ProductModifyService;
 import com.example.commerce.application.service.product.ProductQueryService;
 import com.example.commerce.testsupport.MySqlContainerTest;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,7 +35,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @DataJdbcTest
-@ContextConfiguration(classes = {JdbcConversionsConfiguration.class, ProductJdbcConfiguration.class})
+@ContextConfiguration(
+        classes = {JdbcAuditingConfiguration.class, JdbcConversionsConfiguration.class, ProductJdbcConfiguration.class})
 @Import({ProductModifyService.class, ProductQueryService.class})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @DisplayName("상품 저장 포트")
@@ -95,6 +99,24 @@ class ProductRepositoryTest extends MySqlContainerTest {
         assertThat(reloaded.getPrice()).isEqualTo(newPrice);
         assertThat(reloaded.getStockQuantity()).isEqualTo(saved.getStockQuantity());
         assertThat(reloaded.getSaleStatus()).isEqualTo(saved.getSaleStatus());
+    }
+
+    @Test
+    @DisplayName("저장하면 생성 시각과 수정 시각이 같고, 수정하면 수정 시각만 바뀐다")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void recordsCreatedAndUpdatedAt() {
+        var before = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        var saved = repository.save(productWithPrice("12500.50"));
+
+        assertThat(saved.getCreatedAt()).isBetween(before, Instant.now());
+        assertThat(saved.getUpdatedAt()).isEqualTo(saved.getCreatedAt());
+
+        productManager.stopSale(saved.getId());
+
+        var updated = repository.findById(saved.getId()).orElseThrow();
+
+        assertThat(updated.getCreatedAt()).isEqualTo(saved.getCreatedAt());
+        assertThat(updated.getUpdatedAt()).isAfter(saved.getUpdatedAt());
     }
 
     @Test
