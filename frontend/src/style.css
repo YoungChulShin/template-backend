@@ -1,0 +1,105 @@
+:root {
+  color-scheme: light;
+  --ink: #17191c;
+  --muted: #5f6670;
+  --line: #e3e5e8;
+  --ground: #f4f5f6;
+  --accent: #1454d8;
+  --danger: #b8261b;
+  font: 17px/1.5 system-ui, 'Apple SD Gothic Neo', sans-serif;
+  color: var(--ink);
+  background: var(--ground);
+}
+* { box-sizing: border-box; min-width: 0; }
+body, p, ul, ol, fieldset { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1 { margin: 0; font-size: 1.75rem; line-height: 1.25; }
+a { color: var(--accent); }
+strong { overflow-wrap: anywhere; }
+.muted, small { color: var(--muted); font-size: 0.9rem; }
+main { display: grid; gap: 20px; max-width: 880px; margin: 0 auto; padding: 28px 16px 160px; }
+
+header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 16px; padding: 10px max(16px, calc(50vw - 424px)); background: #fff; border-bottom: 1px solid var(--line); }
+nav { display: flex; gap: 20px; margin-right: auto; }
+nav a { padding: 8px 0; color: var(--muted); font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; }
+nav a[aria-current] { color: var(--ink); border-color: var(--accent); }
+
+button, .button, input { min-height: 44px; padding: 8px 16px; font: inherit; border: 1px solid #c9cdd2; border-radius: 10px; background: #fff; color: inherit; }
+button, .button { font-weight: 600; cursor: pointer; text-decoration: none; white-space: nowrap; }
+button:hover:not(:disabled), .button:hover { border-color: var(--ink); }
+button:disabled { color: #9aa0a8; background: #eceef0; border-color: transparent; cursor: default; }
+.primary:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+.danger:not(:disabled) { color: var(--danger); border-color: var(--danger); }
+:focus-visible { outline: 3px solid #8db0ff; outline-offset: 2px; }
+
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.grow { flex: 1; }
+.back { justify-self: start; text-decoration: none; font-weight: 600; }
+.empty { padding: 48px 16px; text-align: center; color: var(--muted); background: #fff; border-radius: 14px; }
+.error { padding: 12px 16px; color: var(--danger); font-weight: 600; background: #fdecea; border-radius: 10px; }
+.error small { display: block; font-weight: 400; overflow-wrap: anywhere; }
+
+form { display: grid; gap: 16px; }
+form label { display: grid; gap: 6px; font-weight: 600; }
+form input { font-weight: 400; }
+fieldset { display: flex; gap: 20px; border: 0; }
+legend { margin-bottom: 6px; font-weight: 600; }
+fieldset label { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 400; }
+input[type='radio'] { width: 20px; min-height: 20px; margin: 0; accent-color: var(--accent); }
+
+.start { display: grid; gap: 24px; padding-top: clamp(24px, 14vh, 140px); }
+.start h1 { font-size: 2.25rem; }
+.narrow { width: min(400px, 100%); margin: 0 auto; }
+.roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.roles button { display: grid; align-content: start; gap: 8px; padding: 32px 28px; text-align: left; white-space: normal; border-radius: 18px; }
+.roles strong { font-size: 1.6rem; }
+.roles span { font-weight: 400; color: var(--muted); }
+.roles button:hover { border-color: var(--accent); }
+
+.tabs { display: flex; gap: 8px; overflow-x: auto; padding: 3px; margin: -3px; }
+.tabs button { flex: none; border-radius: 99px; }
+.tabs [aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.cards li { display: grid; gap: 4px; align-content: space-between; padding: 18px; background: #fff; border: 2px solid transparent; border-radius: 14px; }
+.cards .picked { border-color: var(--accent); }
+.cards strong { font-weight: 600; }
+.cards button { margin-top: 10px; }
+.price { font-size: 1.3rem; font-weight: 700; }
+.stepper { display: flex; align-items: center; justify-content: space-between; }
+.stepper button { width: 44px; padding: 0; font-size: 1.3rem; }
+.stepper output { margin-top: 10px; font-weight: 700; }
+
+.order-bar { position: fixed; inset: auto 0 0; display: grid; gap: 10px; padding: 14px max(16px, calc(50vw - 424px)); background: #fff; border-top: 1px solid var(--line); box-shadow: 0 -6px 24px #0000001a; }
+.order-bar span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order-bar strong { display: block; font-size: 1.4rem; color: var(--ink); }
+
+.list { background: #fff; border-radius: 14px; overflow: hidden; }
+.list li + li { border-top: 1px solid var(--line); }
+.list a { color: inherit; text-decoration: none; }
+.list li.row, .list a.row { padding: 14px 18px; }
+.list li:has(a:hover) { background: #f8f9fb; }
+.amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.next { width: 142px; text-align: right; }
+
+.badge { padding: 4px 12px; font-size: 0.85rem; font-weight: 600; border-radius: 99px; white-space: nowrap; background: #e9ebee; color: #474d55; }
+.ORDERED { background: #dfe9ff; color: #0f3fa8; }
+.SHIPPING { background: #ffedc9; color: #7a4a00; }
+.DELIVERED, .ON_SALE { background: #d9f2e0; color: #14602f; }
+
+.panel { display: grid; gap: 24px; padding: clamp(18px, 4vw, 32px); background: #fff; border-radius: 18px; }
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 0.95rem; color: var(--muted); }
+.steps li { padding-top: 10px; border-top: 5px solid var(--line); }
+.steps .done { color: var(--ink); font-weight: 600; border-color: var(--accent); }
+.lines li { padding: 14px 0; border-top: 1px solid var(--line); }
+.total { padding-top: 16px; border-top: 2px solid var(--ink); }
+.total strong { font-size: 1.5rem; }
+.more { justify-self: center; min-width: 200px; }
+.pages { display: flex; align-items: center; justify-content: center; gap: 16px; }
+
+@media (max-width: 600px) {
+  .cards { grid-template-columns: 1fr 1fr; }
+  .list li.row { flex-wrap: wrap; gap: 8px 12px; }
+  .list li.row .grow { flex-basis: 100%; }
+  .next { width: auto; margin-left: auto; }
+}

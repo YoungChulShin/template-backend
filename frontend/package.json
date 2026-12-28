@@ -1,0 +1,25 @@
+{
+  "name": "template-backend-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "api": "openapi-typescript ../docs/api/member.yaml -o src/api/member.ts && openapi-typescript ../docs/api/commerce.yaml -o src/api/commerce.ts",
+    "predev": "npm run api",
+    "dev": "vite",
+    "prebuild": "npm run api",
+    "build": "tsc && vite build"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.0",
+    "vite": "^8.4.6"
+  }
+}
