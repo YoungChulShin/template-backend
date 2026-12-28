@@ -54,10 +54,11 @@ class ProductRegistrationIntegrationTest extends ProductHttpIntegrationTest {
                 "{\"name\":123,\"price\":1,\"stockQuantity\":1}",
                 "{\"name\":true,\"price\":1,\"stockQuantity\":1}",
                 "{\"name\":\"컵\",\"price\":\"1\",\"stockQuantity\":1}",
-                "{\"name\":\"컵\",\"price\":1,\"stockQuantity\":\"1\"}"
+                "{\"name\":\"컵\",\"price\":1,\"stockQuantity\":\"1\"}",
+                "{\"name\":\"컵\",\"name\":\"머그컵\",\"price\":1,\"stockQuantity\":1}"
             })
-    @DisplayName("값의 타입이 명세와 다르면 바꿔서 받지 않고 400을 반환한다")
-    void rejectsMismatchedTypes(String body) {
+    @DisplayName("값의 타입이 명세와 다르거나 같은 이름이 두 번 나오면 400을 반환한다")
+    void rejectsMismatchedTypesAndDuplicateNames(String body) {
         var result = client.post()
                 .uri("/api/v1/admin/products")
                 .contentType(MediaType.APPLICATION_JSON)

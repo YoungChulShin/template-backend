@@ -60,6 +60,17 @@ class MemberLoginIntegrationTest extends HttpIntegrationTest {
                 "INVALID_REQUEST");
     }
 
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{\"phoneNumber\":\"01000000001\",\"phoneNumber\":\"01000000002\"}",
+                "{\"phoneNumber\":\"01000000001\",\"unknown\":{\"a\":1,\"a\":2}}"
+            })
+    @DisplayName("한 객체에 같은 이름이 두 번 나오면 400을 반환한다")
+    void rejectsDuplicateNames(String body) {
+        assertError(post("/api/v1/members/login", body), HttpStatus.BAD_REQUEST, "INVALID_REQUEST");
+    }
+
     private RestTestClient.ResponseSpec login(String phoneNumber) {
         return post("/api/v1/members/login", "{\"phoneNumber\":\"%s\"}".formatted(phoneNumber));
     }

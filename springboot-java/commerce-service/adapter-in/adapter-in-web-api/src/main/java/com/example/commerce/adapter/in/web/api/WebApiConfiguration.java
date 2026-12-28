@@ -22,6 +22,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.cfg.CoercionAction;
 import tools.jackson.databind.cfg.CoercionInputShape;
@@ -42,10 +43,11 @@ import tools.jackson.databind.type.LogicalType;
     UserHeaderDocumentation.class
 })
 public class WebApiConfiguration implements WebMvcConfigurer {
-    /** 숫자를 문자열로, 문자열을 숫자로 바꿔 받지 않고 형식 오류로 거부한다. */
+    /** 숫자를 문자열로, 문자열을 숫자로 바꿔 받지 않고, 한 객체에 같은 이름이 두 번 나와도 형식 오류로 거부한다. */
     @Bean
-    JsonMapperBuilderCustomizer strictScalarTypes() {
-        return builder -> builder.disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
+    JsonMapperBuilderCustomizer strictJson() {
+        return builder -> builder.enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
+                .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
                 .withCoercionConfig(
                         LogicalType.Textual,
                         config -> config.setCoercion(CoercionInputShape.Integer, CoercionAction.Fail)

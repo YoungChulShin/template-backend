@@ -174,14 +174,15 @@ class OrderPlacerIntegrationTest extends ProductHttpIntegrationTest {
         assertThat(readProduct(productId).name()).isEqualTo("컵");
     }
 
-    @Test
-    @DisplayName("수량을 문자열로 보내면 400으로 거부하고 요청 키를 쓰지 않아, 같은 키로 바로 주문할 수 있다")
-    void rejectsQuotedQuantity() {
+    @ParameterizedTest
+    @ValueSource(strings = {"\"quantity\":\"1\"", "\"quantity\":1,\"quantity\":2"})
+    @DisplayName("수량을 문자열로 보내거나 두 번 보내면 400으로 거부하고 요청 키를 쓰지 않아, 같은 키로 바로 주문할 수 있다")
+    void rejectsMalformedQuantity(String quantity) {
         var productId = registerProduct();
         var key = UUID.randomUUID().toString();
 
         assertProblem(
-                placeOrderWithKey(key, "{\"items\":[{\"productId\":%d,\"quantity\":\"1\"}]}".formatted(productId)),
+                placeOrderWithKey(key, "{\"items\":[{\"productId\":%d,%s}]}".formatted(productId, quantity)),
                 HttpStatus.BAD_REQUEST,
                 "INVALID_REQUEST");
 
