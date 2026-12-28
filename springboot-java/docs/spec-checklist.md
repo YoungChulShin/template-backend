@@ -10,7 +10,7 @@
 
 ## 남은 일
 
-- **테스트 필요:** REQ-5, DATA-2, DATA-9, CACHE-4, ASYNC-2, OPS-1, OPS-2, OPS-3, OPS-4, ARCH-4, TEST-3
+- **테스트 필요:** REQ-5, DATA-2, DATA-9, DATA-12, CACHE-4, ASYNC-2, OPS-1, OPS-2, OPS-3, OPS-4, ARCH-4, TEST-3
 
 ## 요청 처리
 
@@ -49,6 +49,7 @@
 | DATA-9 목록 조회 | 테스트 필요 | 상품은 쿼리 한 번, 주문은 목록과 전체 건수 두 번 | 코드에서 확인했다 |
 | DATA-10 생성·수정 시각 | 완료 | `BaseEntity`, `JdbcAuditingConfiguration`, `OrderJdbcRepository.updateStatus` | `MemberRepositoryTest`, `ProductRepositoryTest`, `OrderRepositoryTest` |
 | DATA-11 삭제 | 완료 | `StatefulEntity`, `ProductJdbcAdapter`, `ProductRepository.findByIdForUpdateIncludingDeleted` | `ProductDeleteIntegrationTest`, `OrderPlacerIntegrationTest` |
+| DATA-12 무중단 스키마 변경 | 테스트 필요 | `V10__add_products_entity_status.sql`부터 지킨다 | 리뷰에서 본다. 규칙을 정하기 전에 생성·수정 시각을 추가한 회원 V2, 상품·주문 V8과 V9는 지키지 않아, 적용하는 동안 이전 서버를 멈춰야 한다 |
 
 ## 캐시
 
