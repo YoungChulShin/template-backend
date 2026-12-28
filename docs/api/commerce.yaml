@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: 상품·주문 서비스 API
-  version: 0.22.0
+  version: 0.23.0
   description: >-
     공통 규칙과 모든 API에서 나올 수 있는 오류는 conventions.md를 따른다.
 servers:
@@ -40,37 +40,6 @@ paths:
               schema: { $ref: '#/components/schemas/ErrorResponse' }
               examples:
                 INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
-    post:
-      tags: [상품]
-      summary: 상품 등록
-      operationId: registerProduct
-      description: >-
-        판매 중 상태로 시작한다.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RegisterProductRequest'
-      responses:
-        '201':
-          description: 생성됨
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, data, error]
-                properties:
-                  success: { type: boolean, const: true }
-                  data: { $ref: '#/components/schemas/RegisteredProduct' }
-                  error: { type: 'null' }
-        '400':
-          description: INVALID_REQUEST
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-              examples:
-                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
   /api/v1/products/{productId}:
     get:
       tags: [상품]
@@ -89,150 +58,6 @@ paths:
                 properties:
                   success: { type: boolean, const: true }
                   data: { $ref: '#/components/schemas/Product' }
-                  error: { type: 'null' }
-        '400':
-          description: INVALID_REQUEST
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-              examples:
-                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
-        '404':
-          description: PRODUCT_NOT_FOUND
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-              examples:
-                PRODUCT_NOT_FOUND: { $ref: '#/components/examples/PRODUCT_NOT_FOUND' }
-    patch:
-      tags: [상품]
-      summary: 상품 정보 수정
-      operationId: updateProductInfo
-      description: >-
-        이름과 가격을 함께 받아 모두 바꾼다. 둘 다 필수다.
-      parameters:
-        - $ref: '#/components/parameters/ProductId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateProductInfoRequest'
-      responses:
-        '200':
-          description: 성공
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, data, error]
-                properties:
-                  success: { type: boolean, const: true }
-                  data: { $ref: '#/components/schemas/UpdatedProductInfo' }
-                  error: { type: 'null' }
-        '400':
-          description: INVALID_REQUEST
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-              examples:
-                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
-        '404':
-          description: PRODUCT_NOT_FOUND
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-              examples:
-                PRODUCT_NOT_FOUND: { $ref: '#/components/examples/PRODUCT_NOT_FOUND' }
-    delete:
-      tags: [상품]
-      summary: 상품 삭제
-      operationId: deleteProduct
-      description: >-
-        삭제한 상품은 없는 상품으로 다루며 되살릴 수 없다. 이미 받은 주문에는 영향이 없다.
-      parameters:
-        - $ref: '#/components/parameters/ProductId'
-      responses:
-        '200':
-          description: 성공
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, data, error]
-                properties:
-                  success: { type: boolean, const: true }
-                  data: { type: 'null' }
-                  error: { type: 'null' }
-        '400':
-          description: INVALID_REQUEST
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-              examples:
-                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
-        '404':
-          description: PRODUCT_NOT_FOUND
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-              examples:
-                PRODUCT_NOT_FOUND: { $ref: '#/components/examples/PRODUCT_NOT_FOUND' }
-  /api/v1/products/{productId}/stop-sale:
-    post:
-      tags: [상품]
-      summary: 상품 판매 중지
-      operationId: stopProductSale
-      description: >-
-        이미 판매 중지면 그대로 두고 성공으로 응답한다.
-      parameters:
-        - $ref: '#/components/parameters/ProductId'
-      responses:
-        '200':
-          description: 성공
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, data, error]
-                properties:
-                  success: { type: boolean, const: true }
-                  data: { type: 'null' }
-                  error: { type: 'null' }
-        '400':
-          description: INVALID_REQUEST
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-              examples:
-                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
-        '404':
-          description: PRODUCT_NOT_FOUND
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ErrorResponse' }
-              examples:
-                PRODUCT_NOT_FOUND: { $ref: '#/components/examples/PRODUCT_NOT_FOUND' }
-  /api/v1/products/{productId}/resume-sale:
-    post:
-      tags: [상품]
-      summary: 상품 판매 재개
-      operationId: resumeProductSale
-      description: >-
-        이미 판매 중이면 그대로 두고 성공으로 응답한다.
-      parameters:
-        - $ref: '#/components/parameters/ProductId'
-      responses:
-        '200':
-          description: 성공
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [success, data, error]
-                properties:
-                  success: { type: boolean, const: true }
-                  data: { type: 'null' }
                   error: { type: 'null' }
         '400':
           description: INVALID_REQUEST
@@ -504,6 +329,183 @@ paths:
               examples:
                 ORDER_STATUS_NOT_ALLOWED: { $ref: '#/components/examples/ORDER_STATUS_NOT_ALLOWED' }
                 ORDER_CONCURRENT_MODIFICATION: { $ref: '#/components/examples/ORDER_CONCURRENT_MODIFICATION' }
+  /api/v1/admin/products:
+    post:
+      tags: [상품]
+      summary: 상품 등록
+      operationId: registerProduct
+      description: >-
+        판매 중 상태로 시작한다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterProductRequest'
+      responses:
+        '201':
+          description: 생성됨
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, error]
+                properties:
+                  success: { type: boolean, const: true }
+                  data: { $ref: '#/components/schemas/RegisteredProduct' }
+                  error: { type: 'null' }
+        '400':
+          description: INVALID_REQUEST
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
+  /api/v1/admin/products/{productId}:
+    patch:
+      tags: [상품]
+      summary: 상품 정보 수정
+      operationId: updateProductInfo
+      description: >-
+        이름과 가격을 함께 받아 모두 바꾼다. 둘 다 필수다.
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductInfoRequest'
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, error]
+                properties:
+                  success: { type: boolean, const: true }
+                  data: { $ref: '#/components/schemas/UpdatedProductInfo' }
+                  error: { type: 'null' }
+        '400':
+          description: INVALID_REQUEST
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
+        '404':
+          description: PRODUCT_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                PRODUCT_NOT_FOUND: { $ref: '#/components/examples/PRODUCT_NOT_FOUND' }
+    delete:
+      tags: [상품]
+      summary: 상품 삭제
+      operationId: deleteProduct
+      description: >-
+        삭제한 상품은 없는 상품으로 다루며 되살릴 수 없다. 이미 받은 주문에는 영향이 없다.
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, error]
+                properties:
+                  success: { type: boolean, const: true }
+                  data: { type: 'null' }
+                  error: { type: 'null' }
+        '400':
+          description: INVALID_REQUEST
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
+        '404':
+          description: PRODUCT_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                PRODUCT_NOT_FOUND: { $ref: '#/components/examples/PRODUCT_NOT_FOUND' }
+  /api/v1/admin/products/{productId}/stop-sale:
+    post:
+      tags: [상품]
+      summary: 상품 판매 중지
+      operationId: stopProductSale
+      description: >-
+        이미 판매 중지면 그대로 두고 성공으로 응답한다.
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, error]
+                properties:
+                  success: { type: boolean, const: true }
+                  data: { type: 'null' }
+                  error: { type: 'null' }
+        '400':
+          description: INVALID_REQUEST
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
+        '404':
+          description: PRODUCT_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                PRODUCT_NOT_FOUND: { $ref: '#/components/examples/PRODUCT_NOT_FOUND' }
+  /api/v1/admin/products/{productId}/resume-sale:
+    post:
+      tags: [상품]
+      summary: 상품 판매 재개
+      operationId: resumeProductSale
+      description: >-
+        이미 판매 중이면 그대로 두고 성공으로 응답한다.
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+      responses:
+        '200':
+          description: 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data, error]
+                properties:
+                  success: { type: boolean, const: true }
+                  data: { type: 'null' }
+                  error: { type: 'null' }
+        '400':
+          description: INVALID_REQUEST
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                INVALID_REQUEST: { $ref: '#/components/examples/INVALID_REQUEST' }
+        '404':
+          description: PRODUCT_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+              examples:
+                PRODUCT_NOT_FOUND: { $ref: '#/components/examples/PRODUCT_NOT_FOUND' }
   /api/v1/admin/orders:
     get:
       tags: [주문]

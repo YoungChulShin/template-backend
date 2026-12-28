@@ -10,7 +10,7 @@ import org.springframework.test.web.servlet.client.assertj.RestTestClientRespons
 public abstract class ProductHttpIntegrationTest extends HttpIntegrationTest {
     protected long registerProduct() {
         var result = client.post()
-                .uri("/api/v1/products")
+                .uri("/api/v1/admin/products")
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
                         {"name":"텀블러","price":12500.50,"stockQuantity":20}

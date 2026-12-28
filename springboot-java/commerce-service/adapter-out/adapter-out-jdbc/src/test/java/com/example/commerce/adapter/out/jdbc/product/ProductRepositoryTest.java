@@ -13,9 +13,9 @@ import com.example.commerce.application.domain.product.SaleStatus;
 import com.example.commerce.application.domain.product.UpdateProductCommand;
 import com.example.commerce.application.domain.product.exception.ProductNotFoundException;
 import com.example.commerce.application.domain.shared.Money;
-import com.example.commerce.application.port.in.product.ProductManager;
+import com.example.commerce.application.port.in.product.AdminProductManager;
 import com.example.commerce.application.port.out.product.ProductRepository;
-import com.example.commerce.application.service.product.ProductModifyService;
+import com.example.commerce.application.service.product.AdminProductModifyService;
 import com.example.commerce.application.service.product.ProductQueryService;
 import com.example.commerce.testsupport.MySqlContainerTest;
 import java.math.BigDecimal;
@@ -37,7 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 @DataJdbcTest
 @ContextConfiguration(
         classes = {JdbcAuditingConfiguration.class, JdbcConversionsConfiguration.class, ProductJdbcConfiguration.class})
-@Import({ProductModifyService.class, ProductQueryService.class})
+@Import({AdminProductModifyService.class, ProductQueryService.class})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @DisplayName("상품 저장 포트")
 class ProductRepositoryTest extends MySqlContainerTest {
@@ -48,7 +48,7 @@ class ProductRepositoryTest extends MySqlContainerTest {
     private ProductJdbcRepository jdbcRepository;
 
     @Autowired
-    private ProductManager productManager;
+    private AdminProductManager productManager;
 
     @ParameterizedTest
     @ValueSource(strings = {"12500.500", "0", "99999999999999999.99"})

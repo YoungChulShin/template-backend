@@ -169,7 +169,7 @@ export function NewProduct() {
     const from = location.hash;
     action.run(async () => {
       const { id } = await call(
-        api.POST('/api/v1/products', { body: { ...info(form), stockQuantity: Number(form.get('stockQuantity')) } }),
+        api.POST('/api/v1/admin/products', { body: { ...info(form), stockQuantity: Number(form.get('stockQuantity')) } }),
       );
       redirect(from, `/admin/products/${id}`);
     });
@@ -207,19 +207,19 @@ export function AdminProduct({ id }: { id: number }) {
   const update = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const body = info(new FormData(event.currentTarget));
-    change(() => call(api.PATCH('/api/v1/products/{productId}', { params, body })));
+    change(() => call(api.PATCH('/api/v1/admin/products/{productId}', { params, body })));
   };
   const toggleSale = () =>
     change(() =>
       product?.saleStatus === 'ON_SALE'
-        ? call(api.POST('/api/v1/products/{productId}/stop-sale', { params }))
-        : call(api.POST('/api/v1/products/{productId}/resume-sale', { params })),
+        ? call(api.POST('/api/v1/admin/products/{productId}/stop-sale', { params }))
+        : call(api.POST('/api/v1/admin/products/{productId}/resume-sale', { params })),
     );
   const remove = () => {
     if (!confirm('상품을 삭제할까요? 되살릴 수 없습니다.')) return;
     const from = location.hash;
     action.run(async () => {
-      await call(api.DELETE('/api/v1/products/{productId}', { params }));
+      await call(api.DELETE('/api/v1/admin/products/{productId}', { params }));
       redirect(from, '/admin/products');
     });
   };

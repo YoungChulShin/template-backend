@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import com.example.commerce.application.domain.product.UpdateProductCommand;
 import com.example.commerce.application.domain.shared.Money;
-import com.example.commerce.application.port.in.product.ProductManager;
+import com.example.commerce.application.port.in.product.AdminProductManager;
 import com.example.commerce.bootstrap.api.testsupport.OrderHttpIntegrationTest;
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -34,7 +34,7 @@ class ProductCacheIntegrationTest extends OrderHttpIntegrationTest {
     private DataSource writer;
 
     @Autowired
-    private ProductManager productManager;
+    private AdminProductManager productManager;
 
     @Autowired
     private PlatformTransactionManager transactionManager;
@@ -65,7 +65,7 @@ class ProductCacheIntegrationTest extends OrderHttpIntegrationTest {
         readProduct(productId);
 
         var updated = client.patch()
-                .uri("/api/v1/products/{productId}", productId)
+                .uri("/api/v1/admin/products/{productId}", productId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
                         {"name":"보온 텀블러","price":11000.50}
@@ -140,7 +140,7 @@ class ProductCacheIntegrationTest extends OrderHttpIntegrationTest {
 
     private void changeSale(long productId, String action) {
         var result = client.post()
-                .uri("/api/v1/products/{productId}/" + action, productId)
+                .uri("/api/v1/admin/products/{productId}/" + action, productId)
                 .exchange();
         assertThat(RestTestClientResponse.from(result)).hasStatus(HttpStatus.OK);
     }

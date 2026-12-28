@@ -54,7 +54,7 @@ class ProductSaleStatusIntegrationTest extends ProductHttpIntegrationTest {
         var response =
                 RestTestClientResponse.from(client.get().uri("/v3/api-docs").exchange());
         var document = assertThat(response).hasStatusOk().bodyJson();
-        var operation = "$.paths['/api/v1/products/{productId}/" + action + "'].post";
+        var operation = "$.paths['/api/v1/admin/products/{productId}/" + action + "'].post";
 
         document.extractingPath(operation + ".operationId").isEqualTo(operationId);
         document.hasPath(operation + ".responses['200']");
@@ -64,7 +64,7 @@ class ProductSaleStatusIntegrationTest extends ProductHttpIntegrationTest {
 
     private RestTestClient.ResponseSpec changeStatus(long productId, String action) {
         return client.post()
-                .uri("/api/v1/products/{productId}/{action}", productId, action)
+                .uri("/api/v1/admin/products/{productId}/{action}", productId, action)
                 .exchange();
     }
 

@@ -5,7 +5,7 @@ info:
 
 http:
   method: POST
-  url: "{{commerceUrl}}/api/v1/products"
+  url: "{{commerceUrl}}/api/v1/admin/products"
   body:
     type: json
     data: |-

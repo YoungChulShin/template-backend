@@ -60,7 +60,7 @@ class StockConcurrencyIntegrationTest extends ProductHttpIntegrationTest {
         for (var i = 0; i < 15; i++) {
             requests.add(() -> place(productId));
             requests.add(() -> rename(productId));
-            requests.add(() -> post("/api/v1/products/" + productId + "/resume-sale", 42L, null));
+            requests.add(() -> post("/api/v1/admin/products/" + productId + "/resume-sale", 42L, null));
         }
 
         var results = runTogether(requests);
@@ -166,7 +166,7 @@ class StockConcurrencyIntegrationTest extends ProductHttpIntegrationTest {
 
     private Result rename(long productId) {
         var status = client.patch()
-                .uri("/api/v1/products/{productId}", productId)
+                .uri("/api/v1/admin/products/{productId}", productId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("{\"name\":\"보온 텀블러\",\"price\":1000}")
                 .exchange()

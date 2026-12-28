@@ -59,7 +59,7 @@ springboot-java/
 │   ├── product/               Product, SaleStatus
 │   └── order/                 Order, OrderItem, OrderStatus, PlaceOrderCommand
 ├── service/
-│   ├── product/               ProductModifyService, ProductQueryService
+│   ├── product/               AdminProductModifyService, ProductQueryService
 │   └── order/                 OrderModifyService, AdminOrderModifyService, OrderNotificationService
 ├── support/
 │   ├── async/                 AsyncConfiguration
@@ -69,7 +69,7 @@ springboot-java/
 │   └── transaction/           TransactionRunner
 └── port/
     ├── in/
-    │   ├── product/           ProductManager
+    │   ├── product/           AdminProductManager
     │   └── order/             OrderPlacer, OrderPlacementCommand, AdminOrderManager
     └── out/
         ├── product/           ProductRepository
@@ -132,9 +132,9 @@ ArchUnit으로 다음 의존성 경계를 검증한다.
 
 진입 포트는 `application.port.in`에 둔다. 인터페이스 이름은 호출자가 쓸 역할을 드러내는 명사형으로 짓는다. 이름이 분명한 역할 하나는 `MemberRegister`, `MemberFinder`, `OrderPlacer`처럼 표현한다.
 
-같은 역할에서 함께 사용하는 유스케이스는 한 포트에 둘 수 있다. 예를 들어 `ProductManager`는 운영자의 상품 등록과 정보 수정을 제공하며, 판매 중지와 재개, 삭제도 같은 포트에 둔다. 목록과 상세 조회는 `ProductFinder`가 맡는다. 운영자의 주문 조회, 발송, 배송 완료는 `AdminOrderManager` 하나에 두고 `AdminOrderModifyService`가 구현한다. 회원의 주문 조회 포트인 `OrderFinder`에는 요청한 회원을 받지 않는 메서드를 두지 않아, 고객용 API가 다른 회원의 주문을 읽지 못하게 한다. 주문과 취소에 따른 재고 변경은 각 주문 유스케이스에서 처리한다.
+같은 역할에서 함께 사용하는 유스케이스는 한 포트에 둘 수 있다. 운영자의 기능은 도메인마다 `Admin{Domain}Controller`, `Admin{Domain}Manager`, `Admin{Domain}ModifyService` 하나씩에 모은다. `AdminProductManager`는 상품 등록, 정보 수정, 판매 중지와 재개, 삭제를 제공하고, `AdminOrderManager`는 모든 회원의 주문 조회, 발송, 배송 완료를 제공한다. 상품의 목록과 상세 조회는 고객과 운영자가 함께 `ProductFinder`를 쓴다. 회원의 주문 조회 포트인 `OrderFinder`에는 요청한 회원을 받지 않는 메서드를 두지 않아, 고객용 API가 다른 회원의 주문을 읽지 못하게 한다. 주문과 취소에 따른 재고 변경은 각 주문 유스케이스에서 처리한다.
 
-메서드 이름은 용어사전의 도메인 동사를 사용한다. 상품 등록은 `ProductManager.register(command)`, 상품 정보 수정은 `ProductManager.updateInfo(productId, command)`, 주문하기는 `OrderPlacer.place(user, command)`, 주문 상세 조회는 `OrderFinder.find(user, orderId)`로 표현한다.
+메서드 이름은 용어사전의 도메인 동사를 사용한다. 상품 등록은 `AdminProductManager.register(command)`, 상품 정보 수정은 `AdminProductManager.updateInfo(productId, command)`, 주문하기는 `OrderPlacer.place(user, command)`, 주문 상세 조회는 `OrderFinder.find(user, orderId)`로 표현한다.
 
 Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 변환한다. 서비스와 도메인이 같은 명령을 사용하면 `RegisterMemberCommand`처럼 명령을 도메인 패키지에 두고 그대로 전달한다.
 
@@ -159,7 +159,7 @@ Web API 어댑터가 요청 값을 `PhoneNumber` 같은 도메인 타입으로 �
 | 이름 형식 | 책임 | 예시 |
 |---|---|---|
 | `{Domain}QueryService` | 상세·목록 등 일반 조회 | `MemberQueryService`, `ProductQueryService` |
-| `{Domain}ModifyService` | 등록·정보 수정·상태 변경 등 일반 변경 | `MemberModifyService`, `ProductModifyService`, `OrderModifyService` |
+| `{Domain}ModifyService` | 등록·정보 수정·상태 변경 등 일반 변경 | `MemberModifyService`, `AdminProductModifyService`, `OrderModifyService` |
 | `{Domain}{UseCase}Service` | 독립적인 책임을 가진 기능 | `OrderNotificationService` |
 
 ## 커밋 후 비동기 처리

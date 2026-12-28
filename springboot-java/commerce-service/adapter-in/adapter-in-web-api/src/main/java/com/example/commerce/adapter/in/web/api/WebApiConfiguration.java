@@ -2,6 +2,7 @@ package com.example.commerce.adapter.in.web.api;
 
 import com.example.commerce.adapter.in.web.api.order.AdminOrderController;
 import com.example.commerce.adapter.in.web.api.order.OrderController;
+import com.example.commerce.adapter.in.web.api.product.AdminProductController;
 import com.example.commerce.adapter.in.web.api.product.ProductController;
 import com.example.commerce.adapter.in.web.api.support.auth.UserArgumentResolver;
 import com.example.commerce.adapter.in.web.api.support.auth.UserHeaderDocumentation;
@@ -30,6 +31,7 @@ import tools.jackson.databind.type.LogicalType;
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
 @Import({
     AdminOrderController.class,
+    AdminProductController.class,
     OrderController.class,
     ProductController.class,
     ApiErrorsDocumentation.class,

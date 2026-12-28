@@ -4,7 +4,7 @@ import com.example.commerce.application.service.order.AdminOrderModifyService;
 import com.example.commerce.application.service.order.OrderModifyService;
 import com.example.commerce.application.service.order.OrderNotificationService;
 import com.example.commerce.application.service.order.OrderQueryService;
-import com.example.commerce.application.service.product.ProductModifyService;
+import com.example.commerce.application.service.product.AdminProductModifyService;
 import com.example.commerce.application.service.product.ProductQueryService;
 import com.example.commerce.application.support.async.AsyncConfiguration;
 import com.example.commerce.application.support.cache.CacheConfiguration;
@@ -21,7 +21,7 @@ import org.springframework.context.annotation.Import;
     OrderModifyService.class,
     OrderNotificationService.class,
     OrderQueryService.class,
-    ProductModifyService.class,
+    AdminProductModifyService.class,
     ProductQueryService.class,
     TransactionRunner.class
 })
