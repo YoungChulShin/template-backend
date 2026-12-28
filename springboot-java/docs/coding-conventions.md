@@ -111,6 +111,14 @@ Assert.notNull(value, "휴대폰 번호는 필수입니다.");
 - 일부 엔티티에만 필요한 값은 `BaseEntity`에 넣지 않는다. 예를 들어 낙관적 잠금 버전은 `Order`에 둔다.
 - 생성 시각과 수정 시각은 추적용이다. 업무에서 쓰는 시각은 `registeredAt`, `orderedAt`처럼 따로 둔다.
 
+### 삭제할 수 있는 엔티티
+
+삭제할 수 있는 애그리거트 루트는 `BaseEntity` 대신 `StatefulEntity`를 상속한다. 행을 지우지 않고 `delete()`로 `entityStatus`를 `DELETED`로 바꾼 뒤 `update`로 저장한다. 리포지토리의 `delete` 메서드는 쓰지 않는다.
+
+- Spring Data JDBC는 삭제된 행을 자동으로 빼지 않는다. 영속성 어댑터의 모든 조회에 `EntityStatus.ACTIVE` 조건을 넣고, 서비스는 삭제 여부를 직접 검사하지 않는다.
+- 삭제된 엔티티도 읽어야 하는 조회는 `findByIdForUpdateIncludingDeleted`처럼 이름에 드러낸다.
+- 조회를 추가하면 삭제한 엔티티가 빠지는지 테스트한다.
+
 ## 애그리거트 저장
 
 영속성 어댑터는 애그리거트를 루트 단위로 `save`해 저장하는 것을 기본으로 한다. Spring Data JDBC는 이전 상태를 추적하지 않으므로, 이미 저장된 루트를 `save`하면 루트를 갱신하고 하위 엔티티를 모두 삭제한 뒤 같은 ID로 다시 삽입한다.

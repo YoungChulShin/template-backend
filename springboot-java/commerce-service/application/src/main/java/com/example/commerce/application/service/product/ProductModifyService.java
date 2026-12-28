@@ -36,16 +36,25 @@ public class ProductModifyService implements ProductManager {
     @Transactional
     public void stopSale(long productId) {
         var product = findForUpdate(productId);
-        product.stopSale();
-
-        productRepository.update(product);
+        if (product.stopSale()) {
+            productRepository.update(product);
+        }
     }
 
     @Override
     @Transactional
     public void resumeSale(long productId) {
         var product = findForUpdate(productId);
-        product.resumeSale();
+        if (product.resumeSale()) {
+            productRepository.update(product);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void delete(long productId) {
+        var product = findForUpdate(productId);
+        product.delete();
 
         productRepository.update(product);
     }

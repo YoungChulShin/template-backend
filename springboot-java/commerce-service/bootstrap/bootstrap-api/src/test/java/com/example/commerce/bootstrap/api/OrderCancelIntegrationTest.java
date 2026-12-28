@@ -363,6 +363,11 @@ class OrderCancelIntegrationTest extends OrderHttpIntegrationTest {
         }
 
         @Override
+        public Optional<Product> findByIdForUpdateIncludingDeleted(long id) {
+            return delegate.findByIdForUpdateIncludingDeleted(id);
+        }
+
+        @Override
         public Slice<Product> findAll(ProductSearch search) {
             return delegate.findAll(search);
         }

@@ -23,6 +23,8 @@ import com.example.commerce.testsupport.MySqlContainerTest;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -227,9 +229,19 @@ class OrderRepositoryTest extends MySqlContainerTest {
         var order = orderRepository.findById(orderId).orElseThrow();
         var itemIds = order.getItems().stream().map(OrderItem::getId).toList();
 
-        order.ship();
-        orderRepository.update(order);
+        assertThat(order.getUpdatedAt()).isEqualTo(order.getCreatedAt());
 
+        order.ship();
+        var before = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        orderRepository.update(order);
+        var after = Instant.now();
+
+        var storedUpdatedAt = jdbcClient
+                .sql("SELECT updated_at FROM orders WHERE id = ?")
+                .param(orderId)
+                .query(LocalDateTime.class)
+                .single();
+        assertThat(storedUpdatedAt.toInstant(ZoneOffset.UTC)).isBetween(before, after);
         var reloaded = orderRepository.findById(orderId).orElseThrow();
         assertThat(order.getVersion()).isZero();
         assertThat(reloaded.getStatus()).isEqualTo(OrderStatus.SHIPPING);

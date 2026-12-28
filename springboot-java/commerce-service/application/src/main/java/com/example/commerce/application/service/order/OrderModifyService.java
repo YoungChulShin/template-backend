@@ -28,6 +28,7 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.LongFunction;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -80,9 +81,11 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
     }
 
     private Order placeAndReserveStock(long memberId, OrderPlacementCommand command) {
-        var products = findProductsForUpdate(command.items().stream()
-                .map(OrderPlacementCommand.Item::productId)
-                .toList());
+        var products = findProductsForUpdate(
+                command.items().stream()
+                        .map(OrderPlacementCommand.Item::productId)
+                        .toList(),
+                productRepository::findByIdForUpdate);
         var orderItems = new ArrayList<PlaceOrderCommand.Item>();
         for (var item : command.items()) {
             var product = findIn(products, item.productId());
@@ -138,12 +141,12 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
         events.publishEvent(new OrderCanceled(orderId, order.getMemberId()));
     }
 
-    /** 같은 상품의 항목은 합쳐서, 주문하기와 같은 상품 ID 순서로 복원한다. */
+    /** 같은 상품의 항목은 합쳐서, 주문하기와 같은 상품 ID 순서로 복원한다. 주문한 뒤 삭제된 상품도 복원한다. */
     private void restoreStock(Order order) {
         var quantities = new TreeMap<Long, Integer>();
         order.getItems().forEach(item -> quantities.merge(item.getProductId(), item.getQuantity(), Integer::sum));
 
-        var products = findProductsForUpdate(quantities.keySet());
+        var products = findProductsForUpdate(quantities.keySet(), productRepository::findByIdForUpdateIncludingDeleted);
         quantities.forEach((productId, quantity) -> {
             var product = findIn(products, productId);
             product.increaseStock(quantity);
@@ -153,12 +156,12 @@ public class OrderModifyService implements OrderPlacer, OrderManager, OrderCance
     }
 
     /** 여러 주문이 같은 상품들을 서로 다른 순서로 잠가 교착에 빠지지 않도록 상품 ID 순서로 잠근다. */
-    private SortedMap<Long, Product> findProductsForUpdate(Collection<Long> productIds) {
+    private SortedMap<Long, Product> findProductsForUpdate(
+            Collection<Long> productIds, LongFunction<Optional<Product>> findForUpdate) {
         var products = new TreeMap<Long, Product>();
         new TreeSet<>(productIds)
-                .forEach(productId -> productRepository
-                        .findByIdForUpdate(productId)
-                        .ifPresent(product -> products.put(productId, product)));
+                .forEach(productId ->
+                        findForUpdate.apply(productId).ifPresent(product -> products.put(productId, product)));
 
         return products;
     }

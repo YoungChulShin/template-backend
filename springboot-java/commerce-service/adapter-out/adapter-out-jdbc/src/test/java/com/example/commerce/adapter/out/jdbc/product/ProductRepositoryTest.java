@@ -120,6 +120,22 @@ class ProductRepositoryTest extends MySqlContainerTest {
     }
 
     @Test
+    @DisplayName("이미 판매 중지되거나 판매 중인 상품에 같은 요청을 반복하면 수정 시각을 바꾸지 않는다")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void keepsUpdatedAtWhenSaleStatusIsUnchanged() {
+        var productId = repository.save(productWithPrice("12500.50")).getId();
+
+        productManager.resumeSale(productId);
+        var onSale = repository.findById(productId).orElseThrow();
+        assertThat(onSale.getUpdatedAt()).isEqualTo(onSale.getCreatedAt());
+
+        productManager.stopSale(productId);
+        var stopped = repository.findById(productId).orElseThrow();
+        productManager.stopSale(productId);
+        assertThat(repository.findById(productId).orElseThrow().getUpdatedAt()).isEqualTo(stopped.getUpdatedAt());
+    }
+
+    @Test
     @DisplayName("상품을 수정하면 저장된 자릿수의 가격을 반환한다")
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void returnsStoredScaleAfterUpdate() {

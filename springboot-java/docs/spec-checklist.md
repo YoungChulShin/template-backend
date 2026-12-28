@@ -48,6 +48,7 @@
 | DATA-8 재고 동시 변경 | 완료 | `ProductRepository.findByIdForUpdate`의 비관적 잠금. 교착은 `SERVICE_UNAVAILABLE`로 응답한다 | `StockConcurrencyIntegrationTest`, `OrderIdempotencyIntegrationTest` |
 | DATA-9 목록 조회 | 테스트 필요 | 상품은 쿼리 한 번, 주문은 목록과 전체 건수 두 번 | 코드에서 확인했다 |
 | DATA-10 생성·수정 시각 | 완료 | `BaseEntity`, `JdbcAuditingConfiguration`, `OrderJdbcRepository.updateStatus` | `MemberRepositoryTest`, `ProductRepositoryTest`, `OrderRepositoryTest` |
+| DATA-11 삭제 | 완료 | `StatefulEntity`, `ProductJdbcAdapter`, `ProductRepository.findByIdForUpdateIncludingDeleted` | `ProductDeleteIntegrationTest`, `OrderPlacerIntegrationTest` |
 
 ## 캐시
 

@@ -13,4 +13,6 @@ public interface ProductManager {
     void stopSale(long productId);
 
     void resumeSale(long productId);
+
+    void delete(long productId);
 }
