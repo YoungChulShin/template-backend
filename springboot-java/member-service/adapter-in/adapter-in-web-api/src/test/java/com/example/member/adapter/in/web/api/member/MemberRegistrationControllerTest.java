@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.member.adapter.in.web.api.support.error.ApiExceptionHandler;
 import com.example.member.application.domain.member.Member;
+import com.example.member.application.domain.member.PhoneNumber;
 import com.example.member.application.port.in.member.MemberFinder;
 import com.example.member.application.port.in.member.MemberRegister;
 import java.time.Instant;
@@ -87,8 +88,16 @@ class MemberRegistrationControllerTest {
 
         @Bean
         MemberFinder memberFinder() {
-            return memberId -> {
-                throw new AssertionError("회원 가입 테스트에서 회원 조회 포트를 호출했습니다.");
+            return new MemberFinder() {
+                @Override
+                public Member find(long memberId) {
+                    throw new AssertionError("회원 가입 테스트에서 회원 조회 포트를 호출했습니다.");
+                }
+
+                @Override
+                public Member find(PhoneNumber phoneNumber) {
+                    throw new AssertionError("회원 가입 테스트에서 회원 조회 포트를 호출했습니다.");
+                }
             };
         }
     }

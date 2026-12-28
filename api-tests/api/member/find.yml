@@ -12,6 +12,12 @@ http:
       type: path
 
 runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        if (res.status === 200) {
+          bru.setVar("phoneNumber", res.body.data.phoneNumber);
+        }
   assertions:
     - expression: res.status
       operator: eq

@@ -88,6 +88,19 @@ class MemberRegistrationIntegrationTest extends HttpIntegrationTest {
     }
 
     @Test
+    @DisplayName("휴대폰 번호를 숫자로 보내면 400을 반환하고 회원을 저장하지 않는다")
+    void rejectsNumericPhoneNumber() {
+        var memberCountBefore = countMembers();
+
+        assertInvalidRequest(client.post()
+                .uri("/api/v1/members")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("{\"name\":\"김회원\",\"phoneNumber\":1012345678,\"gender\":\"FEMALE\"}")
+                .exchange());
+        assertThat(countMembers()).isEqualTo(memberCountBefore);
+    }
+
+    @Test
     @DisplayName("등록되지 않은 회원을 조회하면 404와 회원 없음 오류 코드를 반환한다")
     void rejectsMissingMember() {
         var response =
