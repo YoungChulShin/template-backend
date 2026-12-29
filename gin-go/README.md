@@ -11,7 +11,7 @@ docker compose -f infra/compose.yaml up -d --wait
 docker compose -f gin-go/compose.yaml up -d --build
 ```
 
-회원은 `127.0.0.1:8080`, 상품·주문은 `127.0.0.1:28082`에서 시작한다. 포트가 사용 중이면 `MEMBER_HTTP_PORT`와 `COMMERCE_HTTP_PORT`를 바꾼다. MySQL 계정과 Redis 논리 DB는 [공용 인프라 안내](../infra/README.md)에 있다.
+회원은 `127.0.0.1:8080`, 상품·주문은 `127.0.0.1:28082`에서 시작한다. 포트가 사용 중이면 `MEMBER_HTTP_PORT`와 `COMMERCE_HTTP_PORT`를 바꾼다. Java와 Go가 사용하는 DB와 데이터를 유지하며 앱을 바꾸는 절차는 [공용 인프라 안내](../infra/README.md)에 있다.
 
 두 HTTP 서비스의 `/openapi.yaml`에서 각 API 명세를 받는다. 각 앱 컨테이너는 CPU 2개와 메모리 1GiB로 실행되며, 중지할 때 최대 45초를 기다린다.
 

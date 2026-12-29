@@ -73,7 +73,11 @@ func run(ctx context.Context) (runErr error) {
 	}
 	defer closePool(reader, "reader", &runErr)
 
-	if err := migrate(ctx, writerConfig); err != nil {
+	if cfg.DBRunMigrations {
+		if err := migrate(ctx, writerConfig); err != nil {
+			return err
+		}
+	} else if err := checkSchema(ctx, writer, cfg.DBConnectTime, "products", "orders", "order_items"); err != nil {
 		return err
 	}
 
@@ -140,6 +144,21 @@ func run(ctx context.Context) (runErr error) {
 	drainCtx, cancel := context.WithTimeout(context.Background(), cfg.NotificationShutdown)
 	defer cancel()
 	return errors.Join(serverErr, notifier.Shutdown(drainCtx))
+}
+
+func checkSchema(ctx context.Context, db *sql.DB, limit time.Duration, tables ...string) error {
+	ctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	for _, table := range tables {
+		rows, err := db.QueryContext(ctx, "SELECT 1 FROM "+table+" LIMIT 0")
+		if err != nil {
+			return fmt.Errorf("공용 스키마 %s 확인: %w", table, err)
+		}
+		if err := rows.Close(); err != nil {
+			return fmt.Errorf("공용 스키마 %s 확인 쿼리 종료: %w", table, err)
+		}
+	}
+	return nil
 }
 
 func migrate(ctx context.Context, cfg mysql.PoolConfig) (runErr error) {

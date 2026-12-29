@@ -7,7 +7,7 @@
 저장소 루트에서 `docker compose -f infra/compose.yaml up -d --wait`로 공용 인프라를 띄운다. 이 폴더에서 Go 1.27.1 이상으로 실행한다.
 
 ```sh
-HTTP_ADDR=:28082 go run ./cmd/server
+DB_RUN_MIGRATIONS=false HTTP_ADDR=:28082 go run ./cmd/server
 ```
 
 DB 연결에 실패하면 서버가 시작되지 않는다. 회원 서비스나 Redis가 없을 때도 시작과 상품 조회가 가능하다. 주문 접수에는 두 서비스가 모두 필요하다. 컨테이너로 두 서비스를 함께 실행하는 방법은 [Go 실행 안내](../README.md)에 있다.
@@ -18,11 +18,11 @@ DB 연결에 실패하면 서버가 시작되지 않는다. 회원 서비스나 
 
 ## 환경 변수
 
-[회원 서비스](../member-service/README.md)와 같은 HTTP·DB 연결 제한, 요청 제한, 로그 설정을 사용한다. 상품·주문 서비스는 DB 이름과 사용자는 `commerce_go`, 로컬 비밀번호는 `commerce`이며 MySQL 포트는 공용 포트 13306이다. 개인정보 가리기 목록은 기본값이 빈 값이다.
+[회원 서비스](../member-service/README.md)와 같은 HTTP·DB 연결 제한, 요청 제한, 로그 설정을 사용한다. 상품·주문 서비스는 DB 이름과 사용자는 `commerce`, 로컬 비밀번호는 `commerce-local`이며 MySQL 포트는 공용 포트 13306이다. 개인정보 가리기 목록은 기본값이 빈 값이다.
 
 | 환경 변수 | 기본값 |
 |---|---|
-| `REDIS_ADDR`, `REDIS_PASSWORD`, `REDIS_DB` | `127.0.0.1:16379`, 빈 값, 1 |
+| `REDIS_ADDR`, `REDIS_PASSWORD`, `REDIS_DB` | `127.0.0.1:16379`, 빈 값, 0 |
 | `REDIS_CONNECT_TIMEOUT`, `REDIS_COMMAND_TIMEOUT` | `500ms`, `300ms` |
 | `PRODUCT_CACHE_TTL`, `ORDER_KEY_TTL` | 각각 `1m` |
 | `MEMBER_URL` | `http://127.0.0.1:8080` |

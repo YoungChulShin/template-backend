@@ -14,6 +14,7 @@ services:
     ports:
       - "127.0.0.1:${MEMBER_SERVICE_PORT:-18081}:8080"
     environment:
+      SPRING_FLYWAY_ENABLED: "false"
       SPRING_DATASOURCE_WRITER_URL: jdbc:mysql://shared-mysql:3306/member
     networks:
       default:
@@ -26,10 +27,11 @@ services:
     ports:
       - "127.0.0.1:${COMMERCE_SERVICE_PORT:-18082}:8080"
     environment:
+      SPRING_FLYWAY_ENABLED: "false"
       SPRING_DATASOURCE_WRITER_URL: jdbc:mysql://shared-mysql:3306/commerce
       SPRING_DATA_REDIS_HOST: shared-redis
       SPRING_DATA_REDIS_PORT: 6379
-      SPRING_DATA_REDIS_DATABASE: 0
+      SPRING_DATA_REDIS_DATABASE: "0"
       COMMERCE_MEMBER_SERVICE_BASE_URL: http://member-java:8080
     networks: [default, shared-infra]
 

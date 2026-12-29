@@ -10,13 +10,13 @@ Gin으로 구현한 회원 가입, 로그인, 조회 API다. 로그인은 가입
 docker compose -f infra/compose.yaml up -d --wait
 ```
 
-Go 1.27.1 이상으로 로컬에서 실행할 때는 이 서비스 폴더에서 `go run ./cmd/server`를 실행한다. 컨테이너로 실행할 때는 저장소 루트에서 다음 명령을 쓴다.
+Go 1.27.1 이상으로 로컬에서 실행할 때는 이 서비스 폴더에서 `DB_RUN_MIGRATIONS=false go run ./cmd/server`를 실행한다. 컨테이너로 실행할 때는 저장소 루트에서 다음 명령을 쓴다.
 
 ```sh
 docker compose -f gin-go/compose.yaml up -d --build member-service
 ```
 
-이미지는 `template-backend/member-service:gin-go`다. HTTP 포트 기본값은 8080이다. 컨테이너의 호스트 포트는 `MEMBER_HTTP_PORT`로 바꿀 수 있다. 서버가 시작할 때 writer에서 미적용 DB 마이그레이션을 적용한다.
+이미지는 `template-backend/member-service:gin-go`다. HTTP 포트 기본값은 8080이다. 컨테이너의 호스트 포트는 `MEMBER_HTTP_PORT`로 바꿀 수 있다. 공용 인프라가 회원 스키마를 준비한다. 독립 DB에서는 서버가 writer에 마이그레이션을 적용한다.
 
 ## API와 상태 확인
 
@@ -34,7 +34,8 @@ docker compose -f gin-go/compose.yaml up -d --build member-service
 |---|---|
 | `HTTP_ADDR` | `:8080` |
 | `DB_WRITER_ADDR`, `DB_READER_ADDR` | writer는 `127.0.0.1:13306`. reader를 생략하면 writer 주소를 쓰고 풀은 따로 유지 |
-| `DB_NAME`, `DB_USER`, `DB_PASSWORD` | DB 이름과 사용자 `member_go`, 로컬 비밀번호 `member` |
+| `DB_NAME`, `DB_USER`, `DB_PASSWORD` | DB 이름과 사용자 `member`, 로컬 비밀번호 `member-local` |
+| `DB_RUN_MIGRATIONS` | `true`. 공용 인프라에 연결할 때는 `false` |
 | `DB_WRITER_MAX_OPEN`, `DB_READER_MAX_OPEN` | 각각 10 |
 | `DB_CONNECT_TIMEOUT`, `DB_POOL_WAIT`, `DB_QUERY_TIMEOUT` | 각각 `3s` |
 | `DB_TRANSACTION_TIMEOUT`, `DB_IO_TIMEOUT` | 각각 `5s`, `10s` |

@@ -7,11 +7,13 @@ services:
       MYSQL_ROOT_PASSWORD: root-local
     ports:
       - "127.0.0.1:${MYSQL_PORT:-13306}:3306"
-    volumes:
-      - mysql-data:/var/lib/mysql
-      - ./mysql/init.sql:/docker-entrypoint-initdb.d/01-databases.sql:ro
+    tmpfs:
+      - /var/lib/mysql:size=1g
+    configs:
+      - source: mysql-schema
+        target: /docker-entrypoint-initdb.d/01-schema.sql
     healthcheck:
-      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_ROOT_PASSWORD}\" mysql --protocol=TCP -h 127.0.0.1 -uroot -Nse 'USE commerce_go; SELECT 1'"]
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_ROOT_PASSWORD}\" mysql --protocol=TCP -h 127.0.0.1 -uroot -Nse 'SELECT 1 FROM member.members LIMIT 0; SELECT 1 FROM commerce.order_items LIMIT 0'"]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -22,6 +24,8 @@ services:
   redis:
     image: redis:8-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no"]
+    tmpfs:
+      - /data
     ports:
       - "127.0.0.1:${REDIS_PORT:-16379}:6379"
     healthcheck:
@@ -37,5 +41,6 @@ networks:
   default:
     name: ${SHARED_INFRA_NETWORK:-template-backend-infra}
 
-volumes:
-  mysql-data:
+configs:
+  mysql-schema:
+    file: ./mysql/init.sql

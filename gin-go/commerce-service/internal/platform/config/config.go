@@ -11,7 +11,7 @@ import (
 
 type Config struct {
 	RedisAddr            string        `env:"REDIS_ADDR,notEmpty" envDefault:"127.0.0.1:16379"`
-	RedisDatabase        int           `env:"REDIS_DB" envDefault:"1"`
+	RedisDatabase        int           `env:"REDIS_DB" envDefault:"0"`
 	RedisPassword        string        `env:"REDIS_PASSWORD"`
 	RedisConnect         time.Duration `env:"REDIS_CONNECT_TIMEOUT" envDefault:"500ms"`
 	RedisCommand         time.Duration `env:"REDIS_COMMAND_TIMEOUT" envDefault:"300ms"`
@@ -44,9 +44,10 @@ type Config struct {
 	HTTPAddr        string        `env:"HTTP_ADDR,notEmpty" envDefault:":8080"`
 	DBWriterAddr    string        `env:"DB_WRITER_ADDR,notEmpty" envDefault:"127.0.0.1:13306"`
 	DBReaderAddr    string        `env:"DB_READER_ADDR"`
-	DBUser          string        `env:"DB_USER,notEmpty" envDefault:"commerce_go"`
-	DBPassword      string        `env:"DB_PASSWORD" envDefault:"commerce"`
-	DBName          string        `env:"DB_NAME,notEmpty" envDefault:"commerce_go"`
+	DBUser          string        `env:"DB_USER,notEmpty" envDefault:"commerce"`
+	DBPassword      string        `env:"DB_PASSWORD" envDefault:"commerce-local"`
+	DBName          string        `env:"DB_NAME,notEmpty" envDefault:"commerce"`
+	DBRunMigrations bool          `env:"DB_RUN_MIGRATIONS" envDefault:"true"`
 	DBConnectTime   time.Duration `env:"DB_CONNECT_TIMEOUT" envDefault:"3s"`
 	DBTransaction   time.Duration `env:"DB_TRANSACTION_TIMEOUT" envDefault:"5s"`
 	DBQuery         time.Duration `env:"DB_QUERY_TIMEOUT" envDefault:"3s"`

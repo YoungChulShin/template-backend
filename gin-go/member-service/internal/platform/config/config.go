@@ -20,9 +20,10 @@ type Config struct {
 	HTTPAddr        string        `env:"HTTP_ADDR,notEmpty" envDefault:":8080"`
 	DBWriterAddr    string        `env:"DB_WRITER_ADDR,notEmpty" envDefault:"127.0.0.1:13306"`
 	DBReaderAddr    string        `env:"DB_READER_ADDR"`
-	DBUser          string        `env:"DB_USER,notEmpty" envDefault:"member_go"`
-	DBPassword      string        `env:"DB_PASSWORD" envDefault:"member"`
-	DBName          string        `env:"DB_NAME,notEmpty" envDefault:"member_go"`
+	DBUser          string        `env:"DB_USER,notEmpty" envDefault:"member"`
+	DBPassword      string        `env:"DB_PASSWORD" envDefault:"member-local"`
+	DBName          string        `env:"DB_NAME,notEmpty" envDefault:"member"`
+	DBRunMigrations bool          `env:"DB_RUN_MIGRATIONS" envDefault:"true"`
 	DBConnectTime   time.Duration `env:"DB_CONNECT_TIMEOUT" envDefault:"3s"`
 	DBTransaction   time.Duration `env:"DB_TRANSACTION_TIMEOUT" envDefault:"5s"`
 	DBQuery         time.Duration `env:"DB_QUERY_TIMEOUT" envDefault:"3s"`
