@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log/slog"
 	"time"
 
 	driver "github.com/go-sql-driver/mysql"
@@ -15,8 +16,10 @@ type PoolConfig struct {
 	Password       string
 	Database       string
 	ConnectTimeout time.Duration
+	IOTimeout      time.Duration
 	MaxOpen        int
 	ReadOnly       bool
+	Logger         *slog.Logger
 }
 
 func Open(ctx context.Context, cfg PoolConfig) (*sql.DB, error) {
@@ -27,8 +30,13 @@ func Open(ctx context.Context, cfg PoolConfig) (*sql.DB, error) {
 	dsn.Passwd = cfg.Password
 	dsn.DBName = cfg.Database
 	dsn.Timeout = cfg.ConnectTimeout
+	dsn.ReadTimeout = cfg.IOTimeout
+	dsn.WriteTimeout = cfg.IOTimeout
 	dsn.ParseTime = true
 	dsn.Loc = time.UTC
+	if cfg.Logger != nil {
+		dsn.Logger = driverLogger{cfg.Logger}
+	}
 	if cfg.ReadOnly {
 		dsn.Params = map[string]string{"transaction_read_only": "1"}
 	}
@@ -48,4 +56,10 @@ func Open(ctx context.Context, cfg PoolConfig) (*sql.DB, error) {
 		return nil, fmt.Errorf("MySQL 연결 확인: %w", err)
 	}
 	return pool, nil
+}
+
+type driverLogger struct{ logger *slog.Logger }
+
+func (l driverLogger) Print(...any) {
+	l.logger.Warn("MySQL 연결에서 오류가 발생했습니다")
 }

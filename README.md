@@ -31,6 +31,11 @@
 | 프레임워크 | 언어 | 폴더 링크 |
 |---|---|---|
 | Spring Boot | Java | [springboot-java](springboot-java/) |
+| Gin | Go | [gin-go](gin-go/) |
+
+## 로컬 인프라
+
+Go와 Java는 [공용 MySQL·Redis](infra/README.md)를 사용한다. 인프라를 먼저 띄우고 필요한 구현의 앱을 실행한다.
 
 ## API 테스트
 

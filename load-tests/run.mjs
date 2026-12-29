@@ -28,11 +28,20 @@ if (!(repeats >= 1)) throw new Error('REPEATS는 1 이상이어야 합니다.');
 const services = ['member-service', 'commerce-service'];
 /** 서비스의 주소와 컨테이너는 띄운 뒤 Compose에서 읽는다. */
 const urls = {};
-const containers = { mysql: 'commerce-service-mysql-1', redis: 'commerce-service-redis-1' };
 const labels = { 'product-detail': '상품 상세 조회', 'product-list': '상품 목록 조회', 'place-order': '주문하기', mixed: '섞어서(조회 90%, 주문 10%)' };
 const work = mkdtempSync(join(tmpdir(), 'load-test-'));
 
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const infra = join(root, 'infra', 'compose.yaml');
+const infraProject = process.env.LOAD_INFRA_PROJECT ?? 'template-backend-infra';
+const infraContainer = (service) => docker('compose', '-p', infraProject, '-f', infra, 'ps', '-q', service);
+const containers = {
+  mysql: process.env.LOAD_MYSQL_CONTAINER ?? infraContainer('mysql'),
+  redis: process.env.LOAD_REDIS_CONTAINER ?? infraContainer('redis'),
+};
+if (!containers.mysql || !containers.redis) {
+  throw new Error('공용 MySQL과 Redis를 먼저 실행해 주세요.');
+}
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 
 const dockerHost = process.env.DOCKER_HOST ?? docker('context', 'inspect', '-f', '{{.Endpoints.docker.Host}}');
@@ -46,8 +55,17 @@ function readUsage(container) {
       response.on('data', (chunk) => (body += chunk));
       response.on('end', () => {
         if (response.statusCode !== 200) return fail(new Error(`${container}의 사용량을 읽지 못했습니다. ${body}`));
-        const stats = JSON.parse(body);
-        done({ at: Date.now(), cpu: stats.cpu_stats.cpu_usage.total_usage / 1e9, memory: stats.memory_stats.usage - (stats.memory_stats.stats.inactive_file ?? 0) });
+        try {
+          const stats = JSON.parse(body);
+          const cpu = stats.cpu_stats?.cpu_usage?.total_usage;
+          const memory = stats.memory_stats?.usage;
+          if (!Number.isFinite(cpu) || !Number.isFinite(memory)) {
+            throw new Error('컨테이너가 실행 중인지 확인해 주세요.');
+          }
+          done({ at: Date.now(), cpu: cpu / 1e9, memory: memory - (stats.memory_stats.stats?.inactive_file ?? 0) });
+        } catch (error) {
+          fail(new Error(`${container}의 사용량을 읽지 못했습니다.`, { cause: error }));
+        }
       });
     })
       .on('error', fail)
@@ -167,6 +185,7 @@ const limits = docker('inspect', '-f', '{{.HostConfig.NanoCpus}} {{.HostConfig.M
 const environment = {
   date: new Date().toISOString(),
   commit: execFileSync('git', ['-C', here, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(),
+  workingTreeChanges: execFileSync('git', ['-C', root, 'status', '--porcelain', '--', implementation, 'docs', 'load-tests'], { encoding: 'utf8' }).trim() !== '',
   machine: `${cpus()[0].model}, CPU ${cpus().length}개`,
   docker: `CPU ${docker('info', '-f', '{{.NCPU}}')}개, 메모리 ${(Number(docker('info', '-f', '{{.MemTotal}}')) / 2 ** 30).toFixed(0)}GB`,
   container: `CPU ${limits[0] / 1e9}개, 메모리 ${(limits[1] / 2 ** 30).toFixed(1)}GB`,
@@ -180,7 +199,7 @@ const report = `# ${implementation} 부하 테스트 결과
 
 \`run.mjs\`가 만든 파일이다. 직접 고치지 않는다.
 
-- 측정: ${environment.date}, 커밋 ${environment.commit}
+- 측정: ${environment.date}, 커밋 ${environment.commit}${environment.workingTreeChanges ? " (커밋 전 변경 포함)" : ""}
 - 컴퓨터: ${environment.machine}. Docker: ${environment.docker}. 서비스 컨테이너: ${environment.container}
 - 예열 ${warmupSeconds}초 뒤 ${seconds}초씩 ${repeats}번 재서 처리량이 가운데인 회차를 적었다. 부하를 고정한 측정은 처리량이 같으므로 p95가 가운데인 회차를 적었다. 실패는 모든 회차를 더한 값이다.
 - 시작하자마자 사용자 ${users}명이 몰린 예열 구간에서는 요청의 ${(warmupFailures * 100).toFixed(2)}%가 실패했다. 아래 표에는 넣지 않는다.

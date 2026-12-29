@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: 회원 서비스 API
-  version: 0.9.0
+  version: 0.10.0
   description: >-
     공통 규칙과 모든 API에서 나올 수 있는 오류는 conventions.md를 따른다.
 servers:
@@ -132,7 +132,7 @@ components:
       type: object
       required: [name, phoneNumber, gender]
       properties:
-        name: { type: string, minLength: 1, maxLength: 255, pattern: '\S', description: 회원 이름. 공백만으로 이루어질 수 없다, example: 김회원 }
+        name: { type: string, minLength: 1, maxLength: 255, pattern: '[^\u0009-\u000D\u001C-\u0020\u1680\u2000-\u2006\u2008-\u200A\u2028\u2029\u205F\u3000]', description: 회원 이름. 공백만으로 이루어질 수 없다, example: 김회원 }
         phoneNumber:
           type: string
           pattern: '^-*([0-9]-*){1,255}$'

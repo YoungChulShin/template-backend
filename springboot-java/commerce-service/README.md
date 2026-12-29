@@ -1,3 +1,5 @@
+> 로컬 MySQL·Redis 실행 절차는 [공용 인프라 안내](../../infra/README.md)를 따른다. 아래의 서비스별 인프라 실행 예시는 공용 Compose 명령으로 대체되었다.
+
 # 상품·주문 서비스
 
 이 디렉터리에서 Java 25를 설정하고 서비스를 빌드한다. SDKMAN!, Docker와 Docker Compose가 필요하다. 빌드의 MySQL과 Redis 테스트는 Testcontainers로 실행한다.

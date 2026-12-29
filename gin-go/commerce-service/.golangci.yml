@@ -1,0 +1,77 @@
+version: "2"
+linters:
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        domain:
+          files: ["**/internal/domain/**"]
+          allow:
+            - $gostd
+            - github.com/shopspring/decimal$
+            - github.com/stretchr/testify/require$
+            - github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/domain/fault$
+          deny:
+            - pkg: net/http
+            - pkg: database/sql
+        app:
+          files: ["**/internal/app/**"]
+          allow:
+            - $gostd
+            - github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/domain/
+            - github.com/shopspring/decimal$
+          deny:
+            - pkg: net/http
+            - pkg: database/sql
+        web:
+          files: ["**/internal/adapter/web/**"]
+          allow:
+            - $gostd
+            - github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/app/
+            - github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/domain/
+            - github.com/gin-gonic/gin
+            - github.com/go-playground/validator/v10
+            - go.opentelemetry.io/otel
+          deny:
+            - pkg: database/sql
+        mysql:
+          files: ["**/internal/adapter/mysql/**"]
+          allow:
+            - $gostd
+            - github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/app/
+            - github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/domain/
+            - github.com/go-sql-driver/mysql$
+            - gorm.io/
+            - github.com/shopspring/decimal$
+          deny:
+            - pkg: net/http
+        redis:
+          files: ["**/internal/adapter/redis/**"]
+          allow:
+            - $gostd
+            - github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/app/
+            - github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/domain/
+            - github.com/redis/go-redis/v9
+        memberhttp:
+          files: ["**/internal/adapter/memberhttp/**"]
+          allow:
+            - $gostd
+            - github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/app/
+            - github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/domain/
+            - github.com/hashicorp/golang-lru/v2
+            - github.com/stretchr/testify/require$
+            - go.opentelemetry.io/otel
+        notification:
+          files: ["**/internal/adapter/notification/**"]
+          allow:
+            - $gostd
+            - github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/app/
+            - github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/domain/
+            - go.opentelemetry.io/otel
+        platform:
+          files: ["**/internal/platform/**"]
+          deny:
+            - pkg: github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/domain/
+            - pkg: github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/app/
+            - pkg: github.com/YoungChulShin/template-backend/gin-go/commerce-service/internal/adapter/

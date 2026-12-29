@@ -4,7 +4,7 @@
 
 기능별 규칙과 예외는 각 구현의 단위·통합 테스트에서 검증하고, 시나리오는 여러 서비스를 함께 띄워야 확인할 수 있는 대표 흐름을 검증한다.
 
-먼저 회원 서비스와 상품·주문 서비스를 실행한다. Spring Boot 구현의 실행 방법은 [회원 서비스](../springboot-java/member-service/README.md)와 [상품·주문 서비스](../springboot-java/commerce-service/README.md)를 참고한다.
+[공용 인프라](../infra/README.md)를 띄우고 테스트할 구현의 회원 서비스와 상품·주문 서비스를 실행한다. 실제 서비스 주소는 Bruno의 환경 변수로 지정한다.
 
 ## API 하나 호출하기
 

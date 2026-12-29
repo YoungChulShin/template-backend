@@ -22,35 +22,21 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/etc/grafana/dashboards:ro
 
-  # 접속 정보는 각 서비스의 compose.yaml로 띄운 로컬 DB와 같다.
-  member-mysql-exporter:
+  mysql-exporter:
     image: prom/mysqld-exporter:v0.18.0
     command:
-      - --mysqld.address=host.docker.internal:${MEMBER_MYSQL_PORT:-13306}
+      - --mysqld.address=shared-mysql:3306
       - --mysqld.username=member
       - --no-collect.slave_status
     environment:
       MYSQLD_EXPORTER_PASSWORD: member-local
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-
-  commerce-mysql-exporter:
-    image: prom/mysqld-exporter:v0.18.0
-    command:
-      - --mysqld.address=host.docker.internal:${COMMERCE_MYSQL_PORT:-13307}
-      - --mysqld.username=commerce
-      - --no-collect.slave_status
-    environment:
-      MYSQLD_EXPORTER_PASSWORD: commerce-local
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    networks: [default, shared-infra]
 
   redis-exporter:
     image: oliver006/redis_exporter:v1.80.1
     environment:
-      REDIS_ADDR: redis://host.docker.internal:${COMMERCE_REDIS_PORT:-16379}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      REDIS_ADDR: redis://shared-redis:6379
+    networks: [default, shared-infra]
 
   # 컨테이너로 실행한 서비스, MySQL, Redis의 CPU와 메모리를 밖에서 잰다.
   cadvisor:
@@ -67,3 +53,8 @@ services:
       - /var/run:/var/run:ro
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
+
+networks:
+  shared-infra:
+    external: true
+    name: ${SHARED_INFRA_NETWORK:-template-backend-infra}

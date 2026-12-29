@@ -1,3 +1,5 @@
+> 로컬 MySQL·Redis 실행 절차는 [공용 인프라 안내](../infra/README.md)를 따른다. 아래의 서비스별 인프라 실행 예시는 공용 Compose 명령으로 대체되었다.
+
 # Spring Boot · Java
 
 IntelliJ IDEA에서 이 디렉터리를 Gradle 프로젝트로 열면 `member-service`와 `commerce-service`가 한 프로젝트에 표시된다. 개별 서비스가 같은 창에 이미 연결돼 있으면 기존 Gradle 연결을 해제하고 이 디렉터리를 연결한다.

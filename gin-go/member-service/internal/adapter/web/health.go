@@ -7,10 +7,19 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func Router(healthy func(context.Context) bool) *gin.Engine {
+func Router(healthy func(context.Context) bool, options RequestOptions) *gin.Engine {
 	router := gin.New()
 	router.RedirectTrailingSlash = false
 	router.HandleMethodNotAllowed = true
+	router.Use(
+		traceRequests(options.Tracer),
+		logRequests(options),
+		gin.CustomRecoveryWithWriter(nil, func(c *gin.Context, recovered any) {
+			logPanic(c, options.Logger, recovered)
+			fail(c, http.StatusInternalServerError, "INTERNAL_ERROR", internalMessage)
+		}),
+		limitRequests(options.MaxConcurrent),
+	)
 
 	up := func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "UP"})

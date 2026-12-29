@@ -1,6 +1,6 @@
 name: template-backend
 
-# 두 서비스를 컨테이너로 실행한다. DB와 Redis는 각 서비스의 compose.yaml로 먼저 띄운다.
+# 공용 인프라는 infra/compose.yaml로 먼저 띄운다.
 x-service: &service
   cpus: ${CONTAINER_CPUS:-2}
   mem_limit: ${CONTAINER_MEMORY:-1g}
@@ -14,8 +14,11 @@ services:
     ports:
       - "127.0.0.1:${MEMBER_SERVICE_PORT:-18081}:8080"
     environment:
-      SPRING_DATASOURCE_WRITER_URL: jdbc:mysql://mysql:3306/member
-    networks: [default, member-db]
+      SPRING_DATASOURCE_WRITER_URL: jdbc:mysql://shared-mysql:3306/member
+    networks:
+      default:
+        aliases: [member-java]
+      shared-infra:
 
   commerce-service:
     <<: *service
@@ -23,16 +26,14 @@ services:
     ports:
       - "127.0.0.1:${COMMERCE_SERVICE_PORT:-18082}:8080"
     environment:
-      SPRING_DATASOURCE_WRITER_URL: jdbc:mysql://mysql:3306/commerce
-      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATASOURCE_WRITER_URL: jdbc:mysql://shared-mysql:3306/commerce
+      SPRING_DATA_REDIS_HOST: shared-redis
       SPRING_DATA_REDIS_PORT: 6379
-      COMMERCE_MEMBER_SERVICE_BASE_URL: http://member-service:8080
-    networks: [default, commerce-db]
+      SPRING_DATA_REDIS_DATABASE: 0
+      COMMERCE_MEMBER_SERVICE_BASE_URL: http://member-java:8080
+    networks: [default, shared-infra]
 
 networks:
-  member-db:
-    name: member-service_default
+  shared-infra:
     external: true
-  commerce-db:
-    name: commerce-service_default
-    external: true
+    name: ${SHARED_INFRA_NETWORK:-template-backend-infra}

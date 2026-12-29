@@ -20,15 +20,15 @@
 |---|---|---|
 | `User-Id` | 요청 | 요청한 회원의 식별자. 1 이상의 정수다. 명세에 필수로 적힌 API에서 없거나 형식이 다르면 `INVALID_REQUEST`로 거부한다. 앞단의 게이트웨이가 인증을 마치고 채운다고 가정하므로, 서비스는 인증하지 않고 이 회원이 있는지도 따로 확인하지 않는다 |
 | `Idempotency-Key` | 요청 | 주문하기의 [요청 키](../domain.md#주문-order). 1~64자의 영문, 숫자, `-`, `_`. 없거나 형식이 다르면 `INVALID_REQUEST`로 거부한다 |
-| `traceparent` | 요청 | [W3C Trace Context](https://www.w3.org/TR/trace-context/). 있으면 추적 번호를 이어받고, 없으면 새로 만든다 |
+| `traceparent` | 요청 | [W3C Trace Context](https://www.w3.org/TR/trace-context/). 유효하면 추적 번호를 이어받고, 헤더가 없거나 유효하지 않으면 새로 만든다 |
 | `Trace-Id` | 응답 | 요청의 추적 번호. 성공과 실패 모두에 담는다 |
 
 ## 요청
 
 - 본문은 UTF-8 JSON이다. `Content-Type`이 없거나 JSON이 아니면 `UNSUPPORTED_MEDIA_TYPE`, UTF-8로 읽을 수 없으면 `INVALID_REQUEST`로 거부한다. `charset`에 다른 값이 와도 UTF-8로 읽는다.
 - 본문을 받지 않는 API에 온 본문은 무시한다.
-- 본문은 1MB까지 받는다. 넘으면 413과 `INVALID_REQUEST`로 거부한다.
-- 필드 이름은 `stockQuantity`처럼 소문자로 시작하는 카멜 표기를 쓴다.
+- 본문은 기본 1,048,576바이트까지 받는다. 넘으면 413과 `INVALID_REQUEST`로 거부한다.
+- 필드 이름은 `stockQuantity`처럼 소문자로 시작하는 카멜 표기를 쓰고 대소문자를 구분한다. `PhoneNumber`처럼 대소문자가 다른 이름은 명세에 없는 필드로 처리한다.
 - 명세에 없는 필드와 조회 조건은 무시한다.
 - 해석할 수 없는 JSON, 한 객체에 같은 이름이 두 번 나오는 JSON, 빠진 필수 값, 타입이나 범위가 다른 값은 `INVALID_REQUEST`로 거부한다. 정수 자리에 `1.5`가 오면 소수를 버리지 않고 거부하고, 문자열 자리의 `123`이나 숫자 자리의 `"123"`도 바꿔서 받지 않고 거부하며, `1.0`이나 `1e0`처럼 쓴 정수도 거부한다.
 - 상태 같은 정해진 값은 대문자로 쓰며 대소문자를 구분한다.
@@ -48,7 +48,7 @@
 
 - `success`, `data`, `error`는 값이 없어도 빼지 않고 `null`로 보낸다. 돌려줄 결과가 없는 성공도 `data`가 `null`이다.
 - 생성은 `201`, 그 밖의 성공은 `200`이다.
-- 클라이언트가 `Accept`로 JSON을 받지 않겠다고 하면 업무를 처리하기 전에 406과 `INVALID_REQUEST`로 거부한다. `Accept`가 없으면 JSON을 받는 것으로 본다. 이때를 포함해 오류 본문은 항상 JSON이다.
+- 클라이언트가 `Accept`로 JSON을 받지 않겠다고 하면 업무를 처리하기 전에 406과 `INVALID_REQUEST`로 거부한다. `Accept`가 없거나 비어 있으면 JSON을 받는 것으로 본다. 이때를 포함해 오류 본문은 항상 JSON이다.
 
 | 값 | JSON 표현 |
 |---|---|

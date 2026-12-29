@@ -4,10 +4,8 @@ global:
 scrape_configs:
   - job_name: mysql
     static_configs:
-      - targets: ["member-mysql-exporter:9104"]
-        labels: { db: member }
-      - targets: ["commerce-mysql-exporter:9104"]
-        labels: { db: commerce }
+      - targets: ["mysql-exporter:9104"]
+        labels: { db: shared }
 
   - job_name: redis
     static_configs:
@@ -19,5 +17,5 @@ scrape_configs:
     metric_relabel_configs:
       # 같은 컴퓨터의 다른 컨테이너는 저장하지 않는다.
       - source_labels: [container_label_com_docker_compose_project]
-        regex: template-backend|member-service|commerce-service
+        regex: template-backend|gin-go|template-backend-infra
         action: keep
