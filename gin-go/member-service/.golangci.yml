@@ -1,0 +1,50 @@
+version: "2"
+linters:
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        domain:
+          files: ["**/internal/domain/**"]
+          allow:
+            - $gostd
+            - github.com/shopspring/decimal$
+          deny:
+            - pkg: net/http
+            - pkg: database/sql
+        app:
+          files: ["**/internal/app/**"]
+          allow:
+            - $gostd
+            - github.com/YoungChulShin/template-backend/gin-go/member-service/internal/domain/
+          deny:
+            - pkg: net/http
+            - pkg: database/sql
+        web:
+          files: ["**/internal/adapter/web/**"]
+          allow:
+            - $gostd
+            - github.com/YoungChulShin/template-backend/gin-go/member-service/internal/app/
+            - github.com/YoungChulShin/template-backend/gin-go/member-service/internal/domain/
+            - github.com/gin-gonic/gin
+            - github.com/go-playground/validator/v10
+            - go.opentelemetry.io/otel
+          deny:
+            - pkg: database/sql
+        mysql:
+          files: ["**/internal/adapter/mysql/**"]
+          allow:
+            - $gostd
+            - github.com/YoungChulShin/template-backend/gin-go/member-service/internal/app/
+            - github.com/YoungChulShin/template-backend/gin-go/member-service/internal/domain/
+            - github.com/go-sql-driver/mysql$
+            - gorm.io/
+          deny:
+            - pkg: net/http
+        platform:
+          files: ["**/internal/platform/**"]
+          deny:
+            - pkg: github.com/YoungChulShin/template-backend/gin-go/member-service/internal/domain/
+            - pkg: github.com/YoungChulShin/template-backend/gin-go/member-service/internal/app/
+            - pkg: github.com/YoungChulShin/template-backend/gin-go/member-service/internal/adapter/
