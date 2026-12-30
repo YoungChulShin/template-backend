@@ -1,0 +1,183 @@
+{
+  "environment": {
+    "date": "2026-12-29T16:16:18.081Z",
+    "commit": "563b1ce",
+    "workingTreeChanges": true,
+    "machine": "Apple M4 Pro, CPU 14개",
+    "docker": "CPU 8개, 메모리 16GB",
+    "container": "CPU 2개, 메모리 1.0GB"
+  },
+  "settings": {
+    "seconds": 15,
+    "repeats": 3,
+    "warmupSeconds": 30,
+    "users": 50,
+    "rate": 300
+  },
+  "startup": {
+    "member-service": 2.294,
+    "commerce-service": 2.932
+  },
+  "idle": {
+    "member-service": 249061376,
+    "commerce-service": 287059968
+  },
+  "warmupFailures": 0,
+  "maximum": {
+    "product-detail": {
+      "throughput": 16190.6,
+      "p50": 2.394,
+      "p95": 7.8070999999999895,
+      "p99": 15.737419999999998,
+      "requests": 723586,
+      "failed": 0,
+      "dropped": 0,
+      "usage": {
+        "mysql": {
+          "cpu": 0.011147318252952135,
+          "memory": 751992832
+        },
+        "redis": {
+          "cpu": 0.13531948495411542,
+          "memory": 8351744
+        },
+        "member-service": {
+          "cpu": 0.0006478121664887882,
+          "memory": 314089472
+        },
+        "commerce-service": {
+          "cpu": 1.9897503201024334,
+          "memory": 813633536
+        }
+      },
+      "throughputRange": [
+        15828.466666666667,
+        16220
+      ]
+    },
+    "product-list": {
+      "throughput": 3594.4666666666667,
+      "p50": 12.287,
+      "p95": 25.524,
+      "p99": 33.43184,
+      "requests": 161993,
+      "failed": 0,
+      "dropped": 0,
+      "usage": {
+        "mysql": {
+          "cpu": 0.9010551719228306,
+          "memory": 752742400
+        },
+        "redis": {
+          "cpu": 0.004559866173120731,
+          "memory": 7282688
+        },
+        "member-service": {
+          "cpu": 0.0005072969317291608,
+          "memory": 314175488
+        },
+        "commerce-service": {
+          "cpu": 2.000103296077454,
+          "memory": 845881344
+        }
+      },
+      "throughputRange": [
+        3563.4666666666667,
+        3641.6
+      ]
+    },
+    "place-order": {
+      "throughput": 2045.3333333333333,
+      "p50": 18.358,
+      "p95": 53.22419999999999,
+      "p99": 63.99852,
+      "requests": 87208,
+      "failed": 0,
+      "dropped": 0,
+      "usage": {
+        "mysql": {
+          "cpu": 1.630857264774909,
+          "memory": 847802368
+        },
+        "redis": {
+          "cpu": 0.06208618973119045,
+          "memory": 14864384
+        },
+        "member-service": {
+          "cpu": 0.0004559095434505562,
+          "memory": 335630336
+        },
+        "commerce-service": {
+          "cpu": 1.9875243546896075,
+          "memory": 862162944
+        }
+      },
+      "throughputRange": [
+        1681.8,
+        2086.733333333333
+      ]
+    },
+    "mixed": {
+      "throughput": 5131.533333333334,
+      "p50": 5.433,
+      "p95": 42.0864,
+      "p99": 49.318799999999996,
+      "requests": 230657,
+      "failed": 0,
+      "dropped": 0,
+      "usage": {
+        "mysql": {
+          "cpu": 0.9257434056167788,
+          "memory": 911773696
+        },
+        "redis": {
+          "cpu": 0.07109271899886235,
+          "memory": 21270528
+        },
+        "member-service": {
+          "cpu": 0.002493813993173976,
+          "memory": 344997888
+        },
+        "commerce-service": {
+          "cpu": 1.9995968430034112,
+          "memory": 870944768
+        }
+      },
+      "throughputRange": [
+        5084.333333333333,
+        5161.266666666666
+      ]
+    }
+  },
+  "fixed": {
+    "throughput": 300.06666666666666,
+    "p50": 1.911,
+    "p95": 4.334,
+    "p99": 7.903,
+    "requests": 13503,
+    "failed": 0,
+    "dropped": 0,
+    "usage": {
+      "mysql": {
+        "cpu": 0.08917862226017699,
+        "memory": 923672576
+      },
+      "redis": {
+        "cpu": 0.013785226302305805,
+        "memory": 21184512
+      },
+      "member-service": {
+        "cpu": 0.021132436663820114,
+        "memory": 346370048
+      },
+      "commerce-service": {
+        "cpu": 0.25940606319385123,
+        "memory": 872214528
+      }
+    },
+    "throughputRange": [
+      300.06666666666666,
+      300.06666666666666
+    ]
+  }
+}

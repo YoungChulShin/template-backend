@@ -1,0 +1,11 @@
+**
+!axum-rust/
+!axum-rust/**
+axum-rust/target/
+axum-rust/**/tests/
+axum-rust/tests/
+axum-rust/scripts/
+axum-rust/**/*.md
+!docs/
+!docs/api/
+!docs/api/**

@@ -1,0 +1,183 @@
+{
+  "environment": {
+    "date": "2026-12-29T11:36:14.663Z",
+    "commit": "563b1ce",
+    "workingTreeChanges": true,
+    "machine": "Apple M4 Pro, CPU 14개",
+    "docker": "CPU 8개, 메모리 16GB",
+    "container": "CPU 2개, 메모리 1.0GB"
+  },
+  "settings": {
+    "seconds": 15,
+    "repeats": 3,
+    "warmupSeconds": 30,
+    "users": 50,
+    "rate": 300
+  },
+  "startup": {
+    "member-service": 0.297,
+    "commerce-service": 0.268
+  },
+  "idle": {
+    "member-service": 3678208,
+    "commerce-service": 3985408
+  },
+  "warmupFailures": 0,
+  "maximum": {
+    "product-detail": {
+      "throughput": 11142.333333333334,
+      "p50": 3.933,
+      "p95": 7.8922999999999925,
+      "p99": 10.255319999999998,
+      "requests": 497189,
+      "failed": 0,
+      "dropped": 0,
+      "usage": {
+        "mysql": {
+          "cpu": 0.019761631904652684,
+          "memory": 776949760
+        },
+        "redis": {
+          "cpu": 0.26238010847146886,
+          "memory": 9842688
+        },
+        "member-service": {
+          "cpu": 0,
+          "memory": 7802880
+        },
+        "commerce-service": {
+          "cpu": 1.4968000763941938,
+          "memory": 15609856
+        }
+      },
+      "throughputRange": [
+        10325.8,
+        11677.8
+      ]
+    },
+    "product-list": {
+      "throughput": 4524.333333333333,
+      "p50": 9.176,
+      "p95": 24.97119999999999,
+      "p99": 35.96924,
+      "requests": 185574,
+      "failed": 0,
+      "dropped": 0,
+      "usage": {
+        "mysql": {
+          "cpu": 0.9834581227989591,
+          "memory": 777953280
+        },
+        "redis": {
+          "cpu": 0.007933925426843349,
+          "memory": 7512064
+        },
+        "member-service": {
+          "cpu": 0,
+          "memory": 7794688
+        },
+        "commerce-service": {
+          "cpu": 1.805351887298063,
+          "memory": 16838656
+        }
+      },
+      "throughputRange": [
+        3299.733333333333,
+        4547.533333333334
+      ]
+    },
+    "place-order": {
+      "throughput": 2266.0666666666666,
+      "p50": 17.17,
+      "p95": 53.105999999999995,
+      "p99": 79.5638,
+      "requests": 101198,
+      "failed": 0,
+      "dropped": 0,
+      "usage": {
+        "mysql": {
+          "cpu": 3.342871671046091,
+          "memory": 921440256
+        },
+        "redis": {
+          "cpu": 0.13956560636182896,
+          "memory": 21823488
+        },
+        "member-service": {
+          "cpu": 0.00006788326350919636,
+          "memory": 9515008
+        },
+        "commerce-service": {
+          "cpu": 1.1842687446748077,
+          "memory": 17645568
+        }
+      },
+      "throughputRange": [
+        1972.6666666666667,
+        2507.8
+      ]
+    },
+    "mixed": {
+      "throughput": 5448.333333333333,
+      "p50": 6.96,
+      "p95": 23.708599999999993,
+      "p99": 32.20704,
+      "requests": 249206,
+      "failed": 0,
+      "dropped": 0,
+      "usage": {
+        "mysql": {
+          "cpu": 1.480989722871926,
+          "memory": 941928448
+        },
+        "redis": {
+          "cpu": 0.18350205527994345,
+          "memory": 24039424
+        },
+        "member-service": {
+          "cpu": 0.0001496102055279925,
+          "memory": 9129984
+        },
+        "commerce-service": {
+          "cpu": 1.6177412106606202,
+          "memory": 18300928
+        }
+      },
+      "throughputRange": [
+        5398.6,
+        5766.8
+      ]
+    }
+  },
+  "fixed": {
+    "throughput": 300,
+    "p50": 1.817,
+    "p95": 3.70505,
+    "p99": 4.72203,
+    "requests": 13501,
+    "failed": 0,
+    "dropped": 0,
+    "usage": {
+      "mysql": {
+        "cpu": 0.09488301806286517,
+        "memory": 955187200
+      },
+      "redis": {
+        "cpu": 0.019229270374058048,
+        "memory": 21438464
+      },
+      "member-service": {
+        "cpu": 0.004013582705162852,
+        "memory": 9109504
+      },
+      "commerce-service": {
+        "cpu": 0.18054181482008086,
+        "memory": 21348352
+      }
+    },
+    "throughputRange": [
+      300,
+      300.06666666666666
+    ]
+  }
+}

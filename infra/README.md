@@ -1,6 +1,6 @@
 # 공용 로컬 인프라
 
-Java와 Go가 MySQL 8.4의 `member`, `commerce` 두 DB와 Redis 8의 논리 DB 0을 사용한다. 같은 데이터를 확인하면서 구현을 바꾸려면 인프라는 계속 실행하고 앱만 바꾼다.
+Java, Go, Rust가 MySQL 8.4의 `member`, `commerce` 두 DB와 Redis 8의 논리 DB 0을 사용한다. 같은 데이터를 확인하면서 구현을 바꾸려면 인프라는 계속 실행하고 앱만 바꾼다.
 
 ## 시작
 
@@ -33,6 +33,9 @@ docker compose -f springboot-java/compose.yaml up -d
 |---|---|---|
 | Go | `127.0.0.1:8080` | `127.0.0.1:28082` |
 | Java | `127.0.0.1:18081` | `127.0.0.1:18082` |
+| Rust | `127.0.0.1:38080` | `127.0.0.1:38082` |
+
+Rust를 실행하려면 `docker compose -f axum-rust/compose.yaml up -d --build`를 사용한다.
 
 앱 Compose는 공용 스키마에 바로 연결한다. 호스트에서 직접 실행할 때는 Go에 `DB_RUN_MIGRATIONS=false`, Java에 `SPRING_FLYWAY_ENABLED=false`를 지정한다. Java 상품·주문 앱의 JDBC 주소는 `jdbc:mysql://127.0.0.1:13306/commerce`다. 포트를 바꿨으면 각 앱의 로컬 접속 주소도 바꾼다.
 

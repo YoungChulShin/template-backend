@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: 상품·주문 서비스 API
-  version: 0.25.0
+  version: 0.26.0
   description: >-
     공통 규칙과 모든 API에서 나올 수 있는 오류는 conventions.md를 따른다.
 servers:

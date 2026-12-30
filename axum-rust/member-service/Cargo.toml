@@ -1,0 +1,23 @@
+[package]
+name = "member-service"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+common = { path = "../common" }
+member-core = { path = "../member-core" }
+
+[dev-dependencies]
+reqwest.workspace = true
+testcontainers.workspace = true

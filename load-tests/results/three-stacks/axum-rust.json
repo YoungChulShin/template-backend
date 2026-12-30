@@ -1,0 +1,183 @@
+{
+  "environment": {
+    "date": "2026-12-29T16:04:49.023Z",
+    "commit": "563b1ce",
+    "workingTreeChanges": true,
+    "machine": "Apple M4 Pro, CPU 14개",
+    "docker": "CPU 8개, 메모리 16GB",
+    "container": "CPU 2개, 메모리 1.0GB"
+  },
+  "settings": {
+    "seconds": 15,
+    "repeats": 3,
+    "warmupSeconds": 30,
+    "users": 50,
+    "rate": 300
+  },
+  "startup": {
+    "member-service": 0.247,
+    "commerce-service": 0.343
+  },
+  "idle": {
+    "member-service": 962560,
+    "commerce-service": 1060864
+  },
+  "warmupFailures": 0,
+  "maximum": {
+    "product-detail": {
+      "throughput": 25047.2,
+      "p50": 1.865,
+      "p95": 2.819,
+      "p99": 3.641,
+      "requests": 1124668,
+      "failed": 0,
+      "dropped": 0,
+      "usage": {
+        "mysql": {
+          "cpu": 0.011393242932658636,
+          "memory": 806494208
+        },
+        "redis": {
+          "cpu": 0.19968702114618453,
+          "memory": 12464128
+        },
+        "member-service": {
+          "cpu": 0,
+          "memory": 1810432
+        },
+        "commerce-service": {
+          "cpu": 1.1730608242684235,
+          "memory": 6340608
+        }
+      },
+      "throughputRange": [
+        24684.4,
+        25246.266666666666
+      ]
+    },
+    "product-list": {
+      "throughput": 8337.466666666667,
+      "p50": 5.87,
+      "p95": 7.24,
+      "p99": 8.35539,
+      "requests": 375012,
+      "failed": 0,
+      "dropped": 0,
+      "usage": {
+        "mysql": {
+          "cpu": 0.9114160199359201,
+          "memory": 807063552
+        },
+        "redis": {
+          "cpu": 0.0045237823981771836,
+          "memory": 7790592
+        },
+        "member-service": {
+          "cpu": 0,
+          "memory": 1810432
+        },
+        "commerce-service": {
+          "cpu": 1.6898213471945318,
+          "memory": 6836224
+        }
+      },
+      "throughputRange": [
+        8301.666666666666,
+        8361.666666666666
+      ]
+    },
+    "place-order": {
+      "throughput": 5389.466666666666,
+      "p50": 8.792,
+      "p95": 13.007,
+      "p99": 15.844,
+      "requests": 237193,
+      "failed": 0,
+      "dropped": 0,
+      "usage": {
+        "mysql": {
+          "cpu": 3.4046927398136946,
+          "memory": 1047932928
+        },
+        "redis": {
+          "cpu": 0.17830327810566735,
+          "memory": 33034240
+        },
+        "member-service": {
+          "cpu": 0,
+          "memory": 2797568
+        },
+        "commerce-service": {
+          "cpu": 1.1731957619284643,
+          "memory": 8003584
+        }
+      },
+      "throughputRange": [
+        4801.866666666667,
+        5621.533333333334
+      ]
+    },
+    "mixed": {
+      "throughput": 11568.666666666666,
+      "p50": 4.036,
+      "p95": 8.305,
+      "p99": 9.730709999999998,
+      "requests": 519733,
+      "failed": 0,
+      "dropped": 0,
+      "usage": {
+        "mysql": {
+          "cpu": 1.1132445899772225,
+          "memory": 1167912960
+        },
+        "redis": {
+          "cpu": 0.1452445551601424,
+          "memory": 44998656
+        },
+        "member-service": {
+          "cpu": 0,
+          "memory": 2961408
+        },
+        "commerce-service": {
+          "cpu": 1.4933824199288255,
+          "memory": 8466432
+        }
+      },
+      "throughputRange": [
+        11511.4,
+        11568.8
+      ]
+    }
+  },
+  "fixed": {
+    "throughput": 300,
+    "p50": 1.745,
+    "p95": 3.4781499999999994,
+    "p99": 5.084139999999999,
+    "requests": 13500,
+    "failed": 0,
+    "dropped": 0,
+    "usage": {
+      "mysql": {
+        "cpu": 0.08529582473860359,
+        "memory": 1212719104
+      },
+      "redis": {
+        "cpu": 0.020750408990681955,
+        "memory": 45019136
+      },
+      "member-service": {
+        "cpu": 0.001952059179173485,
+        "memory": 2994176
+      },
+      "commerce-service": {
+        "cpu": 0.08970638025464253,
+        "memory": 12464128
+      }
+    },
+    "throughputRange": [
+      300,
+      300
+    ]
+  }
+}

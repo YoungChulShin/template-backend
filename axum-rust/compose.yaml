@@ -1,0 +1,41 @@
+name: template-backend-shared-rust
+
+services:
+  member-service:
+    image: template-backend/member-service:axum-rust
+    build:
+      context: ..
+      dockerfile: axum-rust/Dockerfile
+      args:
+        SERVICE: member-service
+    environment:
+      DB_WRITER_URL: mysql://member:member-local@shared-mysql:3306/member
+      DB_RUN_MIGRATIONS: "false"
+    ports:
+      - "127.0.0.1:${MEMBER_PORT:-38080}:8080"
+    cpus: 2
+    mem_limit: 1g
+    stop_grace_period: 45s
+
+  commerce-service:
+    image: template-backend/commerce-service:axum-rust
+    build:
+      context: ..
+      dockerfile: axum-rust/Dockerfile
+      args:
+        SERVICE: commerce-service
+    environment:
+      DB_WRITER_URL: mysql://commerce:commerce-local@shared-mysql:3306/commerce
+      DB_RUN_MIGRATIONS: "false"
+      MEMBER_BASE_URL: http://member-service:8080
+      REDIS_URL: redis://shared-redis:6379/0
+    ports:
+      - "127.0.0.1:${COMMERCE_PORT:-38082}:8080"
+    cpus: 2
+    mem_limit: 1g
+    stop_grace_period: 45s
+
+networks:
+  default:
+    external: true
+    name: ${SHARED_INFRA_NETWORK:-template-backend-infra}
